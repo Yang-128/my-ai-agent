@@ -42,6 +42,20 @@ class ExecutionStatusTests(unittest.TestCase):
         self.assertEqual(result["run"]["latest_seq"], 3)
         self.assertEqual(result["run"]["status"], "running")
 
+    def test_tool_step_failure_does_not_end_the_parent_run(self):
+        storage.start_execution("run-step-failure", "conversation-1")
+        storage.append_execution_event(
+            "run-step-failure", "tool_start", "running",
+            step_id="call-1", detail="mcp_search_calendar_events",
+        )
+        storage.append_execution_event(
+            "run-step-failure", "tool_failed", "failed",
+            step_id="call-1", detail="mcp_search_calendar_events",
+        )
+        result = storage.get_execution("run-step-failure")
+        self.assertEqual(result["run"]["status"], "running")
+        self.assertEqual(result["events"][-1]["status"], "failed")
+
     def test_approval_pause_and_terminal_failure_are_distinct(self):
         storage.start_execution("run-2", "conversation-1")
         storage.append_execution_event(
@@ -74,6 +88,33 @@ class ExecutionStatusTests(unittest.TestCase):
     def test_unknown_run_is_not_found(self):
         self.assertIsNone(storage.get_execution("missing"))
 
+
+    def test_multiple_approvals_keep_run_paused_until_all_are_resolved(self):
+        storage.start_execution("run-multi-approval", "conversation-1")
+        storage.append_execution_event(
+            "run-multi-approval", "approval_needed", "waiting_for_approval",
+            step_id="calendar", detail="Calendar approval",
+        )
+        storage.append_execution_event(
+            "run-multi-approval", "approval_needed", "waiting_for_approval",
+            step_id="email", detail="Email approval",
+        )
+        storage.append_execution_event(
+            "run-multi-approval", "approval_resolved", "waiting_for_approval",
+            step_id="calendar", detail="Calendar approved",
+        )
+        self.assertEqual(
+            storage.get_execution("run-multi-approval")["run"]["status"],
+            "waiting_for_approval",
+        )
+        storage.append_execution_event(
+            "run-multi-approval", "approval_resolved", "completed",
+            step_id="email", detail="Email approved",
+        )
+        self.assertEqual(
+            storage.get_execution("run-multi-approval")["run"]["status"],
+            "completed",
+        )
 
     def test_restart_marks_in_flight_runs_interrupted(self):
         storage.start_execution("run-restart", "conversation-1")

@@ -33,7 +33,7 @@ class ExecutionStatusTests(unittest.TestCase):
             step_id="call-1", detail="mcp_search_calendar_events",
         )
         third = storage.append_execution_event(
-            "run-1", "tool_end", "running",
+            "run-1", "tool_end", "completed",
             step_id="call-1", detail="mcp_search_calendar_events",
         )
         self.assertEqual((first, second, third), (1, 2, 3))
@@ -98,6 +98,10 @@ class ExecutionStatusTests(unittest.TestCase):
         storage.append_execution_event(
             "run-multi-approval", "approval_needed", "waiting_for_approval",
             step_id="email", detail="Email approval",
+        )
+        storage.append_execution_event(
+            "run-multi-approval", "tool_failed", "failed",
+            step_id="other", detail="An unrelated proposal could not be prepared",
         )
         storage.append_execution_event(
             "run-multi-approval", "approval_resolved", "waiting_for_approval",

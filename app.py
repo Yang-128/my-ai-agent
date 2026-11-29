@@ -102,10 +102,24 @@ def record_execution_approval(conversation_ids, *, failed=False, detail):
             run = execution["run"]
             if run["status"] != "waiting_for_approval":
                 continue
+            outstanding_approvals = sum(
+                event["kind"] == "approval_needed"
+                for event in execution["events"]
+            ) - sum(
+                event["kind"] == "approval_resolved"
+                for event in execution["events"]
+            )
+            if outstanding_approvals <= 0:
+                continue
+            next_status = (
+                "waiting_for_approval" if outstanding_approvals > 1
+                else "failed" if failed
+                else "completed"
+            )
             append_execution_event(
                 run["run_id"],
                 "approval_resolved",
-                "failed" if failed else "completed",
+                next_status,
                 detail=detail,
             )
         except Exception as error:

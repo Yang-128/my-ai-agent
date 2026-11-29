@@ -95,18 +95,23 @@ app.include_router(chat_router)
 def record_execution_approval(conversation_ids, *, failed=False, detail):
     """Resolve the latest approval-paused run without storing proposal contents."""
     for conversation_id in set(filter(None, conversation_ids)):
-        execution = get_latest_execution(conversation_id)
-        if not execution:
-            continue
-        run = execution["run"]
-        if run["status"] != "waiting_for_approval":
-            continue
-        append_execution_event(
-            run["run_id"],
-            "approval_resolved",
-            "failed" if failed else "completed",
-            detail=detail,
-        )
+        try:
+            execution = get_latest_execution(conversation_id)
+            if not execution:
+                continue
+            run = execution["run"]
+            if run["status"] != "waiting_for_approval":
+                continue
+            append_execution_event(
+                run["run_id"],
+                "approval_resolved",
+                "failed" if failed else "completed",
+                detail=detail,
+            )
+        except Exception as error:
+            # Status tracking must never turn a successful external action into
+            # an apparent action failure after the provider has already acted.
+            print(f"Execution status update failed: {type(error).__name__}", flush=True)
 
 
 @app.get("/")

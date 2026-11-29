@@ -605,6 +605,7 @@ def chat(request: ChatRequest):
         turn_input_tokens = 0
         turn_output_tokens = 0
         has_turn_usage = False
+        assistant_saved = False
         event_seq = 0
 
         def progress(kind, status, step_id=None, detail=None):
@@ -1747,6 +1748,7 @@ def chat(request: ChatRequest):
                     "assistant",
                     full_reply,
                 )
+                assistant_saved = True
 
             pending_approval = bool(
                 (calendar_proposal and not calendar_proposal.get("error"))
@@ -1780,7 +1782,22 @@ def chat(request: ChatRequest):
             ) as log:
                 log.write("\n".join(details) + "\n")
 
-            yield "\n\n[Error: " + format_provider_error(error) + "]"
+            error_reply = "\n\n[Error: " + format_provider_error(error) + "]"
+            if not assistant_saved:
+                persisted_reply = full_reply + error_reply if full_reply else error_reply
+                try:
+                    save_message(
+                        request.conversation_id,
+                        "assistant",
+                        persisted_reply,
+                    )
+                    assistant_saved = True
+                except Exception as save_error:
+                    print(
+                        f"Could not persist failed execution reply: {type(save_error).__name__}",
+                        flush=True,
+                    )
+            yield error_reply
 
     return StreamingResponse(
         generate(),

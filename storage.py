@@ -843,6 +843,51 @@ def append_execution_event(run_id, kind, status, step_id=None, detail=None):
     return seq
 
 
+def resolve_execution_approval(run_id, *, failed=False, detail):
+    """Atomically record an approval decision and derive the run's new state."""
+    safe_detail = str(detail or "").strip()[:160] or None
+    timestamp = now()
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        run = db.execute(
+            "SELECT status, latest_seq FROM execution_runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+        if not run or run["status"] != "waiting_for_approval":
+            return None
+        counts = db.execute(
+            """SELECT
+                   SUM(CASE WHEN kind = 'approval_needed' THEN 1 ELSE 0 END) AS needed,
+                   SUM(CASE WHEN kind = 'approval_resolved' THEN 1 ELSE 0 END) AS resolved,
+                   SUM(CASE WHEN kind = 'approval_resolved' AND status = 'failed'
+                            THEN 1 ELSE 0 END) AS failed
+               FROM execution_events WHERE run_id = ?""",
+            (run_id,),
+        ).fetchone()
+        outstanding = max(0, int(counts["needed"] or 0) - int(counts["resolved"] or 0))
+        if outstanding <= 0:
+            return None
+        next_status = (
+            "waiting_for_approval" if outstanding > 1
+            else "failed" if failed or int(counts["failed"] or 0) > 0
+            else "completed"
+        )
+        seq = int(run["latest_seq"]) + 1
+        db.execute(
+            """INSERT INTO execution_events
+               (run_id, seq, kind, step_id, status, detail, created_at)
+               VALUES (?, ?, 'approval_resolved', NULL, ?, ?, ?)""",
+            (run_id, seq, "failed" if failed else next_status, safe_detail, timestamp),
+        )
+        db.execute(
+            """UPDATE execution_runs
+               SET status = ?, updated_at = ?, latest_seq = ?
+               WHERE run_id = ?""",
+            (next_status, timestamp, seq, run_id),
+        )
+    return next_status
+
+
 def get_execution(run_id, after_seq=0):
     with connect() as db:
         run = db.execute(

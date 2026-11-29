@@ -827,11 +827,11 @@ def google_calendar_approve_event(body: dict):
         )
 
     if not approved:
-        conversation_ids = []
+        run_ids = []
         for pending_id in pending_ids:
             try:
                 pending = get_pending_calendar_event(pending_id)
-                conversation_ids.append(pending.get("run_id"))
+                run_ids.append(pending.get("run_id"))
             except ValueError:
                 continue
         declined = sum(
@@ -844,7 +844,7 @@ def google_calendar_approve_event(body: dict):
                 detail="This proposal has expired or was already handled.",
             )
         record_execution_approval(
-            conversation_ids,
+            run_ids,
             detail="Calendar proposal declined; no changes were made",
         )
         return {
@@ -889,12 +889,12 @@ def google_calendar_approve_event(body: dict):
                 raise HTTPException(status_code=422, detail=str(error))
 
     results = []
-    conversation_ids = []
+    run_ids = []
 
     for pending_id in pending_ids:
         try:
             pending = get_pending_calendar_event(pending_id)
-            conversation_ids.append(pending.get("run_id"))
+            run_ids.append(pending.get("run_id"))
             proposal = pending["proposal"]
             action = proposal["action"]
             event_id = proposal.get("event_id", "")
@@ -992,7 +992,7 @@ def google_calendar_approve_event(body: dict):
 
     succeeded = sum(1 for item in results if item["success"])
     record_execution_approval(
-        conversation_ids,
+        run_ids,
         failed=succeeded != len(results),
         detail=(
             "Calendar changes approved and completed"

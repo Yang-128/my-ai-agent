@@ -141,6 +141,37 @@ def init_db():
                 enabled INTEGER NOT NULL DEFAULT 1,
                 updated_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS execution_runs (
+                run_id TEXT PRIMARY KEY,
+                conversation_id TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                latest_seq INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (conversation_id)
+                    REFERENCES conversations(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_execution_runs_conversation
+            ON execution_runs(conversation_id, created_at DESC);
+
+            CREATE TABLE IF NOT EXISTS execution_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                run_id TEXT NOT NULL,
+                seq INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                step_id TEXT,
+                status TEXT NOT NULL,
+                detail TEXT,
+                created_at TEXT NOT NULL,
+                UNIQUE(run_id, seq),
+                FOREIGN KEY (run_id)
+                    REFERENCES execution_runs(run_id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_execution_events_run_seq
+            ON execution_events(run_id, seq);
         """)
 
         db.execute("BEGIN IMMEDIATE")
@@ -176,6 +207,16 @@ def init_db():
                     if len(title) > 45 and title[:45] == old_title:
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
             db.execute("PRAGMA user_version = 1")
+
+        # A process restart cannot resume an in-flight HTTP generation. Preserve
+        # its history but make the interruption explicit instead of showing
+        # a permanently-running execution.
+        db.execute(
+            """UPDATE execution_runs
+               SET status = 'interrupted', updated_at = ?
+               WHERE status = 'running'""",
+            (now(),),
+        )
 
 
 def create_conversation():
@@ -743,3 +784,87 @@ def set_tools_enabled(tool_names, enabled):
 
 def set_tool_enabled(tool_name, enabled):
     return set_tools_enabled([tool_name], enabled)
+
+
+
+def start_execution(run_id, conversation_id):
+    """Create a durable execution record before streaming begins."""
+    timestamp = now()
+    with connect() as db:
+        db.execute(
+            """INSERT INTO execution_runs
+               (run_id, conversation_id, status, created_at, updated_at, latest_seq)
+               VALUES (?, ?, 'running', ?, ?, 0)""",
+            (run_id, conversation_id, timestamp, timestamp),
+        )
+    return run_id
+
+
+def append_execution_event(run_id, kind, status, step_id=None, detail=None):
+    """Append one redacted execution transition and update its current status."""
+    allowed_kinds = {
+        "run_start", "tool_start", "tool_end", "tool_failed",
+        "approval_needed", "run_completed", "run_failed",
+    }
+    allowed_statuses = {
+        "running", "completed", "failed", "waiting_for_approval",
+        "interrupted",
+    }
+    if kind not in allowed_kinds or status not in allowed_statuses:
+        raise ValueError("Unsupported execution event.")
+    safe_detail = str(detail or "").strip()[:160] or None
+    safe_step = str(step_id or "").strip()[:128] or None
+    timestamp = now()
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(
+            "SELECT latest_seq FROM execution_runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+        if not row:
+            raise ValueError("Execution run not found.")
+        seq = int(row["latest_seq"]) + 1
+        db.execute(
+            """INSERT INTO execution_events
+               (run_id, seq, kind, step_id, status, detail, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (run_id, seq, kind, safe_step, status, safe_detail, timestamp),
+        )
+        db.execute(
+            """UPDATE execution_runs
+               SET status = ?, updated_at = ?, latest_seq = ?
+               WHERE run_id = ?""",
+            (status, timestamp, seq, run_id),
+        )
+    return seq
+
+
+def get_execution(run_id, after_seq=0):
+    with connect() as db:
+        run = db.execute(
+            """SELECT run_id, conversation_id, status, created_at,
+                      updated_at, latest_seq
+               FROM execution_runs WHERE run_id = ?""",
+            (run_id,),
+        ).fetchone()
+        if not run:
+            return None
+        events = db.execute(
+            """SELECT seq, kind, step_id, status, detail, created_at
+               FROM execution_events
+               WHERE run_id = ? AND seq > ?
+               ORDER BY seq""",
+            (run_id, max(0, int(after_seq))),
+        ).fetchall()
+    return {"run": dict(run), "events": [dict(event) for event in events]}
+
+
+def get_latest_execution(conversation_id, after_seq=0):
+    with connect() as db:
+        run = db.execute(
+            """SELECT run_id FROM execution_runs
+               WHERE conversation_id = ?
+               ORDER BY created_at DESC LIMIT 1""",
+            (conversation_id,),
+        ).fetchone()
+    return get_execution(run["run_id"], after_seq) if run else None

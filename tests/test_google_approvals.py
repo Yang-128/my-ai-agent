@@ -31,6 +31,24 @@ class GoogleApprovalTests(unittest.TestCase):
             self.assertEqual(replay.exception.status_code, 409)
             execute.assert_called_once()
 
+    def test_task_run_id_is_private_but_available_to_approval_handler(self):
+        import tempfile
+        from pathlib import Path
+        from task_approval import consume_task_proposal
+
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "task_approval.PENDING_DB", Path(directory) / "pending.sqlite3"
+        ):
+            pending = save_task_proposal(
+                {"action": "create", "task_list_id": "list",
+                 "changes": {"title": "Example"}},
+                "chat",
+                run_id="run-private",
+            )
+            self.assertNotIn("_run_id", pending["proposal"])
+            stored = consume_task_proposal(pending["pending_id"])
+            self.assertEqual(stored["_run_id"], "run-private")
+
     def test_private_google_files_are_excluded_from_project_browser(self):
         for name in ("google_calendar_token_test.json", "google_calendar_signin_test.processing",
                      "google_oauth_state.json", "pending_google_tasks.sqlite3-journal"):

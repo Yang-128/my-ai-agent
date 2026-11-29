@@ -1974,14 +1974,20 @@ async function restoreExecutionProgress(conversationId) {
     progressNode.className = "execution-progress";
     target.appendChild(progressNode);
     const latest = (data.events || []).slice(-1)[0];
-    if (latest) {
-      updateExecutionProgress(progressNode, latest);
-    } else if (data.run.status === "interrupted") {
+    if (data.run.status === "interrupted") {
       updateExecutionProgress(progressNode, {
         kind: "run_failed",
         status: "interrupted",
         detail: "Execution was interrupted by a server restart"
       });
+    } else if (data.run.status === "failed") {
+      updateExecutionProgress(progressNode, latest?.kind === "run_failed" ? latest : {
+        kind: "run_failed",
+        status: "failed",
+        detail: "The request failed"
+      });
+    } else if (latest) {
+      updateExecutionProgress(progressNode, latest);
     }
     if (["interrupted", "failed"].includes(data.run.status)) return;
     let stop = false;

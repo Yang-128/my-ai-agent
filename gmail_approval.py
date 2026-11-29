@@ -120,6 +120,19 @@ def create_pending_gmail_message(arguments, conversation_id):
     return {"pending_id": pending_id, "message": message}
 
 
+def get_pending_gmail_message(pending_id):
+    """Read proposal ownership for status correlation without consuming it."""
+    with _LOCK:
+        item = _read().get(str(pending_id))
+    if not item:
+        raise ValueError("This email proposal has expired or has already been handled.")
+    created = datetime.fromisoformat(item["created_at"])
+    if datetime.now(timezone.utc) - created > _EXPIRY:
+        discard_pending_gmail_message(pending_id)
+        raise ValueError("This email proposal has expired. Ask the assistant to prepare it again.")
+    return item
+
+
 def consume_pending_gmail_message(pending_id):
     with _LOCK:
         data = _read()

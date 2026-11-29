@@ -1918,6 +1918,7 @@ function updateExecutionProgress(node, event) {
     tool_end: event.detail ? `Finished ${event.detail}` : "Step completed",
     tool_failed: event.detail ? `Could not complete ${event.detail}` : "A step failed",
     approval_needed: event.detail || "Waiting for your approval",
+    approval_resolved: event.detail || "Approval decision recorded",
     run_completed: "Completed",
     run_failed: event.detail || "The request failed"
   };
@@ -1942,7 +1943,7 @@ async function pollExecutionProgress(runId, node, shouldStop, initialSeq = 0) {
           updateExecutionProgress(node, event);
         }
         const state = data.run?.status;
-        if (["completed", "failed", "interrupted", "waiting_for_approval"].includes(state)) {
+        if (["completed", "failed", "interrupted"].includes(state)) {
           return { status: state, lastSeq };
         }
       }

@@ -860,7 +860,11 @@ def get_execution(run_id, after_seq=0):
                ORDER BY seq""",
             (run_id, max(0, int(after_seq))),
         ).fetchall()
-    return {"run": dict(run), "events": [dict(event) for event in events]}
+    return {
+        "protocol_version": 1,
+        "run": dict(run),
+        "events": [dict(event) for event in events],
+    }
 
 
 def get_latest_execution(conversation_id, after_seq=0):

@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 from unittest.mock import patch
 
@@ -119,6 +121,37 @@ class ExecutionStatusTests(unittest.TestCase):
             storage.get_execution("run-multi-approval")["run"]["status"],
             "completed",
         )
+
+    def test_concurrent_approval_resolutions_cannot_leave_run_stuck(self):
+        storage.start_execution("run-concurrent-approval", "conversation-1")
+        for step in ("calendar", "email"):
+            storage.append_execution_event(
+                "run-concurrent-approval", "approval_needed",
+                "waiting_for_approval", step_id=step,
+                detail=f"{step} approval",
+            )
+
+        barrier = Barrier(2)
+
+        def resolve(step):
+            barrier.wait()
+            return storage.resolve_execution_approval(
+                "run-concurrent-approval",
+                detail=f"{step} approved",
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(resolve, ("calendar", "email")))
+
+        result = storage.get_execution("run-concurrent-approval")
+        self.assertCountEqual(outcomes, ["waiting_for_approval", "completed"])
+        self.assertEqual(result["run"]["status"], "completed")
+        resolved = [
+            event for event in result["events"]
+            if event["kind"] == "approval_resolved"
+        ]
+        self.assertEqual(len(resolved), 2)
+        self.assertEqual(resolved[-1]["status"], "completed")
 
     def test_restart_marks_in_flight_runs_interrupted(self):
         storage.start_execution("run-restart", "conversation-1")

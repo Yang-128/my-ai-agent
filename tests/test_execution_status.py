@@ -75,9 +75,6 @@ class ExecutionStatusTests(unittest.TestCase):
         self.assertIsNone(storage.get_execution("missing"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_restart_marks_in_flight_runs_interrupted(self):
         storage.start_execution("run-restart", "conversation-1")
         storage.append_execution_event("run-restart", "run_start", "running")
@@ -98,3 +95,7 @@ if __name__ == "__main__":
         result = storage.get_execution("run-approval")
         self.assertEqual(result["run"]["status"], "completed")
         self.assertEqual(result["events"][-1]["kind"], "approval_resolved")
+
+
+if __name__ == "__main__":
+    unittest.main()

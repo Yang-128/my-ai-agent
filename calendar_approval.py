@@ -98,7 +98,7 @@ def _write(data):
     temporary.replace(PENDING_FILE)
 
 
-def create_pending_calendar_action(arguments, conversation_id, action):
+def create_pending_calendar_action(arguments, conversation_id, action, run_id=None):
     if action not in {"create", "update", "delete"}:
         raise ValueError("Unsupported calendar action.")
 
@@ -194,13 +194,14 @@ def create_pending_calendar_action(arguments, conversation_id, action):
         data[pending_id] = {
             "proposal": proposal,
             "conversation_id": str(conversation_id),
+            "run_id": str(run_id) if run_id else None,
             "created_at": now.isoformat(),
         }
         _write(data)
 
     return {"pending_id": pending_id, **proposal}
 
-def create_pending_calendar_actions(actions, conversation_id):
+def create_pending_calendar_actions(actions, conversation_id, run_id=None):
     if not actions:
         raise ValueError("At least one calendar change is required.")
     if len(actions) > 50:
@@ -210,7 +211,7 @@ def create_pending_calendar_actions(actions, conversation_id):
     try:
         for arguments, action in actions:
             created.append(
-                create_pending_calendar_action(arguments, conversation_id, action)
+                create_pending_calendar_action(arguments, conversation_id, action, run_id=run_id)
             )
     except Exception:
         for item in created:

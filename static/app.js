@@ -1963,16 +1963,27 @@ async function restoreExecutionProgress(conversationId) {
     );
     if (!response.ok) return;
     const data = await response.json();
-    if (!data.run || !["running", "waiting_for_approval"].includes(data.run.status)) return;
-    const agentMessages = messages.querySelectorAll(".message.agent");
-    const target = agentMessages.length
-      ? agentMessages[agentMessages.length - 1]
+    if (!data.run || ![
+      "running", "waiting_for_approval", "interrupted", "failed"
+    ].includes(data.run.status)) return;
+    const lastMessage = messages.lastElementChild;
+    const target = lastMessage?.classList.contains("agent")
+      ? lastMessage
       : addMessage("", "agent");
     const progressNode = document.createElement("div");
     progressNode.className = "execution-progress";
     target.appendChild(progressNode);
     const latest = (data.events || []).slice(-1)[0];
-    if (latest) updateExecutionProgress(progressNode, latest);
+    if (latest) {
+      updateExecutionProgress(progressNode, latest);
+    } else if (data.run.status === "interrupted") {
+      updateExecutionProgress(progressNode, {
+        kind: "run_failed",
+        status: "interrupted",
+        detail: "Execution was interrupted by a server restart"
+      });
+    }
+    if (["interrupted", "failed"].includes(data.run.status)) return;
     let stop = false;
     pollExecutionProgress(data.run.run_id, progressNode, () => stop, data.run.latest_seq)
       .then(() => { stop = true; });

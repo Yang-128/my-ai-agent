@@ -25,10 +25,13 @@ def _connect():
     return connection
 
 
-def save_task_proposal(proposal, conversation_id):
+def save_task_proposal(proposal, conversation_id, run_id=None):
     """Save the resolved task details used by both the approval card and executor."""
     pending_id = uuid.uuid4().hex
-    payload = json.dumps(proposal, ensure_ascii=False, allow_nan=False)
+    stored_proposal = dict(proposal)
+    if run_id:
+        stored_proposal["_run_id"] = str(run_id)
+    payload = json.dumps(stored_proposal, ensure_ascii=False, allow_nan=False)
     now = time.time()
     with closing(_connect()) as connection, connection:
         connection.execute("DELETE FROM proposals WHERE expires_at <= ?", (now,))
@@ -58,7 +61,7 @@ def consume_task_proposal(pending_id):
     return proposal
 
 
-def prepare_google_task_proposal(arguments, conversation_id):
+def prepare_google_task_proposal(arguments, conversation_id, run_id=None):
     """Resolve display details from Google before saving a proposed change."""
     from google_integrations import get_tasks_service, validate_google_task_change
 
@@ -98,7 +101,7 @@ def prepare_google_task_proposal(arguments, conversation_id):
             "due": (task.get("due") or "")[:10] or None,
             "status": task.get("status"),
         }
-    return save_task_proposal(proposal, conversation_id)
+    return save_task_proposal(proposal, conversation_id, run_id=run_id)
 
 
 def only_list_task_title(message):

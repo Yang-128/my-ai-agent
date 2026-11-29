@@ -2045,3 +2045,29 @@ button {
 .document-slide > * { position: absolute; white-space: pre-wrap; overflow: hidden; font-size: clamp(8px, 3cqw, 24px); }
 .document-slide > strong { font-size: clamp(10px, 5cqw, 36px); }
 .document-pdf { width: 100%; min-height: 65vh; border: 1px solid var(--border); }
+
+
+/* Live execution status */
+.execution-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.execution-progress::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.execution-progress[data-status="completed"]::before { background: #3eaa75; }
+.execution-progress[data-status="failed"]::before,
+.execution-progress[data-status="interrupted"]::before { background: #d45b5b; }
+.execution-progress[data-status="waiting_for_approval"]::before { background: #d6a34d; }

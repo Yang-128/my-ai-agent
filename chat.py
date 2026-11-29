@@ -3,6 +3,7 @@ import base64
 import binascii
 import re
 import traceback
+import uuid
 from pathlib import Path
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -17,6 +18,10 @@ from storage import (
     record_usage,
     record_turn_usage,
     record_provider_request,
+    start_execution,
+    append_execution_event,
+    get_execution,
+    get_latest_execution,
 )
 from tools import get_all_tool_definitions, execute_tool
 from tool_loading import (
@@ -592,13 +597,30 @@ def chat(request: ChatRequest):
             )
         messages.append({"role": item["role"], "content": content})
 
+    run_id = str(uuid.uuid4())
+    start_execution(run_id, request.conversation_id)
+
     def generate():
         full_reply = ""
         turn_input_tokens = 0
         turn_output_tokens = 0
         has_turn_usage = False
+        assistant_saved = False
+        event_seq = 0
+
+        def progress(kind, status, step_id=None, detail=None):
+            nonlocal event_seq
+            event_seq = append_execution_event(
+                run_id, kind, status, step_id=step_id, detail=detail
+            )
+            return event_seq
 
         try:
+            progress("run_start", "running", detail="Request accepted")
+            progress(
+                "tool_start", "running",
+                step_id="tool-selection", detail="Select relevant capabilities",
+            )
             all_tool_definitions = get_all_tool_definitions()
             registered_names = {
                 tool["function"]["name"]
@@ -611,6 +633,10 @@ def chat(request: ChatRequest):
                 daily_digest=is_daily_digest(message),
             )
             tool_calling_supported = bool(available_tools)
+            progress(
+                "tool_end", "completed",
+                step_id="tool-selection", detail="Select relevant capabilities",
+            )
 
             print(
                 f"[TOOL LOADING] mode={tool_scope}, "
@@ -619,10 +645,22 @@ def chat(request: ChatRequest):
                 flush=True,
             )
 
+            progress(
+                "tool_start", "running",
+                step_id="current-time", detail="Get current local time",
+            )
             try:
                 calendar_reference_time = execute_tool("mcp_get_current_time", {})
+                progress(
+                    "tool_end", "completed",
+                    step_id="current-time", detail="Get current local time",
+                )
             except Exception as error:
                 calendar_reference_time = f"UNAVAILABLE: {error}"
+                progress(
+                    "tool_failed", "failed",
+                    step_id="current-time", detail="Current local time unavailable",
+                )
 
             system_message = {
                 "role": "system",
@@ -1041,6 +1079,12 @@ def chat(request: ChatRequest):
 
                 result = completion.choices[0].message
                 tool_calls = result.tool_calls or []
+                for call in tool_calls:
+                    progress(
+                        "tool_start", "running",
+                        step_id=call.id,
+                        detail=call.function.name,
+                    )
 
                 if not tool_calls:
                     if task_change_requested and claims_task_proposal(result.content):
@@ -1129,6 +1173,12 @@ def chat(request: ChatRequest):
 
                     tool_calling_supported = bool(available_tools)
 
+                    for call in tool_calls:
+                        if call.function.name == EXPAND_TOOL_NAME:
+                            progress(
+                                "tool_end", "completed",
+                                step_id=call.id, detail="Load additional capabilities",
+                            )
                     print(
                         f"[TOOL LOADING] Expanded to "
                         f"{len(available_tools)} definitions.",
@@ -1137,6 +1187,12 @@ def chat(request: ChatRequest):
                     continue
 
                 if any(call.function.name not in enabled_names for call in tool_calls):
+                    for call in tool_calls:
+                        if call.function.name not in enabled_names:
+                            progress(
+                                "tool_failed", "failed",
+                                step_id=call.id, detail="Tool is not enabled for this request",
+                            )
                     if tool_scope == "scoped" and any(
                         call.function.name in registered_names
                         and call.function.name not in enabled_names
@@ -1192,10 +1248,22 @@ def chat(request: ChatRequest):
                     try:
                         arguments = json.loads(task_calls[0].function.arguments)
                         task_proposal = prepare_google_task_proposal(
-                            arguments, request.conversation_id,
+                            arguments, request.conversation_id, run_id=run_id,
                         )
                     except Exception as error:
                         task_proposal = {"error": str(error)}
+                    if task_proposal and not task_proposal.get("error"):
+                        progress(
+                            "approval_needed", "waiting_for_approval",
+                            step_id=task_calls[0].id,
+                            detail="Google Task change awaits your review",
+                        )
+                    else:
+                        progress(
+                            "tool_failed", "failed",
+                            step_id=task_calls[0].id,
+                            detail="Google Task proposal could not be prepared",
+                        )
                     break
 
                 if calendar_calls or gmail_calls:
@@ -1224,8 +1292,16 @@ def chat(request: ChatRequest):
                                 try:
                                     arguments = json.loads(call.function.arguments)
                                     output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                                    progress(
+                                        "tool_end", "completed",
+                                        step_id=call.id, detail=call.function.name,
+                                    )
                                 except Exception as error:
                                     output = f"Tool error: {error}"
+                                    progress(
+                                        "tool_failed", "failed",
+                                        step_id=call.id, detail=call.function.name,
+                                    )
 
                             messages.append({
                                 "role": "tool",
@@ -1461,6 +1537,7 @@ def chat(request: ChatRequest):
                             calendar_proposal = create_pending_calendar_actions(
                                 actions,
                                 request.conversation_id,
+                                run_id=run_id,
                             )
                             print(f"[CALENDAR DEBUG] Proposal prepared: {len(calendar_proposal.get('pending_ids', []))} pending items.", flush=True)
                         except Exception as error:
@@ -1474,10 +1551,39 @@ def chat(request: ChatRequest):
                             gmail_proposal = create_pending_gmail_message(
                                 arguments,
                                 request.conversation_id,
+                                run_id=run_id,
                             )
                         except Exception as error:
                             gmail_proposal = {"error": str(error)}
 
+                    if calendar_proposal and not calendar_proposal.get("error"):
+                        # All calendar calls in this batch produce one approval
+                        # card and one endpoint decision, so track one pause.
+                        progress(
+                            "approval_needed", "waiting_for_approval",
+                            step_id=calendar_calls[0].id,
+                            detail="Calendar changes await your review",
+                        )
+                    else:
+                        for call in calendar_calls:
+                            progress(
+                                "tool_failed", "failed",
+                                step_id=call.id,
+                                detail="Calendar proposal could not be prepared",
+                            )
+                    for call in gmail_calls:
+                        if gmail_proposal and not gmail_proposal.get("error"):
+                            progress(
+                                "approval_needed", "waiting_for_approval",
+                                step_id=call.id,
+                                detail="Email draft awaits your review",
+                            )
+                        else:
+                            progress(
+                                "tool_failed", "failed",
+                                step_id=call.id,
+                                detail="Email draft could not be prepared",
+                            )
                     break
 
                 messages.append(result.model_dump(exclude_none=True))
@@ -1486,8 +1592,16 @@ def chat(request: ChatRequest):
                     try:
                         arguments = json.loads(call.function.arguments)
                         output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                        progress(
+                            "tool_end", "completed",
+                            step_id=call.id, detail=call.function.name,
+                        )
                     except Exception as error:
                         output = f"Tool error: {error}"
+                        progress(
+                            "tool_failed", "failed",
+                            step_id=call.id, detail=call.function.name,
+                        )
 
                     messages.append({
                         "role": "tool",
@@ -1634,8 +1748,21 @@ def chat(request: ChatRequest):
                     "assistant",
                     full_reply,
                 )
+                assistant_saved = True
+
+            pending_approval = bool(
+                (calendar_proposal and not calendar_proposal.get("error"))
+                or (task_proposal and not task_proposal.get("error"))
+                or (gmail_proposal and not gmail_proposal.get("error"))
+            )
+            if not pending_approval:
+                progress("run_completed", "completed", detail="Response ready")
 
         except Exception as error:
+            try:
+                progress("run_failed", "failed", detail="The request could not be completed")
+            except Exception:
+                pass
             response = getattr(error, "response", None)
             status_code = getattr(error, "status_code", None)
 
@@ -1655,7 +1782,22 @@ def chat(request: ChatRequest):
             ) as log:
                 log.write("\n".join(details) + "\n")
 
-            yield "\n\n[Error: " + format_provider_error(error) + "]"
+            error_reply = "\n\n[Error: " + format_provider_error(error) + "]"
+            if not assistant_saved:
+                persisted_reply = full_reply + error_reply if full_reply else error_reply
+                try:
+                    save_message(
+                        request.conversation_id,
+                        "assistant",
+                        persisted_reply,
+                    )
+                    assistant_saved = True
+                except Exception as save_error:
+                    print(
+                        f"Could not persist failed execution reply: {type(save_error).__name__}",
+                        flush=True,
+                    )
+            yield error_reply
 
     return StreamingResponse(
         generate(),
@@ -1663,5 +1805,25 @@ def chat(request: ChatRequest):
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
+            "X-Run-ID": run_id,
+            "X-Progress-Protocol": "1",
         },
     )
+
+
+
+@router.get("/api/executions/{run_id}")
+def execution_status(run_id: str, after_seq: int = 0):
+    result = get_execution(run_id, after_seq)
+    if not result:
+        raise HTTPException(status_code=404, detail="Execution not found.")
+    return result
+
+
+@router.get("/api/conversations/{conversation_id}/execution")
+def latest_conversation_execution(conversation_id: str, after_seq: int = 0):
+    conversation = get_conversation(conversation_id)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    result = get_latest_execution(conversation_id, after_seq)
+    return result or {"run": None, "events": []}

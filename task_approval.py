@@ -25,10 +25,13 @@ def _connect():
     return connection
 
 
-def save_task_proposal(proposal, conversation_id):
+def save_task_proposal(proposal, conversation_id, run_id=None):
     """Save the resolved task details used by both the approval card and executor."""
     pending_id = uuid.uuid4().hex
-    payload = json.dumps(proposal, ensure_ascii=False, allow_nan=False)
+    stored_proposal = dict(proposal)
+    if run_id:
+        stored_proposal["_run_id"] = str(run_id)
+    payload = json.dumps(stored_proposal, ensure_ascii=False, allow_nan=False)
     now = time.time()
     with closing(_connect()) as connection, connection:
         connection.execute("DELETE FROM proposals WHERE expires_at <= ?", (now,))
@@ -37,7 +40,9 @@ def save_task_proposal(proposal, conversation_id):
             "VALUES (?, ?, ?, ?)",
             (pending_id, str(conversation_id), now + EXPIRY_SECONDS, payload),
         )
-    return {"pending_id": pending_id, "proposal": json.loads(payload)}
+    # Keep the run correlation token server-side; it is not part of the
+    # approval card or model-visible proposal.
+    return {"pending_id": pending_id, "proposal": dict(proposal)}
 
 
 def consume_task_proposal(pending_id):
@@ -45,7 +50,7 @@ def consume_task_proposal(pending_id):
     with closing(_connect()) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
-            "SELECT payload FROM proposals WHERE id = ? AND expires_at > ?",
+            "SELECT payload, conversation_id FROM proposals WHERE id = ? AND expires_at > ?",
             (pending_id, time.time()),
         ).fetchone()
         if row is None:
@@ -53,10 +58,12 @@ def consume_task_proposal(pending_id):
                 "This task proposal expired or has already been handled."
             )
         connection.execute("DELETE FROM proposals WHERE id = ?", (pending_id,))
-    return json.loads(row[0])
+    proposal = json.loads(row[0])
+    proposal["_conversation_id"] = row[1]
+    return proposal
 
 
-def prepare_google_task_proposal(arguments, conversation_id):
+def prepare_google_task_proposal(arguments, conversation_id, run_id=None):
     """Resolve display details from Google before saving a proposed change."""
     from google_integrations import get_tasks_service, validate_google_task_change
 
@@ -96,7 +103,7 @@ def prepare_google_task_proposal(arguments, conversation_id):
             "due": (task.get("due") or "")[:10] or None,
             "status": task.get("status"),
         }
-    return save_task_proposal(proposal, conversation_id)
+    return save_task_proposal(proposal, conversation_id, run_id=run_id)
 
 
 def only_list_task_title(message):

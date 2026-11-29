@@ -17,6 +17,9 @@ from storage import (
     get_daily_usage,
     get_turn_usage,
     record_usage,
+    get_execution,
+    append_execution_event,
+    resolve_execution_approval,
 )
 from provider_ranking import ranked_providers
 from provider_configuration import (
@@ -40,7 +43,10 @@ from calendar_approval import (
     get_pending_calendar_event, discard_pending_calendar_event,
     update_pending_calendar_event_times, calendar_event_is_all_day,
 )
-from gmail_approval import consume_pending_gmail_message, discard_pending_gmail_message, validate_attachments
+from gmail_approval import (
+    consume_pending_gmail_message, discard_pending_gmail_message,
+    get_pending_gmail_message, validate_attachments,
+)
 from google_integrations import (
     start_google_oauth,
     finish_google_oauth,
@@ -85,6 +91,24 @@ async def service_worker():
 
 
 app.include_router(chat_router)
+
+
+def record_execution_approval(run_ids, *, failed=False, detail):
+    """Resolve each originating run through the atomic storage transition."""
+    for run_id in set(filter(None, run_ids)):
+        try:
+            resolve_execution_approval(
+                run_id,
+                failed=failed,
+                detail=detail,
+            )
+        except Exception as error:
+            # Do not turn a completed external action into an apparent failure.
+            print(
+                f"Execution status update failed for run {run_id}: "
+                f"{type(error).__name__}",
+                flush=True,
+            )
 
 
 @app.get("/")
@@ -781,6 +805,13 @@ def google_calendar_approve_event(body: dict):
         )
 
     if not approved:
+        run_ids = []
+        for pending_id in pending_ids:
+            try:
+                pending = get_pending_calendar_event(pending_id)
+                run_ids.append(pending.get("run_id"))
+            except ValueError:
+                continue
         declined = sum(
             1 for pending_id in pending_ids
             if discard_pending_calendar_event(pending_id)
@@ -790,6 +821,10 @@ def google_calendar_approve_event(body: dict):
                 status_code=404,
                 detail="This proposal has expired or was already handled.",
             )
+        record_execution_approval(
+            run_ids,
+            detail="Calendar proposal declined; no changes were made",
+        )
         return {
             "success": True,
             "approved": False,
@@ -832,10 +867,12 @@ def google_calendar_approve_event(body: dict):
                 raise HTTPException(status_code=422, detail=str(error))
 
     results = []
+    run_ids = []
 
     for pending_id in pending_ids:
         try:
             pending = get_pending_calendar_event(pending_id)
+            run_ids.append(pending.get("run_id"))
             proposal = pending["proposal"]
             action = proposal["action"]
             event_id = proposal.get("event_id", "")
@@ -932,6 +969,15 @@ def google_calendar_approve_event(body: dict):
             })
 
     succeeded = sum(1 for item in results if item["success"])
+    record_execution_approval(
+        run_ids,
+        failed=succeeded != len(results),
+        detail=(
+            "Calendar changes approved and completed"
+            if succeeded == len(results)
+            else "Calendar approval finished with one or more failures"
+        ),
+    )
     return {
         "success": succeeded == len(results),
         "approved": True,
@@ -995,6 +1041,10 @@ def google_tasks_approve(body: dict):
         raise HTTPException(status_code=409, detail=str(error)) from error
 
     if not approved:
+        record_execution_approval(
+            [proposal.get("_run_id")],
+            detail="Google Task proposal declined; no change was made",
+        )
         return {"status": "declined"}
 
     try:
@@ -1004,9 +1054,23 @@ def google_tasks_approve(body: dict):
             task_id=proposal.get("task_id"),
             changes=proposal.get("changes"),
         )
+        record_execution_approval(
+            [proposal.get("_run_id")],
+            detail="Approved Google Task change completed",
+        )
     except (ValueError, RuntimeError) as error:
+        record_execution_approval(
+            [proposal.get("_run_id")],
+            failed=True,
+            detail="Approved Google Task change failed",
+        )
         raise HTTPException(status_code=400, detail=str(error)) from error
     except Exception as error:
+        record_execution_approval(
+            [proposal.get("_run_id")],
+            failed=True,
+            detail="Approved Google Task change failed",
+        )
         raise HTTPException(
             status_code=502,
             detail="Could not confirm the Google Tasks change. Check the task list before retrying.",
@@ -1023,8 +1087,16 @@ def google_gmail_approve_message(body: dict):
         raise HTTPException(status_code=422, detail="A pending email ID and approval decision are required.")
 
     if not approved:
+        try:
+            pending = get_pending_gmail_message(pending_id)
+        except ValueError as error:
+            raise HTTPException(status_code=404, detail=str(error))
         if not discard_pending_gmail_message(pending_id):
             raise HTTPException(status_code=404, detail="This email proposal has expired or was already handled.")
+        record_execution_approval(
+            [pending.get("run_id")],
+            detail="Email draft declined; no email was sent",
+        )
         return {"success": True, "approved": False, "message": "Email declined."}
 
     try:
@@ -1049,6 +1121,10 @@ def google_gmail_approve_message(body: dict):
             raise ValueError("The email exceeds the allowed size.")
 
         result = send_gmail_message(**message)
+        record_execution_approval(
+            [pending.get("run_id")],
+            detail="Approved email sent successfully",
+        )
         return {
             "success": True,
             "approved": True,
@@ -1059,6 +1135,14 @@ def google_gmail_approve_message(body: dict):
             "attachment_count": len(message["attachments"]),
         }
     except Exception as error:
+        try:
+            record_execution_approval(
+                [pending.get("run_id")],
+                failed=True,
+                detail="Approved email could not be sent",
+            )
+        except Exception:
+            pass
         raise HTTPException(status_code=400, detail=str(error))
 
 @app.post("/api/google/calendar/disconnect")

@@ -1883,6 +1883,7 @@ async function openConversation(id) {
   });
 
   await refreshHistory();
+  await restoreExecutionProgress(id);
 }
 
 async function newChat() {
@@ -1908,6 +1909,93 @@ async function newChat() {
 
   await refreshHistory();
   input.focus();
+}
+
+function updateExecutionProgress(node, event) {
+  const labels = {
+    run_start: "Working on your request…",
+    tool_start: event.detail ? `Using ${event.detail}…` : "Running a tool…",
+    tool_end: event.detail ? `Finished ${event.detail}` : "Step completed",
+    tool_failed: event.detail ? `Could not complete ${event.detail}` : "A step failed",
+    approval_needed: event.detail || "Waiting for your approval",
+    approval_resolved: event.detail || "Approval decision recorded",
+    run_completed: "Completed",
+    run_failed: event.detail || "The request failed"
+  };
+  node.textContent = labels[event.kind] || "Working…";
+  node.dataset.status = event.status || "running";
+  node.hidden = false;
+}
+
+async function pollExecutionProgress(runId, node, shouldStop, initialSeq = 0) {
+  let lastSeq = initialSeq;
+  while (!shouldStop()) {
+    try {
+      const response = await fetch(
+        `/api/executions/${encodeURIComponent(runId)}?after_seq=${lastSeq}`,
+        { cache: "no-store" }
+      );
+      if (response.ok) {
+        const data = await response.json();
+        for (const event of data.events || []) {
+          if (!Number.isInteger(event.seq) || event.seq <= lastSeq) continue;
+          lastSeq = event.seq;
+          updateExecutionProgress(node, event);
+        }
+        const state = data.run?.status;
+        if (["completed", "failed", "interrupted"].includes(state)) {
+          return { status: state, lastSeq };
+        }
+      }
+    } catch (error) {
+      // A transient polling failure must not interrupt the response stream.
+    }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  return { status: "stopped", lastSeq };
+}
+
+async function restoreExecutionProgress(conversationId) {
+  try {
+    const response = await fetch(
+      `/api/conversations/${encodeURIComponent(conversationId)}/execution`,
+      { cache: "no-store" }
+    );
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!data.run || ![
+      "running", "waiting_for_approval", "interrupted", "failed"
+    ].includes(data.run.status)) return;
+    const lastMessage = messages.lastElementChild;
+    const target = lastMessage?.classList.contains("agent")
+      ? lastMessage
+      : addMessage("", "agent");
+    const progressNode = document.createElement("div");
+    progressNode.className = "execution-progress";
+    target.appendChild(progressNode);
+    const latest = (data.events || []).slice(-1)[0];
+    if (data.run.status === "interrupted") {
+      updateExecutionProgress(progressNode, {
+        kind: "run_failed",
+        status: "interrupted",
+        detail: "Execution was interrupted by a server restart"
+      });
+    } else if (data.run.status === "failed") {
+      updateExecutionProgress(progressNode, latest?.kind === "run_failed" ? latest : {
+        kind: "run_failed",
+        status: "failed",
+        detail: "The request failed"
+      });
+    } else if (latest) {
+      updateExecutionProgress(progressNode, latest);
+    }
+    if (["interrupted", "failed"].includes(data.run.status)) return;
+    let stop = false;
+    pollExecutionProgress(data.run.run_id, progressNode, () => stop, data.run.latest_seq)
+      .then(() => { stop = true; });
+  } catch (error) {
+    console.warn("Could not restore execution progress", error);
+  }
 }
 
 async function sendMessage(text) {
@@ -1952,6 +2040,14 @@ async function sendMessage(text) {
 
   const responseMessage = addMessage("Thinking...", "agent");
   responseMessage.classList.add("loading");
+  const progressNode = document.createElement("div");
+  progressNode.className = "execution-progress";
+  progressNode.setAttribute("role", "status");
+  progressNode.setAttribute("aria-live", "polite");
+  responseMessage.appendChild(progressNode);
+
+  let stopProgressPolling = false;
+  let progressTask = Promise.resolve();
 
   try {
     if (!selectedModel) {
@@ -1982,6 +2078,13 @@ async function sendMessage(text) {
       throw new Error("Streaming is not supported by this browser");
     }
 
+    const runId = response.headers.get("X-Run-ID");
+    if (runId) {
+      progressTask = pollExecutionProgress(
+        runId, progressNode, () => stopProgressPolling
+      );
+    }
+
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let responseRaw = "";
@@ -1993,24 +2096,31 @@ async function sendMessage(text) {
     }
 
     responseRaw += decoder.decode();
+
     const followReply =
       conversationPage.scrollHeight -
       conversationPage.clientHeight -
       conversationPage.scrollTop <= 8;
 
     renderMessageContent(responseMessage, responseRaw);
+    responseMessage.classList.remove("loading");
+    // renderMessageContent replaces the message body; keep the live status
+    // attached so a pending approval can update it after the text is complete.
+    responseMessage.appendChild(progressNode);
 
     if (!responseMessage.textContent.trim()) {
-      responseMessage.textContent =
-        "The model returned an empty response.";
+      responseMessage.textContent = "The model returned an empty response.";
     }
 
     if (followReply) scrollToBottom();
-
     await refreshHistory();
 
   } catch (error) {
-    responseMessage.textContent = "Error: " + error.message;
+    stopProgressPolling = true;
+    await progressTask.catch(() => {});
+    responseMessage.classList.remove("loading");
+    progressNode.textContent = "Error: " + error.message;
+    progressNode.dataset.status = "failed";
   } finally {
     input.disabled = false;
     input.focus({ preventScroll: true });

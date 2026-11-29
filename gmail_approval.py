@@ -69,7 +69,7 @@ def _write(data):
     PENDING_FILE.chmod(0o600)
 
 
-def create_pending_gmail_message(arguments, conversation_id):
+def create_pending_gmail_message(arguments, conversation_id, run_id=None):
     if not isinstance(arguments, dict):
         raise ValueError("Email details must be an object.")
 
@@ -113,11 +113,25 @@ def create_pending_gmail_message(arguments, conversation_id):
         data[pending_id] = {
             "message": message,
             "conversation_id": str(conversation_id),
+            "run_id": str(run_id) if run_id else None,
             "created_at": now.isoformat(),
         }
         _write(data)
 
     return {"pending_id": pending_id, "message": message}
+
+
+def get_pending_gmail_message(pending_id):
+    """Read proposal ownership for status correlation without consuming it."""
+    with _LOCK:
+        item = _read().get(str(pending_id))
+    if not item:
+        raise ValueError("This email proposal has expired or has already been handled.")
+    created = datetime.fromisoformat(item["created_at"])
+    if datetime.now(timezone.utc) - created > _EXPIRY:
+        discard_pending_gmail_message(pending_id)
+        raise ValueError("This email proposal has expired. Ask the assistant to prepare it again.")
+    return item
 
 
 def consume_pending_gmail_message(pending_id):

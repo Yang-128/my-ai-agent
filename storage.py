@@ -804,7 +804,7 @@ def append_execution_event(run_id, kind, status, step_id=None, detail=None):
     """Append one redacted execution transition and update its current status."""
     allowed_kinds = {
         "run_start", "tool_start", "tool_end", "tool_failed",
-        "approval_needed", "run_completed", "run_failed",
+        "approval_needed", "approval_resolved", "run_completed", "run_failed",
     }
     allowed_statuses = {
         "running", "completed", "failed", "waiting_for_approval",

@@ -616,6 +616,10 @@ def chat(request: ChatRequest):
 
         try:
             progress("run_start", "running", detail="Request accepted")
+            progress(
+                "tool_start", "running",
+                step_id="tool-selection", detail="Select relevant capabilities",
+            )
             all_tool_definitions = get_all_tool_definitions()
             registered_names = {
                 tool["function"]["name"]
@@ -628,6 +632,10 @@ def chat(request: ChatRequest):
                 daily_digest=is_daily_digest(message),
             )
             tool_calling_supported = bool(available_tools)
+            progress(
+                "tool_end", "completed",
+                step_id="tool-selection", detail="Select relevant capabilities",
+            )
 
             print(
                 f"[TOOL LOADING] mode={tool_scope}, "
@@ -636,10 +644,22 @@ def chat(request: ChatRequest):
                 flush=True,
             )
 
+            progress(
+                "tool_start", "running",
+                step_id="current-time", detail="Get current local time",
+            )
             try:
                 calendar_reference_time = execute_tool("mcp_get_current_time", {})
+                progress(
+                    "tool_end", "completed",
+                    step_id="current-time", detail="Get current local time",
+                )
             except Exception as error:
                 calendar_reference_time = f"UNAVAILABLE: {error}"
+                progress(
+                    "tool_failed", "failed",
+                    step_id="current-time", detail="Current local time unavailable",
+                )
 
             system_message = {
                 "role": "system",
@@ -1166,6 +1186,12 @@ def chat(request: ChatRequest):
                     continue
 
                 if any(call.function.name not in enabled_names for call in tool_calls):
+                    for call in tool_calls:
+                        if call.function.name not in enabled_names:
+                            progress(
+                                "tool_failed", "failed",
+                                step_id=call.id, detail="Tool is not enabled for this request",
+                            )
                     if tool_scope == "scoped" and any(
                         call.function.name in registered_names
                         and call.function.name not in enabled_names
@@ -1718,11 +1744,12 @@ def chat(request: ChatRequest):
                     full_reply,
                 )
 
-            if proposal_parts:
-                # The response turn is complete, but the external action is
-                # deliberately paused until the user approves or declines.
-                pass
-            else:
+            pending_approval = bool(
+                (calendar_proposal and not calendar_proposal.get("error"))
+                or (task_proposal and not task_proposal.get("error"))
+                or (gmail_proposal and not gmail_proposal.get("error"))
+            )
+            if not pending_approval:
                 progress("run_completed", "completed", detail="Response ready")
 
         except Exception as error:

@@ -79,3 +79,20 @@ Do not rebuild or replace the packaged desktop binary during ordinary web develo
 ## Tests
 
 `test_mcp.py` is the small existing MCP client test file. The repository does not demonstrate a comprehensive automated test suite. Validate changed routes and flows manually or add focused tests.
+
+
+## Execution progress and recovery
+
+Chat requests create a durable execution record in SQLite before generation starts.
+The record is keyed by `run_id` and belongs to a `conversation_id`. Tool starts,
+completions, failures, and approval pauses are appended as ordered events with a
+per-run sequence number. Event details contain tool names and safe status text only;
+tool arguments, prompts, tool outputs, credentials, and raw provider errors are not
+stored in the activity stream.
+
+The browser reads the `X-Run-ID` response header and polls
+`GET /api/executions/{run_id}` for events after its last sequence. On reopening a
+conversation it requests `GET /api/conversations/{conversation_id}/execution` to
+restore the latest running or approval-waiting status. A server restart marks
+previously running requests as interrupted; approval-waiting runs remain visible.
+Legacy clients can continue consuming the original plain-text response body.

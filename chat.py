@@ -1555,14 +1555,16 @@ def chat(request: ChatRequest):
                         except Exception as error:
                             gmail_proposal = {"error": str(error)}
 
-                    for call in calendar_calls:
-                        if calendar_proposal and not calendar_proposal.get("error"):
-                            progress(
-                                "approval_needed", "waiting_for_approval",
-                                step_id=call.id,
-                                detail="Calendar changes await your review",
-                            )
-                        else:
+                    if calendar_proposal and not calendar_proposal.get("error"):
+                        # All calendar calls in this batch produce one approval
+                        # card and one endpoint decision, so track one pause.
+                        progress(
+                            "approval_needed", "waiting_for_approval",
+                            step_id=calendar_calls[0].id,
+                            detail="Calendar changes await your review",
+                        )
+                    else:
+                        for call in calendar_calls:
                             progress(
                                 "tool_failed", "failed",
                                 step_id=call.id,

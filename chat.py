@@ -1758,6 +1758,7 @@ def chat(request: ChatRequest):
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
             "X-Run-ID": run_id,
+            "X-Progress-Protocol": "1",
         },
     )
 

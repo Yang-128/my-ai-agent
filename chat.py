@@ -1247,7 +1247,7 @@ def chat(request: ChatRequest):
                     try:
                         arguments = json.loads(task_calls[0].function.arguments)
                         task_proposal = prepare_google_task_proposal(
-                            arguments, request.conversation_id,
+                            arguments, request.conversation_id, run_id=run_id,
                         )
                     except Exception as error:
                         task_proposal = {"error": str(error)}
@@ -1536,6 +1536,7 @@ def chat(request: ChatRequest):
                             calendar_proposal = create_pending_calendar_actions(
                                 actions,
                                 request.conversation_id,
+                                run_id=run_id,
                             )
                             print(f"[CALENDAR DEBUG] Proposal prepared: {len(calendar_proposal.get('pending_ids', []))} pending items.", flush=True)
                         except Exception as error:
@@ -1549,6 +1550,7 @@ def chat(request: ChatRequest):
                             gmail_proposal = create_pending_gmail_message(
                                 arguments,
                                 request.conversation_id,
+                                run_id=run_id,
                             )
                         except Exception as error:
                             gmail_proposal = {"error": str(error)}

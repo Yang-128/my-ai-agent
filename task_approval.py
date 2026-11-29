@@ -40,7 +40,9 @@ def save_task_proposal(proposal, conversation_id, run_id=None):
             "VALUES (?, ?, ?, ?)",
             (pending_id, str(conversation_id), now + EXPIRY_SECONDS, payload),
         )
-    return {"pending_id": pending_id, "proposal": json.loads(payload)}
+    # Keep the run correlation token server-side; it is not part of the
+    # approval card or model-visible proposal.
+    return {"pending_id": pending_id, "proposal": dict(proposal)}
 
 
 def consume_task_proposal(pending_id):

@@ -77,3 +77,24 @@ class ExecutionStatusTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_restart_marks_in_flight_runs_interrupted(self):
+        storage.start_execution("run-restart", "conversation-1")
+        storage.append_execution_event("run-restart", "run_start", "running")
+        storage.init_db()
+        result = storage.get_execution("run-restart")
+        self.assertEqual(result["run"]["status"], "interrupted")
+
+    def test_approval_resolution_is_recorded_as_a_terminal_event(self):
+        storage.start_execution("run-approval", "conversation-1")
+        storage.append_execution_event(
+            "run-approval", "approval_needed", "waiting_for_approval",
+            detail="Calendar changes await your review",
+        )
+        storage.append_execution_event(
+            "run-approval", "approval_resolved", "completed",
+            detail="Calendar changes approved and completed",
+        )
+        result = storage.get_execution("run-approval")
+        self.assertEqual(result["run"]["status"], "completed")
+        self.assertEqual(result["events"][-1]["kind"], "approval_resolved")

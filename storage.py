@@ -830,11 +830,17 @@ def append_execution_event(run_id, kind, status, step_id=None, detail=None):
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (run_id, seq, kind, safe_step, status, safe_detail, timestamp),
         )
+        run_status = (
+            status if kind in {
+                "run_start", "approval_needed", "approval_resolved",
+                "run_completed", "run_failed",
+            } else "running"
+        )
         db.execute(
             """UPDATE execution_runs
                SET status = ?, updated_at = ?, latest_seq = ?
                WHERE run_id = ?""",
-            (status, timestamp, seq, run_id),
+            (run_status, timestamp, seq, run_id),
         )
     return seq
 

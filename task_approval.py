@@ -45,7 +45,7 @@ def consume_task_proposal(pending_id):
     with closing(_connect()) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
         row = connection.execute(
-            "SELECT payload FROM proposals WHERE id = ? AND expires_at > ?",
+            "SELECT payload, conversation_id FROM proposals WHERE id = ? AND expires_at > ?",
             (pending_id, time.time()),
         ).fetchone()
         if row is None:
@@ -53,7 +53,9 @@ def consume_task_proposal(pending_id):
                 "This task proposal expired or has already been handled."
             )
         connection.execute("DELETE FROM proposals WHERE id = ?", (pending_id,))
-    return json.loads(row[0])
+    proposal = json.loads(row[0])
+    proposal["_conversation_id"] = row[1]
+    return proposal
 
 
 def prepare_google_task_proposal(arguments, conversation_id):

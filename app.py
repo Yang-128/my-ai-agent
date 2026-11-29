@@ -19,6 +19,7 @@ from storage import (
     record_usage,
     get_execution,
     append_execution_event,
+    resolve_execution_approval,
 )
 from provider_ranking import ranked_providers
 from provider_configuration import (
@@ -93,44 +94,21 @@ app.include_router(chat_router)
 
 
 def record_execution_approval(run_ids, *, failed=False, detail):
-    """Resolve the exact run that created each pending approval proposal."""
+    """Resolve each originating run through the atomic storage transition."""
     for run_id in set(filter(None, run_ids)):
         try:
-            execution = get_execution(run_id)
-            if not execution:
-                continue
-            run = execution["run"]
-            if run["status"] != "waiting_for_approval":
-                continue
-            outstanding_approvals = sum(
-                event["kind"] == "approval_needed"
-                for event in execution["events"]
-            ) - sum(
-                event["kind"] == "approval_resolved"
-                for event in execution["events"]
-            )
-            if outstanding_approvals <= 0:
-                continue
-            previous_approval_failed = any(
-                event["kind"] == "approval_resolved"
-                and event["status"] == "failed"
-                for event in execution["events"]
-            )
-            next_status = (
-                "waiting_for_approval" if outstanding_approvals > 1
-                else "failed" if failed or previous_approval_failed
-                else "completed"
-            )
-            append_execution_event(
-                run["run_id"],
-                "approval_resolved",
-                next_status,
+            resolve_execution_approval(
+                run_id,
+                failed=failed,
                 detail=detail,
             )
         except Exception as error:
-            # Status tracking must never turn a successful external action into
-            # an apparent action failure after the provider has already acted.
-            print(f"Execution status update failed: {type(error).__name__}", flush=True)
+            # Do not turn a completed external action into an apparent failure.
+            print(
+                f"Execution status update failed for run {run_id}: "
+                f"{type(error).__name__}",
+                flush=True,
+            )
 
 
 @app.get("/")

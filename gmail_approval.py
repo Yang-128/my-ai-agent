@@ -69,7 +69,7 @@ def _write(data):
     PENDING_FILE.chmod(0o600)
 
 
-def create_pending_gmail_message(arguments, conversation_id):
+def create_pending_gmail_message(arguments, conversation_id, run_id=None):
     if not isinstance(arguments, dict):
         raise ValueError("Email details must be an object.")
 
@@ -113,6 +113,7 @@ def create_pending_gmail_message(arguments, conversation_id):
         data[pending_id] = {
             "message": message,
             "conversation_id": str(conversation_id),
+            "run_id": str(run_id) if run_id else None,
             "created_at": now.isoformat(),
         }
         _write(data)

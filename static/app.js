@@ -2039,10 +2039,7 @@ async function sendMessage(text) {
 
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "text/plain, application/vnd.my-ai-agent.progress+jsonl; version=1"
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         conversation_id: currentConversationId,
         message: userMessage,
@@ -2082,8 +2079,6 @@ async function sendMessage(text) {
     }
 
     responseRaw += decoder.decode();
-    stopProgressPolling = true;
-    await progressTask;
 
     const followReply =
       conversationPage.scrollHeight -
@@ -2092,6 +2087,9 @@ async function sendMessage(text) {
 
     renderMessageContent(responseMessage, responseRaw);
     responseMessage.classList.remove("loading");
+    // renderMessageContent replaces the message body; keep the live status
+    // attached so a pending approval can update it after the text is complete.
+    responseMessage.appendChild(progressNode);
 
     if (!responseMessage.textContent.trim()) {
       responseMessage.textContent = "The model returned an empty response.";

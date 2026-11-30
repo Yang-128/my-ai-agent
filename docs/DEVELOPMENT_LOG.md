@@ -11,6 +11,15 @@
 Prioritize reliable everyday workflows before native distribution, the extension marketplace, and multi-agent features.
 
 
+## 2026-11-30 — Portable AI coding-agent handoff
+
+- Added `docs/AI_CODING_AGENT_HANDOFF.md` to preserve the product vision, architecture overview, durable development decisions, maintainer workflow, environment preferences, validation commands and first-session checklist for coding assistants outside ChatGPT.
+- Added `.github/copilot-instructions.md` so GitHub Copilot receives concise repository-specific guidance automatically.
+- Added the handoff to the developer documentation index.
+- Recorded that the current repository does not contain `docs/ROADMAP.md`; agents should use the relevant GitHub issue and parent roadmap issue alongside the generated documentation maps.
+- This is a documentation-only handoff. No application code or credentials were changed. The branch has not yet been locally checked out or tested in Copilot.
+
+
 ## 2026-11-18 — Day 6 documentation system
 
 - Created a standard-library repository index generator.

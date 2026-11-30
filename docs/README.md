@@ -2,6 +2,7 @@
 
 ## Documentation index
 - [Extension manifest specification](EXTENSION_MANIFEST.md)
+- [AI coding-agent handoff](AI_CODING_AGENT_HANDOFF.md) — portable project context, decisions and workflow for Copilot and other agents
 
 - [Architecture](ARCHITECTURE.md)
 - [Repository map](REPOSITORY_MAP.md) — generated

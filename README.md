@@ -20,6 +20,18 @@ For example, "Can you correct my essay?" could mean fixing grammar while preserv
 4. **Translate intent into instructions.** Give the selected AI model the context, preferences, constraints, and desired outcome it needs.
 5. **Use the right model for the job.** Everyday tasks often do not need the most powerful or expensive model. Better instructions can help capable, affordable models deliver more useful results.
 
+## Human-like understanding: clarify when it matters
+
+A good human assistant does not blindly act on the first interpretation of a request. They figure out what the person actually wants.
+
+If someone asks, "Can you correct my essay?", the useful response may be: "Would you like me to revise the whole essay, or only point out issues and suggest improvements?" The person might want grammar corrections while keeping their own voice—not a complete rewrite. Those outcomes require different instructions, so the agent should clarify before choosing one.
+
+But clarification should be purposeful, not automatic. If someone asks, "What is 15% of 80?", just answer. There is no meaningful ambiguity to resolve.
+
+**Human-like does not mean talking more. It means understanding when clarification is necessary.**
+
+The agent should ask the smallest number of useful questions needed to get on the same page, then turn the clarified request into a small, well-defined task the model can handle reliably. It should not burden people with unnecessary questions or make simple interactions complicated.
+
 The goal is not to make people better at talking to AI. **The goal is to make AI better at understanding people.**
 
 My AI Agent is designed for everyday AI users—not for developers who want a sophisticated coding agent or another vibe-coding platform. It aims to make ordinary tasks easier for people who use tools like ChatGPT and Gemini but don't want to become prompt-engineering experts.

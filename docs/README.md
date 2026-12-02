@@ -28,3 +28,16 @@ The generator uses Python's standard library. Python symbols use AST parsing; Ja
 3. Review generated diffs before committing.
 4. Never document secrets, credentials, databases, pending-action contents, or personal data.
 5. Record uncertain cleanup candidates for investigation; do not delete them blindly.
+
+## Issue completion gate
+
+A GitHub issue is not complete until its implementation has been tested and its documentation/log updates have been committed and merged.
+
+For every issue:
+1. Implement the change on its feature branch and run the relevant automated and manual checks.
+2. Before closing the issue, update `DEVELOPMENT_LOG.md` with the issue number, a concise description of the change, and actual verification results.
+3. Update the relevant feature, data-flow, architecture, API, or setup documentation when behavior or implementation guidance changes. Do not add unnecessary edits to unrelated documents.
+4. If source files changed, regenerate the generated indexes with the command above and review the generated diffs.
+5. Include the documentation updates in the issue's PR/merge. Close the GitHub issue only after the implementation and required documentation are merged and verified.
+
+If documentation is insufficient to locate or understand the affected code, first identify the missing documentation and update the relevant map/guide. Do not begin broad line-by-line source searching as the default.

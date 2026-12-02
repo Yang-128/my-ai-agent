@@ -6,12 +6,42 @@
 2. The frontend validates image/model compatibility and converts images to data URLs.
 3. It may call `POST /api/ai-decide-extensions` for tool recommendations. The user can confirm recommendations or choose tools manually.
 4. The frontend sends `POST /api/chat` with the conversation ID, message, provider, model, tools and images.
-5. `chat.py` validates the request, conversation, images and vision capability.
-6. Conversation history is loaded from `storage.py` and converted into provider messages.
-7. Requested tools are filtered against enabled tools and available definitions.
-8. Provider output is streamed and tool calls are processed when returned.
-9. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
-10. The backend streams text to the frontend, records usage and persists the assistant response.
+5. `chat.py` validates the request, conversation, images and vision capability, then creates a durable execution record in `storage.py` before generation begins.
+6. The response includes an `X-Run-ID` header and `X-Progress-Protocol: 1`; the original streamed response body remains compatible with legacy clients.
+7. Conversation history is loaded from `storage.py` and converted into provider messages.
+8. Requested tools are filtered against enabled tools and available definitions.
+9. Provider output is streamed and tool calls are processed when returned.
+10. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
+11. Execution lifecycle and progress events are persisted with ordered per-run sequence numbers. The browser polls `GET /api/executions/{run_id}` and advances from its last seen sequence.
+12. The backend streams text to the frontend, records usage and persists the assistant response.
+
+## Execution progress and recovery
+
+    Browser
+      | POST /api/chat
+      v
+    chat.py
+      | create run before generation
+      v
+    storage.py (execution run + ordered events)
+      ^
+      | append lifecycle/tool/approval events
+      |
+    chat.py ---- tools.py ---- MCP client/server
+      |
+      | X-Run-ID + X-Progress-Protocol
+      v
+    Browser polls GET /api/executions/{run_id}
+
+    Reopen conversation
+      |
+      v
+    GET /api/conversations/{conversation_id}/execution
+      |
+      v
+    Restore latest run status and progress
+
+The event stream stores safe status details and tool names, not tool arguments, prompts, tool outputs, credentials, or raw provider errors. On backend restart, runs that were still running are marked interrupted. Runs waiting for approval remain visible. The original chat text stream is retained for clients that do not consume progress events.
 
 ## Tool execution
 
@@ -67,7 +97,7 @@ Configured scopes include Calendar events, read-only Tasks and Gmail send. Avail
 
 ## Persistence
 
-- Conversations, messages and usage: `storage.py`.
+- Conversations, messages, usage, execution runs and execution events: `storage.py`.
 - Pending Calendar actions: `calendar_approval.py`.
 - Pending Gmail messages: `gmail_approval.py`.
 - Runtime paths and environment file location: `runtime.py`.

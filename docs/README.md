@@ -12,6 +12,7 @@
 - [Feature guide](FEATURE_GUIDE.md)
 - [Cleanup audit](CLEANUP_AUDIT.md)
 - [Development log](DEVELOPMENT_LOG.md)
+- [Two-agent development workflow](TWO_AGENT_DEVELOPMENT_WORKFLOW.md) — parallel work, checkpoints, and recovery.
 
 ## Regenerate indexes
 

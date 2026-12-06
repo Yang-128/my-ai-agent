@@ -1,6 +1,13 @@
 # Development Log
 
-## 2026-12-06 — Two-agent development workflow\n\n- Added `docs/TWO_AGENT_DEVELOPMENT_WORKFLOW.md` defining independent assistant roles, browser/local access boundaries, isolated branches/worktrees, durable issue/PR checkpoints, bounded task context, recovery/takeover, verification standards and a two-session pilot.\n- Added the workflow to the documentation index.\n- Tracked implementation and validation of this collaboration process in issue #151 under Phase 6.\n- This documentation branch is proposed for review; no local Mac state or tests have been inspected or claimed.\n\n## Development priorities
+## 2026-12-06 — Two-agent development workflow
+
+- Added `docs/TWO_AGENT_DEVELOPMENT_WORKFLOW.md` defining independent assistant roles, browser/local access boundaries, isolated branches/worktrees, durable issue/PR checkpoints, bounded task context, recovery/takeover, verification standards and a two-session pilot.
+- Added the workflow to the documentation index.
+- Tracked implementation and validation of this collaboration process in issue #151 under Phase 6.
+- This documentation branch is proposed for review; no local Mac state or tests have been inspected or claimed.
+
+## Development priorities
 
 1. Provider setup and configuration (#71, #75).
 2. Provider compatibility and core regressions (#103, #101), alongside provider setup.

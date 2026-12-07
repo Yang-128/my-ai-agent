@@ -323,14 +323,14 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 267 | function | `get_provider_client` |
 | 294 | function | `get_provider_model` |
 | 310 | function | `openrouter_chat_models` |
-| 362 | function | `free_chat_models` |
-| 367 | constant | `FREE_TIER_PAGES` |
-| 374 | function | `public_catalog` |
-| 380 | function | `free_plan_ids` |
-| 405 | function | `rank_models` |
-| 417 | function | `is_supported_chat_model` |
-| 437 | function | `discover_free_models` |
-| 468 | function | `get_available_models` |
+| 368 | function | `free_chat_models` |
+| 373 | constant | `FREE_TIER_PAGES` |
+| 380 | function | `public_catalog` |
+| 386 | function | `free_plan_ids` |
+| 411 | function | `rank_models` |
+| 423 | function | `is_supported_chat_model` |
+| 443 | function | `discover_free_models` |
+| 474 | function | `get_available_models` |
 
 ### `runtime.py`
 
@@ -468,13 +468,13 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 181 | function | `CapabilityTests.test_groq_catalog_includes_all_active_chat_models` |
 | 217 | function | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models` |
 | 247 | function | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models` |
-| 345 | function | `CapabilityTests.test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat` |
-| 360 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
-| 364 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
-| 369 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
-| 381 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
-| 387 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
-| 394 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
+| 358 | function | `CapabilityTests.test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat` |
+| 373 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
+| 377 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
+| 382 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
+| 394 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
+| 400 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
+| 407 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
 
 ### `tests/test_document_generation.py`
 

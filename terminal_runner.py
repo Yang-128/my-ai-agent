@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import tarfile
 import tempfile
@@ -75,7 +76,18 @@ def process(argv, *, data=b"", timeout=30, cap=32_000, stop=None, keep_tail=Fals
                 time.sleep(0.05)
         finally:
             if proc.poll() is None:
-                proc.kill()
+                # Host-side commands may create descendants that inherit these pipes.
+                # Kill the complete process group so cancellation/timeouts cannot leave
+                # orphaned children holding output descriptors open.
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                except OSError:
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
             proc.wait()
             for reader in readers:
                 reader.join(timeout=2)

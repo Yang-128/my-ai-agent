@@ -11,10 +11,10 @@
 7. If a material detail is missing, `chat.py` persists the user message, any validated document content, and one assistant question, then returns plain text without creating an execution run. The document is stored with its original message but omitted from public conversation reads.
 8. If the user answers a pending clarification, the original request, accumulated answers, and any document attached to the original message are restored into the normal execution path.
 9. Conversation history is loaded from `storage.py` and converted into provider messages.
-9. Requested tools are filtered against enabled tools and available definitions.
-10. Provider output is streamed and tool calls are processed when returned.
-11. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
-12. The backend streams text to the frontend, records assessment and generation usage, and persists the assistant response.
+10. Requested tools are filtered against available definitions and the current selection/permission rules.
+11. Provider output is streamed and tool calls are processed when returned.
+12. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
+13. The backend streams text to the frontend, records assessment and generation usage, and persists the assistant response.
 
 ## Tool execution
 
@@ -53,6 +53,16 @@ Tool definitions and execution are separate responsibilities. `tools.py` combine
 6. An approved action is applied through `google_integrations.py`.
 7. For all-day/timed event type conversion, the implementation creates a replacement before deleting the original. If deletion fails, it attempts to remove the replacement.
 
+## Google Tasks approval
+
+1. The agent proposes a Google Task create, update or delete action with the target task list and task identifiers where applicable.
+2. `task_approval.py` validates and stores the proposed mutation as a pending action.
+3. The frontend renders the task proposal and submits the user's decision to the Google Tasks approval endpoint in `app.py`.
+4. A declined proposal is discarded. An approved proposal is consumed and executed through `google_integrations.py`.
+5. The server uses the stored action and identifiers; the browser decision is bound to the pending ID and cannot substitute a different task or operation.
+
+Read-only task search remains separate from this mutation approval path. A declined, expired or replayed decision must not cause another Google write.
+
 ## Gmail approval
 
 1. A workflow creates a pending message through `gmail_approval.py`.
@@ -66,7 +76,7 @@ Tool definitions and execution are separate responsibilities. `tools.py` combine
 
 The frontend initiates connection through the Google connect endpoint. `google_integrations.py` creates the OAuth flow, handles the callback, obtains credentials and provides service clients.
 
-Configured scopes include Calendar events, read-only Tasks and Gmail send. Availability depends on valid OAuth configuration and credentials.
+Configured scopes include Calendar events, Google Tasks access (including approved create/update/delete operations), and Gmail send. Availability depends on valid OAuth configuration and credentials.
 
 ## Persistence
 

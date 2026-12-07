@@ -288,7 +288,7 @@ class ModelAssessmentTests(unittest.TestCase):
         serialized = "Options: " + " / ".join(valid)
         self.assertLessEqual(len(serialized), 180)
         self.assertTrue(_is_single_pending_question(
-            "Which approach should I use?\\n" + serialized
+            "Which approach should I use?\n" + serialized
         ))
 
     def test_model_can_confirm_pending_clarification_answer(self):

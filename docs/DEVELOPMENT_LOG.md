@@ -18,7 +18,8 @@
 - Added per-run opt-in retrieval of project-specific workplace conversation excerpts with credential redaction; retrieved content is explicitly treated as untrusted historical evidence.
 - Added coding-mode UI controls for GitHub connection, selecting remote source snapshots and opting into workplace memory.
 - The isolated worker still receives only an allowlisted source snapshot and selected context, never the GitHub token. No automatic merge or direct live-checkout mutation is enabled.
-- Validation and publication workflow remain in progress; see the integration branch for the current implementation.
+- GitHub Actions `Project checks` passed on commit `db34018a13bf1950cf3a513c5f41854430606a88`.
+- Opened draft PR #155 against `feature/flash-lite-coding-mvp` (stacked on PR #136); deliberately not targeted at `main` because the coding MVP is still under review.
 
 ## Updating this log
 

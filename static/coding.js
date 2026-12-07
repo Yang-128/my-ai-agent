@@ -21,7 +21,7 @@ function busy(value) {
   for (const id of ["external-sessions", "external-export", "external-import", "external-files", "external-focus", "external-profile", "external-scope", "external-manual", "external-provider", "external-response", "external-export-approved", "external-import-approved"]) byId(id).disabled = value;
   byId("stop").disabled = !value;
   byId("token").disabled = value;
-  for (const id of ["github-token", "github-connect", "github-disconnect", "use-github-source", "include-workplace-memory"]) byId(id).disabled = value;
+  for (const id of ["github-token", "github-connect", "github-disconnect", "use-github-source", "include-workplace-memory", "publish-approved", "publish-github", "pr-approved", "open-github-pr"]) byId(id).disabled = value;
   byId("issue").disabled = value;
   byId("approved").disabled = value;
   for (const id of ["discover", "checkpoint", "model-1", "model-2", "model-3"]) byId(id).disabled = value;
@@ -408,3 +408,37 @@ byId("external-import").addEventListener("click", async () => {
 });
 
 refreshGitHubStatus();
+
+let publishedCheckpoint = "";
+byId("publish-github").addEventListener("click", async () => {
+  const checkpoint = byId("checkpoint").value;
+  const issue = Number(byId("issue").value);
+  if (!checkpoint || !byId("publish-approved").checked) {
+    byId("github-publish-status").textContent = "Select a saved checkpoint and explicitly approve branch publication.";
+    return;
+  }
+  activeToken = byId("token").value.trim();
+  try {
+    const result = await api("/api/coding/github/publish", "POST", {issue, checkpoint_id: checkpoint, approved: true});
+    publishedCheckpoint = checkpoint;
+    byId("github-publish-status").textContent = "Published " + result.branch + " · " + result.commit_sha.slice(0, 12) + " · " + result.changed_paths.length + " files. Review the branch before opening a PR.";
+    byId("pr-approved").checked = false;
+  } catch (error) { byId("github-publish-status").textContent = error.message; }
+  finally { byId("publish-approved").checked = false; }
+});
+byId("open-github-pr").addEventListener("click", async () => {
+  const checkpoint = byId("checkpoint").value;
+  const issue = Number(byId("issue").value);
+  if (!checkpoint || checkpoint !== publishedCheckpoint || !byId("pr-approved").checked) {
+    byId("github-publish-status").textContent = "Publish this checkpoint first, then separately approve opening its draft PR.";
+    return;
+  }
+  activeToken = byId("token").value.trim();
+  try {
+    const result = await api("/api/coding/github/pull-request", "POST", {
+      issue, checkpoint_id: checkpoint, approved: true, summary: byId("result").textContent
+    });
+    byId("github-publish-status").textContent = "Draft PR #" + result.number + " opened: " + result.url;
+  } catch (error) { byId("github-publish-status").textContent = error.message; }
+  finally { byId("pr-approved").checked = false; }
+});

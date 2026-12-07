@@ -18,111 +18,95 @@
 
 ### Page structure — `static/index.html`
 
-- **L82** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
-- **L90** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
-- **L94** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
-- **L99** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
-- **L103** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
+- **L83** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
+- **L91** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
+- **L95** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
+- **L100** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
+- **L104** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
 
 ### Frontend behavior — `static/app.js`
 
-- **L2066** Page navigation: `async function showUsage() {`
-- **L2081** Return navigation: `function showChat() {`
-- **L2096** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2140** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2149** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2158** Usage API request: `const response = await fetch("/api/usage");`
-- **L2210** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2223** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2330** Quota formatting: `function quotaText(used, limit) {`
-- **L2445** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2469** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2183** Page navigation: `async function showUsage() {`
+- **L2198** Return navigation: `function showChat() {`
+- **L2213** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2257** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2266** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2275** Usage API request: `const response = await fetch("/api/usage");`
+- **L2327** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2340** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2447** Quota formatting: `function quotaText(used, limit) {`
+- **L2562** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2586** Refresh event: `.addEventListener("click", refreshUsage);`
 
 ### Backend API and refresh — `app.py`
 
-- **L556** Usage route: `@app.get("/api/usage")`
-- **L557** Usage API handler: `def daily_usage():`
-- **L559** Storage interaction: `"daily": get_daily_usage(),`
-- **L560** Storage interaction: `"turns": get_turn_usage()`
-- **L563** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L576** Usage route: `@app.post("/api/usage/refresh")`
-- **L577** Provider refresh handler: `def refresh_usage():`
-- **L592** Storage interaction: `record_usage(`
-- **L616** Storage interaction: `record_usage(`
-- **L633** Storage interaction: `"usage": get_daily_usage(),`
-- **L634** Storage interaction: `"turns": get_turn_usage()`
-- **L638** Provider header parser: `def _int_header(headers, name):`
+- **L625** Usage route: `@app.get("/api/usage")`
+- **L626** Usage API handler: `def daily_usage():`
+- **L628** Storage interaction: `"daily": get_daily_usage(),`
+- **L629** Storage interaction: `"turns": get_turn_usage()`
+- **L632** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L645** Usage route: `@app.post("/api/usage/refresh")`
+- **L646** Provider refresh handler: `def refresh_usage():`
+- **L661** Storage interaction: `record_usage(`
+- **L685** Storage interaction: `record_usage(`
+- **L702** Storage interaction: `"usage": get_daily_usage(),`
+- **L703** Storage interaction: `"turns": get_turn_usage()`
+- **L707** Provider header parser: `def _int_header(headers, name):`
 
 ### Usage persistence and aggregation — `storage.py`
 
-- **L99** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L113** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
-- **L124** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
-- **L133** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
-- **L134** Rolling usage event table/query: `ON usage_events(created_at);`
-- **L136** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
-- **L137** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L290** Daily quota persistence: `def record_usage(`
-- **L312** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L324** Daily quota table/query: `usage_daily.requests_limit`
-- **L328** Daily quota table/query: `usage_daily.requests_remaining`
-- **L332** Daily quota table/query: `usage_daily.requests_reset`
-- **L336** Daily quota table/query: `usage_daily.tokens_limit`
-- **L338** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L342** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L353** Rolling request event persistence: `def record_provider_request(`
-- **L367** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L387** Daily quota table/query: `FROM usage_daily`
-- **L397** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L416** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L441** Daily quota table/query: `FROM usage_daily AS u`
-- **L459** Rolling usage event table/query: `FROM usage_events`
-- **L466** Rolling usage event table/query: `FROM usage_events`
-- **L478** Rolling usage event table/query: `FROM usage_events`
-- **L656** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L662** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L673** Turn statistics aggregation: `def get_turn_usage():`
-- **L694** Rolling usage event table/query: `FROM usage_events`
-- **L709** Turn statistics table/query: `FROM usage_turns AS t`
+- **L101** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
+- **L115** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L126** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
+- **L135** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
+- **L136** Rolling usage event table/query: `ON usage_events(created_at);`
+- **L138** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
+- **L139** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+- **L353** Daily quota persistence: `def record_usage(`
+- **L375** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L387** Daily quota table/query: `usage_daily.requests_limit`
+- **L391** Daily quota table/query: `usage_daily.requests_remaining`
+- **L395** Daily quota table/query: `usage_daily.requests_reset`
+- **L399** Daily quota table/query: `usage_daily.tokens_limit`
+- **L401** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L405** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L416** Rolling request event persistence: `def record_provider_request(`
+- **L430** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L450** Daily quota table/query: `FROM usage_daily`
+- **L460** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L479** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L504** Daily quota table/query: `FROM usage_daily AS u`
+- **L522** Rolling usage event table/query: `FROM usage_events`
+- **L529** Rolling usage event table/query: `FROM usage_events`
+- **L541** Rolling usage event table/query: `FROM usage_events`
+- **L719** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L725** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L736** Turn statistics aggregation: `def get_turn_usage():`
+- **L757** Rolling usage event table/query: `FROM usage_events`
+- **L772** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
-- **L426** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L609** Page layout: `.usage-page {`
-- **L617** Page heading: `.usage-heading h1 {`
-- **L622** Page heading: `.usage-heading p,`
-- **L628** Summary grid: `.usage-summary {`
-- **L635** Summary cards: `.usage-card {`
-- **L642** Summary cards: `.usage-card span {`
-- **L647** Summary cards: `.usage-card strong {`
-- **L653** Section layout: `.usage-section h2 {`
-- **L801** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L830** Provider grid: `.provider-status-grid {`
-- **L837** Provider cards: `.provider-status-card {`
-- **L847** Provider cards: `.provider-status-card:hover {`
-- **L887** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L1055** Responsive breakpoint: `@media (max-width: 900px) {`
-- **L1061** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L1424** Responsive breakpoint: `@media (max-width: 760px) {`
-- **L1538** Responsive breakpoint: `@media (max-width: 600px) {`
-- **L1683** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L1924** Responsive breakpoint: `@media (max-width: 380px) {`
-
-## Purposeful clarification (#149)
-
-### Request assessment and clarification recovery
-
-- **L33** `chat.py` imports the provider-agnostic assessment functions.
-- **L531** `chat.py` handles `POST /api/chat`.
-- **L575–596** `chat.py` runs deterministic recovery against the pre-turn transcript, then makes one bounded assessment request with the already-selected provider client/model; failures fail open.
-- **L638–659** `chat.py` persists a clarification as an ordinary assistant message, records its usage, and returns without creating an execution run.
-- **L661–670** `chat.py` reconstructs the effective request from the original request and accumulated clarification answers.
-- **L74–155** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
-- **L157** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
-- **L222** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
-- **L7–87** `tests/test_chat_intent_assessment.py` covers route-level persistence, no-run clarification, usage accounting, and fail-open behavior.
-- **L32–128** `tests/test_intent_assessment.py` covers pending-turn recovery, new-request/cancellation rejection, and accumulated answers.
-- **L130–201** `tests/test_intent_assessment.py` covers bounded selected-model assessment and malformed-response handling.
+- **L441** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L624** Page layout: `.usage-page {`
+- **L632** Page heading: `.usage-heading h1 {`
+- **L637** Page heading: `.usage-heading p,`
+- **L643** Summary grid: `.usage-summary {`
+- **L650** Summary cards: `.usage-card {`
+- **L657** Summary cards: `.usage-card span {`
+- **L662** Summary cards: `.usage-card strong {`
+- **L668** Section layout: `.usage-section h2 {`
+- **L816** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L845** Provider grid: `.provider-status-grid {`
+- **L852** Provider cards: `.provider-status-card {`
+- **L862** Provider cards: `.provider-status-card:hover {`
+- **L902** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L1070** Responsive breakpoint: `@media (max-width: 900px) {`
+- **L1076** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L1439** Responsive breakpoint: `@media (max-width: 760px) {`
+- **L1553** Responsive breakpoint: `@media (max-width: 600px) {`
+- **L1698** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L1939** Responsive breakpoint: `@media (max-width: 380px) {`
 
 ## Current redesign targets
 

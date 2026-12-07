@@ -33,4 +33,5 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Added a host-side CountTokens preflight and per-run USD budget reservation using Google's published Hydrogen rates; paid inference is blocked when preflight fails or the reservation exceeds the user-approved budget.
 - Added conservative settlement for missing usage telemetry and uncertain request outcomes; no silent paid fallback.
 - Added model-selection, paid-approval and budget controls to the coding UI, plus offline tests for request token conversion, budget enforcement and paid-model authorization.
-- Live API-key/model-discovery testing still requires running the updated local checkout with the user's configured Gemini credential.
+- GitHub Actions `Project checks` passed on integration commit `e5d98e097b5fad77f73c9e877c630bdfbd0eb74e` (160 unit tests, including the new Hydrogen and GitHub/memory tests).
+- Live Gemini API-key/model-discovery and inference testing still requires running the updated local checkout with the user's configured Gemini credential.

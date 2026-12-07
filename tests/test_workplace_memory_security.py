@@ -76,6 +76,16 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertNotIn(secret, rendered)
                 self.assertNotIn("second-line-secret-987654", rendered)
 
+    def test_yaml_block_scalar_chomping_indicator_without_indent_number(self):
+        result = _redact(
+            "AWS_SECRET_ACCESS_KEY: |+\n"
+            "  yaml-secret-without-numeric-indent-123456\n"
+            "  second-line-secret-123456\n"
+            "following unindented text"
+        )
+        self.assertNotIn("yaml-secret-without-numeric-indent-123456", result)
+        self.assertNotIn("second-line-secret-123456", result)
+
     def test_redacts_aws_secret_access_key_assignments(self):
         aws_secret = "aws-secret-access-key-value-123456789"
         result = _redact("AWS_SECRET_ACCESS_KEY=" + aws_secret)

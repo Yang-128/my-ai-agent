@@ -124,6 +124,22 @@ def run_worker(run_id, number, stop, models, checkpoint_id):
         # Never return raw SDK exceptions (may contain request data or credentials).
         result = {"status": "error", "message": f"Coding run failed ({type(exc).__name__}). "
                   "Check Docker setup, configured provider account, API availability and quota."}
+
+    # A stop/error can happen after a successful edit was checkpointed. Preserve
+    # that checkpoint reference so the UI can reload the resumable work.
+    with LOCK:
+        checkpoint_id = next((event["data"].get("id") for event in reversed(RUNS[run_id]["events"])
+                              if event.get("kind") == "checkpoint"
+                              and isinstance(event.get("data"), dict)
+                              and isinstance(event["data"].get("id"), str)), None)
+    if checkpoint_id:
+        try:
+            CheckpointStore().read(checkpoint_id)
+        except CodingError:
+            pass
+        else:
+            result["checkpoint_id"] = checkpoint_id
+
     with LOCK:
         RUNS[run_id]["result"] = result
         RUNS[run_id]["status"] = result["status"]

@@ -216,6 +216,32 @@ def init_db():
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
             db.execute("PRAGMA user_version = 1")
 
+        # Replace legacy titles copied directly from the opening prompt with
+        # compact labels. Preserve titles that were clearly user-customized.
+        if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+            for row in db.execute(
+                """SELECT c.id, c.title,
+                          (SELECT m.content FROM messages AS m
+                           WHERE m.conversation_id = c.id AND m.role = 'user'
+                           ORDER BY m.id LIMIT 1) AS opening
+                   FROM conversations AS c"""
+            ):
+                opening = " ".join((row["opening"] or "").split())
+                current = " ".join((row["title"] or "").split())
+                if not opening or current not in {
+                    "New conversation", opening, opening[:45]
+                }:
+                    continue
+                summary = re.split(r"(?<=[.!?])\\s+", opening, maxsplit=1)[0]
+                if len(summary) > 60:
+                    summary = summary[:57].rstrip() + "…"
+                if summary:
+                    db.execute(
+                        "UPDATE conversations SET title = ? WHERE id = ?",
+                        (summary, row["id"]),
+                    )
+            db.execute("PRAGMA user_version = 2")
+
         # A process restart cannot resume an in-flight HTTP generation. Preserve
         # its history but make the interruption explicit instead of showing
         # a permanently-running execution.

@@ -1,6 +1,5 @@
 """Local, explicit opt-in coding screen; never register terminal tools in ordinary chat."""
 import hmac
-import json
 import os
 import threading
 import uuid

@@ -1,6 +1,4 @@
 """Opt-in real Docker smoke test; no Gemini calls or repository data."""
-import os
-import signal
 import sys
 import tempfile
 import threading

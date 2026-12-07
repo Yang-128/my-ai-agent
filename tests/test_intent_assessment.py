@@ -82,7 +82,7 @@ class IntentRecoveryTests(unittest.TestCase):
             {"role": "user", "content": "Correct my essay."},
             {
                 "role": "assistant",
-                "content": "Would you like a full revision or targeted suggestions?\\n"
+                "content": "Would you like a full revision or targeted suggestions?\n"
                            "Options: Full revision / Targeted suggestions",
             },
         ]

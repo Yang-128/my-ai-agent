@@ -205,11 +205,14 @@ def init_db():
                     cid = row["conversation_id"]
                     if cid not in candidates:
                         continue
-                    title = row["content"].strip().replace("\n", " ")
+                    title = " ".join(row["content"].split())
                     if not title or title == "New conversation":
                         continue
                     old_title = candidates.pop(cid)
                     if len(title) > 45 and title[:45] == old_title:
+                        title = re.split(r"(?<=[.!?])\\s+", title, maxsplit=1)[0]
+                        if len(title) > 60:
+                            title = title[:57].rstrip() + "…"
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
             db.execute("PRAGMA user_version = 1")
 

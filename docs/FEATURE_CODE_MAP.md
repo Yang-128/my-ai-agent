@@ -122,6 +122,21 @@
 - **L2509** Responsive breakpoint: `@media (max-width: 390px) {`
 - **L2515** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
 
+## Provider model catalogs and picker eligibility
+
+### Live account catalogs and chat/tool capability filters
+
+- **L769–L771** `static/app.js` refreshes provider status from `GET /api/providers`; **L354** `populateModelSelector()` builds choices from the returned models and the provider-specific free catalog.
+- **L548–L569** `app.py` returns provider configuration, default model, and live available-model entries.
+- **L433** `providers.py` is the shared account-specific catalog entry point.
+- **L453** `providers.py` enumerates active Groq model IDs from the authenticated Models API. The catalog no longer uses a stale recommended-ID allowlist; it excludes task-specific endpoints and marks documented vision models separately.
+- **L479–L517** `providers.py` reads the paginated Gemini Models API, uses `baseModelId`, and keeps models that advertise `generateContent` and pass the general-chat filter. Gemini 3.8 Flash and 3.7 Flash remain explicit account-specific exclusions.
+- **L405–L422** `providers.py` queries OpenRouter's catalog for text-output models with the `tools` parameter, then filters by text pricing. Paid image input affects the image capability flag, not the model's eligibility for free text chat.
+- **L379** `providers.py` centralizes model-purpose filtering; **L402** `discover_free_models()` reuses it for the secondary free-model picker.
+- **L430–L441** `app.py` exposes free-model discovery to the browser; **L81** `provider_ranking.py` assembles the provider recommendations using the shared eligibility rules.
+- **L12–L24** `coding_chain.py` uses the same discovered free tool-capable models for the optional coding fallback catalog.
+- **L54** `tests/test_capabilities.py` verifies dynamic Gemini and Gemma catalog inclusion and non-chat exclusions; **L142** covers Groq's active model catalog; **L18 / L205** cover OpenRouter model retention and official tools filtering.
+
 ## Conversation history and titles
 
 ### Draft creation, summaries, and cleanup

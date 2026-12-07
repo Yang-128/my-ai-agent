@@ -170,7 +170,7 @@ class ChatRequest(BaseModel):
     conversation_id: str
     message: str
     model: str = ""
-    provider: str = "groq"
+    provider: str = "gemini"
     selected_tools: list[str] | None = None
     images: list[str] = []
     retry_without_saving: bool = False
@@ -656,6 +656,7 @@ def chat(request: ChatRequest):
             message,
             images=images,
             document=document,
+            title=intent_result.get("title"),
         )
 
     if intent_result.get("needs_clarification"):

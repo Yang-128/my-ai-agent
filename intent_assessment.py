@@ -173,7 +173,7 @@ def _is_unambiguous_answer_fragment(message: str, pending_content: str) -> bool:
 
     # Single-token fragments (for example, "Paris" or "Internship") are
     # answer-like. Multiword phrases and sentences require question-aware review.
-    return len(re.findall(r"[\\w'-]+", normalized)) == 1
+    return len(re.findall(r"[\w'-]+", normalized)) == 1
 
 
 def _clarification_answer_context(pending: dict[str, Any], message: str) -> dict[str, Any]:

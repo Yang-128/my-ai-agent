@@ -291,21 +291,21 @@ class ModelAssessmentTests(unittest.TestCase):
                     _validated_options(options)
 
     def test_options_validator_enforces_exact_persisted_aggregate_boundary(self):
-        exactly_180 = ["A" * 40, "B" * 40, "C" * 40, "D" * 39]
+        exactly_180 = ["A" * 40, "B" * 40, "C" * 40, "D" * 42]
         serialized_180 = "Options: " + " / ".join(exactly_180)
         self.assertEqual(len(serialized_180), 180)
         self.assertEqual(_validated_options(exactly_180), exactly_180)
         self.assertTrue(_is_single_pending_question(
-            "Which approach should I use?\\n" + serialized_180
+            "Which approach should I use?\n" + serialized_180
         ))
 
-        exactly_181 = ["A" * 40, "B" * 40, "C" * 40, "D" * 40]
+        exactly_181 = ["A" * 40, "B" * 40, "C" * 40, "D" * 43]
         serialized_181 = "Options: " + " / ".join(exactly_181)
         self.assertEqual(len(serialized_181), 181)
         with self.assertRaises(ValueError):
             _validated_options(exactly_181)
         self.assertFalse(_is_single_pending_question(
-            "Which approach should I use?\\n" + serialized_181
+            "Which approach should I use?\n" + serialized_181
         ))
 
     def test_model_can_confirm_pending_clarification_answer(self):

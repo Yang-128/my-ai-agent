@@ -2,7 +2,9 @@
 import unittest
 from unittest.mock import patch
 
-from coding_chain import authorize, free_candidates, paid_candidates
+from coding_chain import authorize, free_candidates, paid_candidates, run_chain
+from coding_routes import ModelSelection, StartRequest, start as coding_start
+import threading
 from terminal_runner import CodingError
 
 
@@ -25,6 +27,64 @@ class GeminiHydrogenSelectionTests(unittest.TestCase):
             **HYDROGEN, "free": False, "capabilities": {"tools": True}
         }]):
             self.assertEqual(free_candidates("gemini"), [])
+
+
+    def test_provider_qualified_hydrogen_is_never_a_free_candidate(self):
+        alias = {
+            "id": "google/gemini-4-hydrogen:free",
+            "name": "Hydrogen alias",
+            "context_length": 131072,
+            "capabilities": {"tools": True},
+            "free": True,
+        }
+        with (
+            patch("providers.provider_enabled", return_value=True),
+            patch("providers.provider_key", return_value="fixture-key"),
+            patch("providers.discover_free_models", return_value=[alias]),
+        ):
+            self.assertEqual(free_candidates("openrouter"), [])
+
+    def test_authorize_rejects_provider_qualified_hydrogen_alias(self):
+        with self.assertRaisesRegex(CodingError, "only through the dedicated Gemini"):
+            authorize({
+                "provider": "openrouter",
+                "model": "google/gemini-4-hydrogen:free",
+            }, allow_paid=True)
+
+    def test_run_chain_rejects_hydrogen_alias_before_source_or_validation(self):
+        source = patch("builtins.print")
+        with self.assertRaisesRegex(CodingError, "only through the dedicated Gemini"):
+            run_chain(
+                1,
+                threading.Event(),
+                lambda *args, **kwargs: None,
+                selections=[{
+                    "provider": "openrouter",
+                    "model": "google/gemini-4-hydrogen:free",
+                }],
+                source=lambda: self.fail("Source must not be loaded for a rejected alias"),
+                use_github_source=False,
+                validate=lambda selection: None,
+            )
+
+    def test_coding_start_rejects_provider_qualified_hydrogen_alias(self):
+        body = StartRequest(
+            issue=1,
+            approved=True,
+            models=[ModelSelection(
+                provider="openrouter",
+                model="google/gemini-4-hydrogen:free",
+            )],
+            paid_approved=True,
+            paid_budget_usd=5,
+        )
+        with (
+            patch("coding_routes.local_request"),
+            patch("coding_routes.threading.Thread") as worker,
+        ):
+            with self.assertRaisesRegex(Exception, "only through the dedicated Gemini"):
+                coding_start(object(), body)
+        worker.assert_not_called()
 
     def test_hydrogen_requires_explicit_paid_approval(self):
         with self.assertRaisesRegex(CodingError, "explicitly approve paid use"):

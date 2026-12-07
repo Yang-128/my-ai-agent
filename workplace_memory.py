@@ -15,7 +15,7 @@ _CREDENTIAL_NAMES = (
 # Redact structured YAML block scalars before generic assignment handling.
 _YAML_BLOCK_SCALAR = re.compile(
     r"(?im)(?P<prefix>^[ \t]*(?:" + _CREDENTIAL_NAMES +
-    r")[ \t]*:[ \t]*[>|][+-]?[ \t]*(?:\#[^\r\n]*)?\r?\n)"
+    r")[ \t]*:[ \t]*[>|](?:[1-9][+-]?|[+-][1-9]?)?[ \t]*(?:\#[^\r\n]*)?\r?\n)"
     r"(?P<value>(?:(?:[ \t]+[^\r\n]*|[ \t]*)(?:\r?\n|$))+)"
 )
 

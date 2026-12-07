@@ -307,7 +307,7 @@ def rate_limit_delay(error):
 def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
               workspace_factory=DockerWorkspace, client_factory=None, usage=None,
               pause=wait_for_delay, provider=PROVIDER, model=MODEL, interval=MIN_REQUEST_INTERVAL,
-              initial=None, handoff=None, checkpoint=None, additional_context=""):
+              initial=None, handoff=None, checkpoint=None, additional_context="", budget_guard=None):
     """Return a host-computed patch, never mutate the live checkout."""
     if client_factory is None:
         from providers import get_provider_client
@@ -411,6 +411,16 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                     break
                 totals["attempts"] += 1
                 next_attempt = time.monotonic() + interval
+                if budget_guard is not None:
+                    try:
+                        if not budget_guard.reserve(messages, TOOLS + ([PLAN_TOOL] if plan else [])):
+                            reason = "Gemini 4 Hydrogen paid-use budget reached; no further paid request was sent."
+                            emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                            break
+                    except Exception as error:
+                        reason = f"Gemini 4 Hydrogen token preflight failed ({type(error).__name__}); paid inference was blocked."
+                        emit("status", {"message": reason})
+                        break
                 try:
                     response = client.chat.completions.create(
                         model=model, messages=messages, tools=TOOLS + ([PLAN_TOOL] if plan else []), tool_choice="auto",
@@ -444,6 +454,10 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                 outgoing = int(getattr(reported, "completion_tokens", 0) or 0)
                 totals["input"] += incoming
                 totals["output"] += outgoing
+                if budget_guard is not None:
+                    budget_guard.settle(incoming, outgoing)
+                    emit("status", {"message": "Gemini 4 Hydrogen paid usage accounted.",
+                                    "paid_budget": budget_guard.report()})
                 usage(incoming, outgoing)
                 emit("usage", dict(totals))
                 if stop.is_set():

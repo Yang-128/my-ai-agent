@@ -232,7 +232,7 @@ def init_db():
                     "New conversation", opening, opening[:45]
                 }:
                     continue
-                summary = re.split(r"(?<=[.!?])\\s+", opening, maxsplit=1)[0]
+                summary = re.split(r"(?<=[.!?])\s+", opening, maxsplit=1)[0]
                 if len(summary) > 60:
                     summary = summary[:57].rstrip() + "…"
                 if summary:

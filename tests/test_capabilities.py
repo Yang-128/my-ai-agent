@@ -18,7 +18,8 @@ class CapabilityTests(unittest.TestCase):
                  "context_length": 32000, "supported_parameters": ["tools"]}
         results = free_chat_models([model, {**model, "pricing": {"prompt": "0"}},
                                     {**model, "pricing": {**model["pricing"], "request": "1"}},
-                                    {**model, "architecture": {"output_modalities": ["image"]}}])
+                                    {**model, "architecture": {"output_modalities": ["image"]}},
+                                    {**model, "id": "no-tools:free", "supported_parameters": []}])
         self.assertEqual(len(results), 1)
         self.assertTrue(results[0]["capabilities"]["tools"])
         self.assertTrue(results[0]["capabilities"]["image"])

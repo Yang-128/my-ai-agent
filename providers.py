@@ -1,5 +1,6 @@
 import os
 import re
+from datetime import date, datetime, timezone
 
 
 def model_display_name(model_id, official_name=None):
@@ -74,6 +75,18 @@ def is_non_chat_model(model_id, provider=None):
     ):
         return True
     return False
+
+
+def is_expired_model(model):
+    """Exclude models whose published retirement date has already passed."""
+    expiration = model.get("expiration_date")
+    if not expiration:
+        return False
+    try:
+        expiration_day = date.fromisoformat(str(expiration)[:10])
+    except ValueError:
+        return False
+    return expiration_day <= datetime.now(timezone.utc).date()
 
 
 PROVIDERS = {
@@ -312,7 +325,7 @@ def openrouter_chat_models(catalog, *, free_only=False):
             or "tools" not in (model.get("supported_parameters") or [])
             or is_non_chat_model(model.get("id"), "openrouter")
             or model.get("status") == "deprecated"
-            or model.get("expiration_date")
+            or is_expired_model(model)
             or (free_only and not is_free)
         ):
             continue

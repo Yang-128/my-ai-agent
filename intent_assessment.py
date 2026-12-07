@@ -74,12 +74,20 @@ def _message(item: Any) -> tuple[str | None, str]:
 def _is_single_pending_question(content: str) -> bool:
     """Conservatively recognize a concise assistant turn awaiting an answer."""
     text = content.strip()
+    if re.fullmatch(
+        r"(?:anything else|is there anything else|what else can i help(?: you)? with|"
+        r"can i help(?: you)? with anything else|would you like anything else|"
+        r"would you like me to (?:explain|elaborate|help further))\\??",
+        text,
+        re.IGNORECASE,
+    ):
+        return False
     return (
         bool(text)
         and len(text) <= 300
         and text.endswith("?")
         and text.count("?") == 1
-        and "\n" not in text
+        and "\\n" not in text
     )
 
 

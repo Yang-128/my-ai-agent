@@ -66,7 +66,9 @@ def catalog():
 def authorize(selection, *, allow_paid=False):
     """Revalidate exact provider/model immediately before each dispatch."""
     provider, model = selection["provider"], selection["model"]
-    if provider == "gemini" and model == "gemini-4-hydrogen" and allow_paid:
+    if provider == "gemini" and model == "gemini-4-hydrogen":
+        if not allow_paid:
+            raise CodingError("Gemini 4 Hydrogen is paid; explicitly approve paid use and set a per-run budget.")
         if not paid_candidates():
             raise CodingError("Gemini 4 Hydrogen is not currently available with verified tool support.")
         return

@@ -28,10 +28,10 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 
 ## 2026-12-06 — Gemini 4 Hydrogen coding-model integration
 
-- Registered `gemini-4-hydrogen` in the existing Gemini provider model catalog; preserved Gemini 3.5 Flash-Lite as the default.
+- Registered `gemini-4-hydrogen` in the dedicated coding model catalog only; ordinary chat model discovery hides it. Preserved Gemini 3.5 Flash-Lite as the default.
 - Exposed Hydrogen separately as a paid, tool-capable coding candidate only when the configured Gemini API key can currently discover it.
 - Added a host-side CountTokens preflight and per-run USD budget reservation using Google's published Hydrogen rates; paid inference is blocked when preflight fails or the reservation exceeds the user-approved budget.
 - Added conservative settlement for missing usage telemetry and uncertain request outcomes; no silent paid fallback.
 - Added model-selection, paid-approval and budget controls to the coding UI, plus offline tests for request token conversion, budget enforcement and paid-model authorization.
-- GitHub Actions `Project checks` passed on integration commit `e5d98e097b5fad77f73c9e877c630bdfbd0eb74e` (160 unit tests, including the new Hydrogen and GitHub/memory tests).
+- GitHub Actions `Project checks` passed on integration commit `65e9b790eab948aef93881291a730d0cf729a936` (161 unit tests, including the Hydrogen provider-visibility, paid-selection, token-budget and GitHub/memory tests).
 - Live Gemini API-key/model-discovery and inference testing still requires running the updated local checkout with the user's configured Gemini credential.

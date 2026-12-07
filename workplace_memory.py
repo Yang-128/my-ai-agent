@@ -33,9 +33,9 @@ SECRET_PATTERNS = (
     # This quoted-value expression accepts escaped quotes rather than stopping
     # at the first escaped delimiter in a JSON string.
     (re.compile(
-        r"""(?i)\b(?P<key>""" + _CREDENTIAL_NAMES +
-        r""")(?P<separator>\s*[:=]\s*)(?P<value>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)"""
-    ), r'\g<key>\g<separator>"[REDACTED]"'),
+        r"""(?i)(?<![A-Za-z0-9_])(?P<keyquote>["']?)(?P<key>""" + _CREDENTIAL_NAMES +
+        r""")(?P=keyquote)(?P<separator>\s*[:=]\s*)(?P<value>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)"""
+    ), r'\g<keyquote>\g<key>\g<keyquote>\g<separator>"[REDACTED]"'),
     (re.compile(r"(?i)\bgithub_pat_[A-Za-z0-9_]{12,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_GOOGLE_KEY]"),

@@ -83,7 +83,9 @@ def model_interval(provider, model):
             if row.get("rpd_limit") and row.get("requests_remaining") == 0:
                 raise CodingError("Local accounting indicates exhausted request quota.")
             if row.get("rpm_limit"):
-                return max(5.5, 65 / row["rpm_limit"])
+                floor = 26.0 if model == "gemini-4-hydrogen" else 5.5
+                factor = 130 if model == "gemini-4-hydrogen" else 65
+                return max(floor, factor / row["rpm_limit"])
     if provider == "gemini":
         limits = get_gemini_limits(model)
         if limits and limits.get("rpm"):

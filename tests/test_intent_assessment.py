@@ -122,6 +122,17 @@ class IntentRecoveryTests(unittest.TestCase):
                 self.assertEqual(result["intent_type"], "direct")
                 self.assertIsNone(result["clarification_context"])
 
+    def test_unrecognized_long_declarative_request_is_not_attached(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        result = assess_intent(
+            "I am looking for a new apartment in Vancouver.", history
+        )
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
+
     def test_new_question_is_not_attached_to_pending_context(self):
         history = [
             {"role": "user", "content": "Help me prepare for an interview."},
@@ -296,6 +307,20 @@ class ModelAssessmentTests(unittest.TestCase):
             result["clarification_context"]["answers"],
             ["Software engineering internship."],
         )
+
+    def test_model_rejects_memo_instruction_as_answer_to_report_identity_question(self):
+        history = [
+            {"role": "user", "content": "Help me identify the document."},
+            {"role": "assistant", "content": "Which report are you referring to?"},
+        ]
+        client = FakeClient(completion(
+            '{"decision":"proceed","confidence":"high"}'
+        ))
+        result = assess_intent_with_model(
+            "Please write it as a short memo.", history, client, "selected-model"
+        )
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
 
     def test_model_answer_decision_without_pending_question_proceeds(self):
         client = FakeClient(completion(

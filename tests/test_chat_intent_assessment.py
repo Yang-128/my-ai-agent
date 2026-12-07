@@ -48,7 +48,7 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
         self.assertEqual(save.call_args_list[0].args[1:3], ("user", "Correct my essay."))
         self.assertEqual(
             save.call_args_list[1].args[1:3],
-            ("assistant", "Which section should I focus on?\\nOptions: Introduction / Conclusion"),
+            ("assistant", "Which section should I focus on?\nOptions: Introduction / Conclusion"),
         )
 
     def test_assessment_failure_fails_open_to_normal_execution_path(self):

@@ -596,6 +596,37 @@ def chat(request: ChatRequest):
             )
             intent_result = {"needs_clarification": False, "intent_type": "direct"}
 
+    assessment_usage = intent_result.get("_usage")
+    assessment_input_tokens = 0
+    assessment_output_tokens = 0
+    if isinstance(assessment_usage, dict):
+        try:
+            assessment_input_tokens = max(0, int(assessment_usage.get("input_tokens", 0)))
+            assessment_output_tokens = max(0, int(assessment_usage.get("output_tokens", 0)))
+        except (TypeError, ValueError):
+            assessment_input_tokens = 0
+            assessment_output_tokens = 0
+
+        # Count the assessment request in the same provider and turn usage
+        # records as normal generation. Usage persistence must not block chat.
+        try:
+            record_usage(
+                request.provider,
+                selected_model,
+                tokens_used=assessment_input_tokens + assessment_output_tokens,
+            )
+        except Exception as error:
+            print(f"[INTENT ASSESSMENT] Usage update failed: {type(error).__name__}", flush=True)
+        try:
+            record_provider_request(
+                request.provider,
+                selected_model,
+                input_tokens=assessment_input_tokens,
+                output_tokens=assessment_output_tokens,
+            )
+        except Exception as error:
+            print(f"[INTENT ASSESSMENT] Request tracking failed: {type(error).__name__}", flush=True)
+
     if not request.retry_without_saving:
         save_message(
             request.conversation_id,
@@ -615,6 +646,16 @@ def chat(request: ChatRequest):
             clarification_reply,
         )
         # Clarification is a normal persisted assistant turn, not an execution.
+        if isinstance(assessment_usage, dict):
+            try:
+                record_turn_usage(
+                    request.provider,
+                    selected_model,
+                    assessment_input_tokens,
+                    assessment_output_tokens,
+                )
+            except Exception as error:
+                print(f"[INTENT ASSESSMENT] Turn usage update failed: {type(error).__name__}", flush=True)
         return StreamingResponse(iter([clarification_reply]), media_type="text/plain")
 
     clarification_context = intent_result.get("clarification_context")
@@ -654,9 +695,9 @@ def chat(request: ChatRequest):
 
     def generate():
         full_reply = ""
-        turn_input_tokens = 0
-        turn_output_tokens = 0
-        has_turn_usage = False
+        turn_input_tokens = assessment_input_tokens
+        turn_output_tokens = assessment_output_tokens
+        has_turn_usage = isinstance(assessment_usage, dict)
         assistant_saved = False
         event_seq = 0
 

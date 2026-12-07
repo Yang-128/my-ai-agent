@@ -128,6 +128,25 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
                 result = assess_intent(answer, history)
                 self.assertEqual(result["intent_type"], "clarification_answer")
 
+    def test_yes_no_remains_valid_for_or_not_polar_constructions(self):
+        polar_questions = (
+            "Would you like me to proceed or not?",
+            "Would you like me to proceed, or not?",
+            "Should I continue or not?",
+        )
+        for question in polar_questions:
+            history = [
+                {"role": "user", "content": "Prepare a draft."},
+                {"role": "assistant", "content": question},
+            ]
+            for answer in ("Yes", "No"):
+                with self.subTest(question=question, answer=answer):
+                    result = assess_intent(answer, history)
+                    self.assertEqual(result["intent_type"], "clarification_answer")
+                    self.assertEqual(
+                        result["clarification_context"]["answers"], [answer]
+                    )
+
 class DocumentRetryRegressionTests(unittest.TestCase):
     def test_unsaved_retry_document_is_attached_to_execution_history(self):
         document = {

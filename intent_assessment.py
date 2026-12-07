@@ -164,7 +164,7 @@ def _is_binary_question(question: str) -> bool:
         return False
 
     # A yes/no response cannot resolve an explicit either/or choice.
-    if re.search(r"\b(?:or|either|versus|vs\.?)\b|/", normalized, re.IGNORECASE):
+    if re.search(r"\b(?:either|versus|vs\.?)\b|/|\bor\b(?!\s+not\b)", normalized, re.IGNORECASE):
         return False
     return True
 

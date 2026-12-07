@@ -10,7 +10,8 @@ import storage
 from provider_ranking import evaluate, groq_limits, router_limit
 from providers import (
     PROVIDERS, discover_free_models, free_chat_models, free_plan_ids,
-    get_available_models, is_non_chat_model, is_supported_chat_model, rank_models,
+    get_available_models, is_non_chat_model, is_supported_chat_model,
+    openrouter_chat_models, rank_models,
  )
 
 
@@ -202,13 +203,56 @@ class CapabilityTests(unittest.TestCase):
         })
         self.assertTrue(all(model["capabilities"]["tools"] for model in models))
 
-    def test_openrouter_requests_chat_models_with_tool_support(self):
+    def test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models(self):
+        data = [
+            {
+                "id": "provider/free-chat:free",
+                "name": "Free Chat",
+                "pricing": {"prompt": "0", "completion": "0", "request": "0"},
+                "architecture": {
+                    "input_modalities": ["text", "image"],
+                    "output_modalities": ["text"],
+                },
+                "supported_parameters": ["tools"],
+                "context_length": 128000,
+            },
+            {
+                "id": "provider/paid-vision-chat",
+                "name": "Paid Vision Chat",
+                "pricing": {"prompt": "0.15", "completion": "0.60", "image": "0.003"},
+                "architecture": {
+                    "input_modalities": ["text", "image"],
+                    "output_modalities": ["text"],
+                },
+                "supported_parameters": ["tools"],
+                "context_length": 256000,
+            },
+            {
+                "id": "provider/text-no-tools",
+                "pricing": {"prompt": "0", "completion": "0"},
+                "architecture": {
+                    "input_modalities": ["text"],
+                    "output_modalities": ["text"],
+                },
+                "supported_parameters": ["temperature"],
+            },
+            {
+                "id": "provider/image-generator",
+                "pricing": {"prompt": "0", "completion": "0"},
+                "architecture": {
+                    "input_modalities": ["text"],
+                    "output_modalities": ["image"],
+                },
+                "supported_parameters": ["tools"],
+            },
+        ]
+
         class Response:
             def raise_for_status(self):
                 return None
 
             def json(self):
-                return {"data": []}
+                return {"data": data}
 
         with (
             patch("providers.provider_enabled", return_value=True),
@@ -217,11 +261,39 @@ class CapabilityTests(unittest.TestCase):
         ):
             models = get_available_models("openrouter")
 
-        self.assertEqual(models, [])
+        by_id = {model["id"]: model for model in models}
+        self.assertEqual(set(by_id), {
+            "provider/free-chat:free", "provider/paid-vision-chat"
+        })
+        self.assertTrue(by_id["provider/free-chat:free"]["free"])
+        self.assertFalse(by_id["provider/paid-vision-chat"]["free"])
+        self.assertTrue(by_id["provider/paid-vision-chat"]["capabilities"]["image"])
+        self.assertEqual(by_id["provider/paid-vision-chat"]["context_length"], 256000)
         self.assertEqual(
             request.call_args.kwargs["params"],
             {"supported_parameters": "tools", "output_modalities": "text"},
         )
+
+        free_models = free_chat_models(data)
+        self.assertEqual(
+            {model["id"] for model in free_models},
+            {"provider/free-chat:free"},
+        )
+
+    def test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat(self):
+        model = {
+            "id": "provider/paid-vision",
+            "pricing": {"prompt": "0.1", "completion": "0.2", "image": "0.01"},
+            "architecture": {
+                "input_modalities": ["text", "image"],
+                "output_modalities": ["text"],
+            },
+            "supported_parameters": ["tools"],
+        }
+        result = openrouter_chat_models([model])
+        self.assertEqual(len(result), 1)
+        self.assertTrue(result[0]["capabilities"]["image"])
+        self.assertFalse(result[0]["free"])
 
     def test_groq_uses_free_limits_table_and_excludes_audio(self):
         page = "<table><tr><th>Free Plan Limits</th></tr></table><table><tr><td>chat</td></tr><tr><td>whisper-large</td></tr></table><table><tr><td>paid</td></tr></table>"

@@ -7,11 +7,14 @@
 3. It may call `POST /api/ai-decide-extensions` for tool recommendations. The user can confirm recommendations or choose tools manually.
 4. The frontend sends `POST /api/chat` with the conversation ID, message, provider, model, tools and images.
 5. `chat.py` validates the request, conversation, images and vision capability.
-6. Conversation history is loaded from `storage.py` and converted into provider messages.
-7. Requested tools are filtered against enabled tools and available definitions.
-8. Provider output is streamed and tool calls are processed when returned.
-9. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
-10. The backend streams text to the frontend, records usage and persists the assistant response.
+6. Before persisting the new turn, `intent_assessment.py` first checks for a reply to a pending single-question clarification in the existing transcript. Otherwise it makes one bounded, tool-free assessment request using the already-selected provider client and model. Assessment errors fail open.
+7. If a material detail is missing, `chat.py` persists the user message, any validated document content, and one assistant question, then returns plain text without creating an execution run. The document is stored with its original message but omitted from public conversation reads.
+8. If the user answers a pending clarification, the original request, accumulated answers, and any document attached to the original message are restored into the normal execution path.
+9. Conversation history is loaded from `storage.py` and converted into provider messages.
+9. Requested tools are filtered against enabled tools and available definitions.
+10. Provider output is streamed and tool calls are processed when returned.
+11. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
+12. The backend streams text to the frontend, records assessment and generation usage, and persists the assistant response.
 
 ## Tool execution
 

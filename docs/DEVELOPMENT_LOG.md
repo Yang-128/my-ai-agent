@@ -22,10 +22,6 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Recorded `dist/backend` as a tracked packaged runtime artifact.
 - Documentation review and validation remain required before closing issue #116.
 
-## Updating this log
-
-Add dated entries for meaningful architecture, documentation, validation and maintenance changes. Keep implementation details in the relevant feature documents.
-
 ## 2026-12-06 — Coding runner cancellation and recovery hardening
 
 - Host subprocess timeout/cancellation now terminates the complete process group, preventing child processes from surviving or holding inherited output pipes open.
@@ -34,3 +30,75 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Expanded the opt-in Docker smoke test to check host sentinel isolation, symlink rejection, network isolation, nonzero command exits, cancellation and container removal.
 - Validation of these follow-up changes is pending GitHub Actions; the real Docker smoke test and live Gemini issue run still require the maintainer's Mac and configured provider account.
 
+
+
+## 2026-12-06 — Issue #149 purposeful clarification integration
+
+- Added provider-agnostic intent assessment using the chat request's already-selected provider client and model; the bounded assessment request has no tools or actions.
+- Added deterministic recovery of answers to pending single-question clarification turns, preserving the original request and accumulated answers.
+- Clarification-only turns are persisted as ordinary assistant messages and bypass execution-run creation; assessment failures fail open to the existing chat path.
+- Successful assessment token usage is included in provider request, daily token, and turn usage records when the selected provider returns usage metadata.
+- Added focused module and route integration tests, including a regression for generic assistant closing questions.
+- The initial remote CI run passed 143 tests; follow-up review identified options-bearing recovery, new-task isolation, document continuation, and malformed optional-usage edge cases.
+- No local Mac tests or filesystem operations were performed.
+
+## Updating this log
+
+Add dated entries for meaningful architecture, documentation, validation and maintenance changes. Keep implementation details in the relevant feature documents.
+
+## 2026-12-06 — Issue #149 clarification recovery follow-up
+
+- Started isolated branch `agent-b/issue-149-recovery-v2` from the independently reviewed follow-up commit.
+- Replaced phrase-only task detection with context-sensitive handling for common new-task openings and imperative format/style answers that directly answer the pending question.
+- Tightened persisted options parsing to require two to four distinct, non-empty slash-separated choices within the emitted length bounds.
+- Added regressions for reminder creation, alternate booking phrasing, imperative memo-format answers, malformed options suffixes, and unsaved document retry restoration.
+- GitHub Actions Project checks run #387 passed all 156 tests on commit `7ffde9238544d8a36e537ea24d790305ef2b622d`; no local Mac tests or filesystem operations were performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 3
+
+- Started isolated branch `agent-b/issue-149-recovery-v3` from the reviewed recovery revision 2 head.
+- Tightened deterministic recovery: only short answer-like fragments and explicit format answers are attached immediately. Longer or uncertain declarative turns fall through to the already-selected model assessment instead of being silently appended to stale context.
+- Extended the bounded model assessment contract with an `answer` decision. The selected model may confirm a direct answer only when the transcript contains a recoverable pending clarification; otherwise the turn proceeds normally.
+- Restricted format-answer matching to explicit format/style/tone/length/structure questions, avoiding incidental matches such as “Which report are you referring to?”
+- Aligned model option validation with the persisted 180-character `Options:` suffix limit.
+- Expanded cancellation recognition for “Stop working on that” and “I don't need this anymore”.
+- Added regression tests for the reported new-task variants, unrelated memo/report case, cancellation, model-confirmed clarification answers, and aggregate options length.
+- Remote CI pending; no local Mac tests or filesystem operations performed.
+
+
+## 2026-12-07 — Issue #149 clarification recovery revision 4
+
+- Tightened deterministic continuation to accept only single-token answer fragments, exact emitted option choices, simple yes/no responses, and explicit format answers that match the pending question.
+- Multiword free-form replies now fall through to the already-selected model for question-aware classification; this prevents short elliptical requests such as “A flight to Paris, please” from being silently attached to stale clarification context.
+- Added regressions for short independent flight/hotel requests, model-confirmed answers with accumulated prior answers, and exact 180/181-character options serialization boundaries.
+- Remote CI verification pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 5
+
+- Started isolated branch `agent-b/issue-149-recovery-v5` from the independently reviewed revision 4 head.
+- Made deterministic single-token recovery question-aware: only recognized values for explicit role, seniority, and programming-language slots remain on the fast path; uncertain values fall through to the selected model.
+- Restricted deterministic yes/no recovery to grammatically binary pending questions. Exact persisted options and contextual format answers remain supported.
+- Added regressions for unrelated `Weather`, `No`, and `Yes` replies after an open-ended role question, plus valid `Internship`, `Python`, and binary-question answers.
+- Remote CI verification pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 6
+
+- Started isolated branch `agent-b/issue-149-recovery-v6` from independently reviewed Revision 5.
+- Tightened the deterministic yes/no fast path: auxiliary-led polar questions remain eligible, while questions containing explicit alternative markers (`or`, `either`, `versus`, `vs.`, or `/`) are routed to selected-model assessment.
+- Added regressions for yes/no replies to revision-versus-targeted-suggestions, email-versus-memo, and summarize-versus-rewrite questions, plus positive yes/no coverage for a genuine polar question.
+- Revision 5 remains unchanged. Remote CI verification pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 7
+
+- Started isolated branch `agent-b/issue-149-recovery-v7` from independently reviewed Revision 6.
+- Refined the alternative-choice detector so a substantive `or` still blocks deterministic yes/no recovery, while the conventional polar construction `or not` remains eligible.
+- Preserved exclusions for `either`, `versus`, `vs.`, and slash-separated alternatives.
+- Added positive Yes/No regressions for “Would you like me to proceed or not?”, its comma variation, and “Should I continue or not?” Existing negative alternative-choice regressions remain unchanged.
+- Revision 6 remains unchanged. Remote CI and independent review pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 8
+
+- Replaced the permissive or-not exception with a terminal-clause check: deterministic yes/no recovery accepts one or-not only when it consumes the rest of the pending question, apart from terminal punctuation.
+- Any non-terminal or-not phrase, a second disjunction, or existing either / versus / slash alternative marker remains ineligible for deterministic yes/no attachment and falls through to selected-model assessment.
+- Added negative regressions for the reviewed full-revision-or-not-a-summary counterexample and a question that continues with a second alternative; preserved the six terminal or-not positive combinations and existing alternative-choice negatives.
+- Revision 7 remains unchanged. Exact-head remote CI and independent review pending; no local Mac tests or filesystem operations performed.

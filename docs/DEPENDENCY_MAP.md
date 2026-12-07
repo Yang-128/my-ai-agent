@@ -40,6 +40,7 @@
 ### `chat.py`
 
 - `app`
+- `intent_assessment`
 - `calendar_approval`
 - `gmail_approval`
 - `gmail_digest`
@@ -49,6 +50,10 @@
 - `task_approval`
 - `tool_loading`
 - `tools`
+
+### `intent_assessment.py`
+
+- No imports of other local Python modules detected.
 
 ### `gmail_approval.py`
 
@@ -124,6 +129,14 @@
 ### `test_mcp.py`
 
 - `mcp_client`
+
+### `tests/test_chat_intent_assessment.py`
+
+- `chat`
+
+### `tests/test_intent_assessment.py`
+
+- `intent_assessment`
 
 ### `tests/test_calculations.py`
 

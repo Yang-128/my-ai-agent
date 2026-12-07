@@ -46,6 +46,24 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(storage.get_conversation(legacy)["title"], title)
         self.assertEqual(storage.get_conversation(custom)["title"], "x" * 45)
 
+    def test_document_attachment_persists_privately_across_conversation_reads(self):
+        conversation = storage.create_conversation()
+        document = {
+            "path": "essays/draft.txt",
+            "content": "Original essay text.",
+        }
+        storage.save_message(
+            conversation, "user", "Correct my essay.", document=document
+        )
+
+        public_result = storage.get_conversation(conversation)
+        self.assertNotIn("document", public_result["messages"][0])
+
+        execution_result = storage.get_conversation(
+            conversation, include_documents=True
+        )
+        self.assertEqual(execution_result["messages"][0]["document"], document)
+
     def test_unknown_conversation(self):
         self.assertIsNone(storage.get_conversation("missing"))
 

@@ -70,8 +70,8 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 
 - New chats are client-side drafts until the first message is sent; history refresh no longer creates a persisted empty conversation. History listing removes legacy empty placeholders only when they have neither messages nor execution records.
 - Conversation summaries are generated as metadata in the existing intent-assessment request, persisted with user turns, and refreshed as the discussion evolves. A one-time storage migration shortens legacy titles that copied the opening prompt.
-- Simplified chat and developer workspace copy, removed repeated tool-group explanations, and reduced onboarding text while retaining explicit external-sharing and isolated-execution approvals.
-- Set Google Gemini as the primary provider and Gemini 3.5 Flash-Lite as its fixed default. Excluded the reported-unavailable Gemini 3.8/3.7 IDs and filtered provider catalogs to chat models with applicable agent capabilities.
+- Simplified chat and developer workspace copy, removed long tool descriptions and raw parameter schemas from the tool explorer, and retained explicit external-sharing and isolated-execution approvals.
+- Set Google Gemini as the primary provider and Gemini 3.5 Flash-Lite as its fixed default. Applied a reviewed allowlist and live API availability check to Gemini/Groq chat pickers and free-model discovery; excluded the reported-unavailable Gemini 3.8/3.7 IDs and non-chat endpoints.
 - Added regression tests for summary persistence, legacy title migration, empty-history cleanup, and Gemini model-catalog eligibility. Remote CI validation pending.
 
 ## 2026-12-07 — Issue #149 clarification recovery revision 4

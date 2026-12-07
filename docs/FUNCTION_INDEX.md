@@ -91,7 +91,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 48 | function | `claims_task_proposal` |
+| 48 | function | `_build_execution_messages` |
+| 70 | function | `claims_task_proposal` |
 | 58 | function | `execute_chat_tool` |
 | 106 | function | `format_provider_error` |
 | 147 | class | `ChatRequest` |
@@ -137,16 +138,17 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 45 | function | `_result` |
-| 62 | function | `_message` |
-| 74 | function | `_is_single_pending_question` |
-| 94 | function | `_is_new_task_or_cancel` |
-| 99 | function | `_pending_clarification` |
-| 157 | function | `assess_intent` |
-| 183 | function | `_assessment_history` |
-| 196 | function | `_parse_json_object` |
-| 209 | function | `_validated_options` |
-| 222 | function | `assess_intent_with_model` |
+| 47 | function | `_result` |
+| 64 | function | `_message` |
+| 76 | function | `_pending_question_text` |
+| 84 | function | `_is_single_pending_question` |
+| 112 | function | `_is_new_task_or_cancel` |
+| 117 | function | `_pending_clarification` |
+| 177 | function | `assess_intent` |
+| 203 | function | `_assessment_history` |
+| 216 | function | `_parse_json_object` |
+| 229 | function | `_validated_options` |
+| 242 | function | `assess_intent_with_model` |
 
 ### `google_integrations.py`
 
@@ -381,8 +383,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 78 | function | `init_db` |
 | 181 | function | `create_conversation` |
 | 196 | function | `list_conversations` |
-| 206 | function | `get_conversation` |
-| 234 | function | `save_message` |
+| 252 | function | `get_conversation` |
+| 288 | function | `save_message` |
 | 270 | function | `parse_reset_seconds` |
 | 290 | function | `record_usage` |
 | 353 | function | `record_provider_request` |

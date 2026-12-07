@@ -959,10 +959,122 @@ def _yaml_collect_credential_aliases(lines):
         if at_document_column and marker == "...":
             after_document_end = True
 
+    # Mask scalar continuation text before scanning indicators. A literal
+    # block scalar or folded/plain continuation can contain strings such as
+    # "&token" and "*token"; these are data, not YAML anchor/alias nodes.
+    scalar_text_lines = set()
+    pending_explicit_indent = None
+
+    def mask_block_body(header_index, parent_indent, explicit_indent):
+        body_start = header_index + 1
+        body_end = _yaml_scalar_end(
+            lines, body_start, parent_indent, explicit_indent
+        )
+        scalar_text_lines.update(range(body_start, min(body_end, len(lines))))
+
+    for line_index, original in enumerate(lines):
+        content, _ = _yaml_split_line(original)
+        parent_indent, rest, _ = _yaml_sequence_payload(content)
+        stripped = content.strip(" \t")
+
+        if pending_explicit_indent is not None:
+            if not stripped or content.lstrip(" \t").startswith("#"):
+                continue
+            if (
+                parent_indent == pending_explicit_indent
+                and rest.startswith(":")
+                and (len(rest) == 1 or rest[1] in " \t")
+            ):
+                explicit_value = rest[1:]
+                if _yaml_is_block_scalar(explicit_value):
+                    mask_block_body(
+                        line_index,
+                        pending_explicit_indent,
+                        _yaml_block_scalar_indent(explicit_value),
+                    )
+                pending_explicit_indent = None
+            elif parent_indent > pending_explicit_indent:
+                continue
+            else:
+                pending_explicit_indent = None
+
+        leading = len(rest) - len(rest.lstrip(" \t"))
+        explicit = rest[leading:]
+        if explicit.startswith("?") and (
+            len(explicit) == 1 or explicit[1] in " \t"
+        ):
+            pending_explicit_indent = parent_indent
+            continue
+
+        entry = _yaml_parse_mapping_entry(rest)
+        if entry:
+            value_cleaned = _yaml_strip_comment(entry[2]).strip(" \t")
+            property_position = _yaml_skip_node_properties(value_cleaned)
+            candidate = value_cleaned[property_position:].strip(" \t")
+
+            if _yaml_is_block_scalar(entry[2]):
+                mask_block_body(
+                    line_index,
+                    parent_indent,
+                    _yaml_block_scalar_indent(entry[2]),
+                )
+                continue
+
+            if _yaml_empty_value(entry[2]):
+                continuation = _yaml_find_continuation_block_scalar(
+                    lines, line_index, parent_indent
+                )
+                if continuation is not None and continuation[0] == "block":
+                    mask_block_body(
+                        continuation[1],
+                        parent_indent,
+                        continuation[3],
+                    )
+                    continue
+
+            if candidate and not candidate.startswith(
+                ("[", "{", "'", '"', "|", ">", "*", "!")
+            ):
+                # More-indented lines following a plain scalar node are
+                # folded scalar content, not nested YAML nodes.
+                scalar_end = _yaml_indented_subtree_end(
+                    lines, line_index + 1, parent_indent
+                )
+                scalar_text_lines.update(
+                    range(line_index + 1, min(scalar_end, len(lines)))
+                )
+            continue
+
+        node_cleaned = _yaml_strip_comment(rest).strip(" \t")
+        node_position = _yaml_skip_node_properties(node_cleaned)
+        node_candidate = node_cleaned[node_position:].strip(" \t")
+        if (
+            node_candidate
+            and not node_candidate.startswith(
+                ("[", "{", "'", '"', "|", ">", "*", "!", "?", ":")
+            )
+            and (content.lstrip(" \t").startswith("- "))
+        ):
+            scalar_end = _yaml_indented_subtree_end(
+                lines, line_index + 1, parent_indent
+            )
+            scalar_text_lines.update(
+                range(line_index + 1, min(scalar_end, len(lines)))
+            )
+
+    scan_text_parts = []
+    for line_index, original in enumerate(lines):
+        if line_index in scalar_text_lines:
+            content, newline = _yaml_split_line(original)
+            scan_text_parts.append((" " * len(content)) + newline)
+        else:
+            scan_text_parts.append(original)
+    scan_text = "".join(scan_text_parts)
+
     anchor_histories = {}
     anchor_tokens_by_line = {}
     for position, name in _yaml_scan_indicator_names(
-        full_text, "&", with_positions=True
+        scan_text, "&", with_positions=True
     ):
         line_index = bisect_right(line_starts, position) - 1
         if not 0 <= line_index < len(lines):

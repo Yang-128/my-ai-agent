@@ -8,7 +8,7 @@ def model_display_name(model_id, official_name=None):
         "openai/gpt-oss-120b": "GPT OSS 120B",
         "openai/gpt-oss-20b": "GPT OSS 20B",
         "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL (Free)",
-        "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite",
+        "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
         "gemma-4-26b-a4b-it": "Gemma 4 26B A4B IT",
     }
     if model_id in overrides:
@@ -39,6 +39,23 @@ from provider_keychain import (
 from openai import OpenAI
 
 load_dotenv(ENV_FILE, override=True)
+
+# These catalog IDs have been reported unusable for this application account.
+UNAVAILABLE_GEMINI_CHAT_MODELS = {"gemini-3.8-flash", "gemini-3.7-flash"}
+
+# Exclude endpoint families that are not ordinary assistant chat models.
+NON_CHAT_MODEL_TERMS = (
+    "embedding", "whisper", "transcribe", "tts", "speech-generation",
+    "audio-generation", "rerank", "moderation", "guard", "image-generation",
+    "imagen-", "veo-", "lyria", "robotics", "computer-use",
+    "deep-research", "customtools", "antigravity",
+)
+
+
+def is_non_chat_model(model_id):
+    normalized = str(model_id or "").lower()
+    return any(term in normalized for term in NON_CHAT_MODEL_TERMS)
+
 
 PROVIDERS = {
     "groq": {
@@ -71,15 +88,13 @@ PROVIDERS = {
         "name": "Google Gemini",
         "api_key": "GEMINI_API_KEY",
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "default_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-        "display_model": "Gemini 3.5 Flash Lite",
+        "default_model": "gemini-3.5-flash-lite",
+        "display_model": "Gemini 3.5 Flash-Lite",
         "recommended": [
-            "gemini-3.8-flash",
-            "gemini-3.7-flash",
+            "gemini-3.5-flash-lite",
             "gemini-3.6-flash",
             "gemini-3.5-flash",
             "gemini-3.1-pro-preview",
-            "gemini-3.5-flash-lite",
             "gemini-2.5-pro",
             "gemini-2.5-flash",
         ],
@@ -185,7 +200,8 @@ def is_listed_free_chat(model):
     return (bool(re.search(r"(?:^|[-:/ ])free(?:$|[-:/ )])", model.get("id", "").lower()))
             and cost.get("input") == cost.get("output") == 0
             and "text" in modalities.get("input", []) and "text" in modalities.get("output", [])
-            and model.get("status") != "deprecated")
+            and model.get("status") != "deprecated"
+            and not is_non_chat_model(model.get("id")))
 
 
 def external_free_models(provider):
@@ -259,7 +275,7 @@ def free_chat_models(catalog):
         inputs = architecture.get("input_modalities") or []
         outputs = architecture.get("output_modalities") or []
         pricing = model.get("pricing") or {}
-        if (not model.get("id") or "text" not in inputs or outputs != ["text"]
+        if (not model.get("id") or "text" not in inputs or outputs != ["text"] or is_non_chat_model(model.get("id"))
                 or not {"prompt", "completion"} <= pricing.keys()
                 or any(str(price) not in {"0", "0.0", "0.00"} for price in pricing.values())):
             continue
@@ -368,9 +384,7 @@ def get_available_models(provider_name, *, strict=False):
 
             for model in available.data:
                 model_id = model.id
-                if any(term in model_id.lower() for term in (
-                    "whisper", "orpheus", "guard", "embedding"
-                )):
+                if is_non_chat_model(model_id) or "orpheus" in model_id.lower():
                     continue
                 model_lower = model_id.lower()
                 groq_vision_models = {
@@ -424,12 +438,9 @@ def get_available_models(provider_name, *, strict=False):
 
                 if (
                     "generateContent" not in methods
-                    or not model_id
-                    or any(term in model_id.lower() for term in (
-                        "tts", "image", "transcribe", "lyria",
-                        "robotics", "deep-research", "computer-use",
-                        "customtools", "antigravity",
-                    ))
+                    or not model_id.startswith("gemini-")
+                    or model_id in UNAVAILABLE_GEMINI_CHAT_MODELS
+                    or is_non_chat_model(model_id)
                 ):
                     continue
 
@@ -438,8 +449,7 @@ def get_available_models(provider_name, *, strict=False):
                 # Use a conservative known-model fallback.
                 model_lower = model_id.lower()
                 supports_image = (
-                    model_lower.startswith(("gemini-", "gemma-"))
-                    and not any(term in model_lower for term in ("embedding", "tts"))
+                    model_lower.startswith("gemini-")
                 )
                 supports_document = model_lower.startswith("gemini-") and supports_image
                 models.append({
@@ -450,7 +460,7 @@ def get_available_models(provider_name, *, strict=False):
                         "text": "generateContent" in input_methods,
                         "image": supports_image,
                         "document": supports_document,
-                        "tools": model_id in config["recommended"] and model_id.startswith("gemini-"),
+                        "tools": model_id.startswith("gemini-"),
                     },
                 })
 

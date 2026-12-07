@@ -13,13 +13,23 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn(basic, result)
         self.assertIn("[REDACTED_AUTH_CREDENTIAL]", result)
 
-    def test_redacts_quoted_json_and_yaml_credentials(self):
-        api_secret = "json-secret-value-123456"
-        refresh_secret = "yaml-refresh-secret-123456"
-        source = ('{"api_key": "' + api_secret + '"}\nrefresh_token: ' + refresh_secret)
+    def test_redacts_escaped_json_and_yaml_block_scalars(self):
+        source = '{"api_key": "json-secret-prefix\\"-suffix-123456789"}'
+        yaml_first = "yaml-block-secret-line-one-123456"
+        yaml_second = "yaml-block-secret-line-two-abcdef"
+        source += "\nAWS_SECRET_ACCESS_KEY: >-\n  " + yaml_first + "\n  " + yaml_second
         result = _redact(source)
-        self.assertNotIn(api_secret, result)
-        self.assertNotIn(refresh_secret, result)
+        self.assertNotIn("json-secret-prefix", result)
+        self.assertNotIn("suffix-123456789", result)
+        self.assertNotIn(yaml_first, result)
+        self.assertNotIn(yaml_second, result)
+        self.assertIn("[REDACTED_YAML_BLOCK]", result)
+
+    def test_redacts_aws_secret_access_key_assignments(self):
+        aws_secret = "aws-secret-access-key-value-123456789"
+        result = _redact("AWS_SECRET_ACCESS_KEY=" + aws_secret)
+        self.assertNotIn(aws_secret, result)
+        self.assertIn("[REDACTED]", result)
 
     def test_redacts_common_cloud_and_provider_credentials(self):
         secrets = [
@@ -35,45 +45,51 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         for secret in secrets + [slack_token]:
             self.assertNotIn(secret, result)
 
-    def test_redacts_private_key_blocks(self):
-        private_key = (
+    def test_redacts_complete_and_unterminated_private_key_blocks(self):
+        complete = (
             "-----BEGIN RSA PRIVATE KEY-----\n"
-            "MIIEowIBAAKCAQEAsecretmaterial\n"
+            "MIIEowIBAAKCAEAcomplete-secret-material\n"
             "-----END RSA PRIVATE KEY-----"
         )
-        result = _redact(private_key)
-        self.assertNotIn("secretmaterial", result)
-        self.assertIn("[REDACTED_PRIVATE_KEY]", result)
+        unterminated = (
+            "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+            + ("unterminated-private-key-material-" * 80)
+        )
+        result = _redact(complete + "\n" + unterminated)
+        self.assertNotIn("complete-secret-material", result)
+        self.assertNotIn("unterminated-private-key-material", result)
+        self.assertEqual(result.count("[REDACTED_PRIVATE_KEY]"), 2)
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
-    def test_final_memory_excerpt_contains_no_bearer_or_json_secret(self, get_conversation, list_conversations):
-        jwt = "eyJhbGciOiJIUzI1NiJ9.payloadsegment123.signaturesegment123"
-        api_secret = "quoted-json-secret-987654"
+    def test_final_memory_object_redacts_title_query_and_clipped_pem(self, get_conversation, list_conversations):
+        title_secret = "private-title-secret-123456789"
+        pem_secret = "LONG_PRIVATE_KEY_MATERIAL_"
+        long_pem = "-----BEGIN RSA PRIVATE KEY-----\n" + (pem_secret * 80) + "\n-----END RSA PRIVATE KEY-----"
         list_conversations.return_value = [{"id": "project"}]
         get_conversation.return_value = {
-            "title": "My AI Agent mixed discussion", "updated_at": "2026-12-07",
+            "title": "Project notes api_key=" + title_secret,
+            "updated_at": "2026-12-07",
             "messages": [{
                 "role": "user",
-                "content": (
-                    "my-ai-agent deployment architecture notes. "
-                    "Authorization: Bearer " + jwt +
-                    ' {"api_key": "' + api_secret + '"} '
-                    "Deployment architecture should use isolated workers."
-                ),
+                "project_key": "my-ai-agent",
+                "content": "my-ai-agent deployment architecture " + long_pem +
+                           " release deployment architecture details",
             }],
         }
-        result = search_project_memory("deployment architecture")
+        query_secret = "query-secret-credential-123456"
+        result = search_project_memory("deployment architecture api_key=" + query_secret)
         rendered = str(result)
-        self.assertNotIn(jwt, rendered)
-        self.assertNotIn(api_secret, rendered)
+        for secret in (title_secret, pem_secret, query_secret):
+            self.assertNotIn(secret, rendered)
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
-    def test_title_marker_does_not_admit_unrelated_messages(self, get_conversation, list_conversations):
+    def test_title_marker_does_not_admit_unassociated_messages(self, get_conversation, list_conversations):
         list_conversations.return_value = [{"id": "mixed"}]
         get_conversation.return_value = {
-            "title": "My AI Agent project", "updated_at": "2026-12-07",
+            "title": "My AI Agent project",
+            "updated_at": "2026-12-07",
             "messages": [
                 {"role": "user", "content": "my-ai-agent checkpoint recovery design"},
                 {"role": "user", "content": "My salary planning and personal finances"},
@@ -84,13 +100,30 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
-    def test_explicit_project_message_in_generic_conversation_is_retrievable(self, get_conversation, list_conversations):
-        list_conversations.return_value = [{"id": "generic"}]
+    def test_quoted_project_marker_does_not_qualify_personal_message(self, get_conversation, list_conversations):
+        list_conversations.return_value = [{"id": "personal"}]
         get_conversation.return_value = {
-            "title": "General notes", "updated_at": "2026-12-07",
+            "title": "Personal finance",
+            "updated_at": "2026-12-07",
             "messages": [{
                 "role": "user",
-                "content": "For my-ai-agent, checkpoint recovery must preserve the run identifier.",
+                "content": 'My salary and savings plan includes a copied string: "my-ai-agent".',
+            }],
+        }
+        result = search_project_memory("salary savings")
+        self.assertEqual(result["results"], [])
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_structured_association_qualifies_message_without_text_marker(self, get_conversation, list_conversations):
+        list_conversations.return_value = [{"id": "generic"}]
+        get_conversation.return_value = {
+            "title": "General notes",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": "Checkpoint recovery must preserve the run identifier.",
             }],
         }
         result = search_project_memory("checkpoint recovery")

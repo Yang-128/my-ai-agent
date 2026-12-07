@@ -35,9 +35,11 @@ _CANCEL_RE = re.compile(
 _NEW_TASK_RE = re.compile(
     r"^(?:what|who|where|when|why|how|which)\b|"
     r"^(?:can|could|would|will)\s+you\s+(?:explain|tell me|help me|find|search|recommend|"
-    r"suggest|write|make|create|build|calculate|compare)\b|"
+    r"suggest|write|make|create|build|calculate|compare|book|schedule|translate|remind)\b|"
     r"^(?:please\s+)?(?:explain|find|search|recommend|suggest|write|make|create|build|"
-    r"calculate|compare)\b|^help\s+me\s+(?:with|learn|understand|build|make|write|plan)\b",
+    r"calculate|compare|book|schedule|translate|remind me|look up|search for|draft|summarize)\b|"
+    r"^(?:i need you to|i want you to|set up|look up|search for)\b|"
+    r"^help\s+me\s+(?:with|learn|understand|build|make|write|plan)\b",
     re.IGNORECASE,
 )
 
@@ -71,9 +73,25 @@ def _message(item: Any) -> tuple[str | None, str]:
     return role, content.strip()
 
 
+def _pending_question_text(content: str) -> str:
+    """Return the question line from a question with an optional options suffix."""
+    lines = content.strip().splitlines()
+    if len(lines) == 2 and re.fullmatch(r"Options:\s*[^\n]{1,180}", lines[1], re.IGNORECASE):
+        return lines[0].strip()
+    return content.strip()
+
+
 def _is_single_pending_question(content: str) -> bool:
     """Conservatively recognize a concise assistant turn awaiting an answer."""
     text = content.strip()
+    question = _pending_question_text(text)
+    lines = text.splitlines()
+    has_valid_options = (
+        len(lines) == 2
+        and re.fullmatch(r"Options:\s*[^\n]{1,180}", lines[1], re.IGNORECASE)
+    )
+    if len(lines) > 1 and not has_valid_options:
+        return False
     if re.fullmatch(
         r"(?:anything else|is there anything else|what else can i help(?: you)? with|"
         r"can i help(?: you)? with anything else|would you like anything else|"
@@ -85,9 +103,9 @@ def _is_single_pending_question(content: str) -> bool:
     return (
         bool(text)
         and len(text) <= 300
-        and text.endswith("?")
-        and text.count("?") == 1
-        and "\n" not in text
+        and len(question) <= 240
+        and question.endswith("?")
+        and question.count("?") == 1
     )
 
 
@@ -148,8 +166,10 @@ def _pending_clarification(history: Any) -> dict[str, Any] | None:
     return {
         "intent_type": "clarification",
         "original_request": original_request,
-        "clarification_question": latest_content,
-        "clarification_questions": questions,
+        "clarification_question": _pending_question_text(latest_content),
+        "clarification_questions": [
+            _pending_question_text(content) for content in questions
+        ],
         "answers": answers,
     }
 
@@ -304,8 +324,14 @@ def assess_intent_with_model(
     if usage is not None:
         prompt_tokens = getattr(usage, "prompt_tokens", None)
         completion_tokens = getattr(usage, "completion_tokens", None)
+        def safe_token_count(value):
+            try:
+                return max(0, int(value)) if value is not None else 0
+            except (TypeError, ValueError, OverflowError):
+                return 0
+
         result["_usage"] = {
-            "input_tokens": int(prompt_tokens) if prompt_tokens is not None else 0,
-            "output_tokens": int(completion_tokens) if completion_tokens is not None else 0,
+            "input_tokens": safe_token_count(prompt_tokens),
+            "output_tokens": safe_token_count(completion_tokens),
         }
     return result

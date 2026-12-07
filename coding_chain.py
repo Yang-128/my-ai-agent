@@ -13,7 +13,7 @@ MAX_STAGES = 3
 
 def free_candidates(provider):
     """Only enabled, credentialed providers with published free tool-capable models."""
-    from providers import discover_free_models, provider_enabled, provider_key
+    from providers import discover_free_models, provider_enabled, provider_key, is_paid_coding_only_model
     if provider not in SUPPORTED or not provider_enabled(provider) or not provider_key(provider):
         return []
     models = discover_free_models(provider)
@@ -22,6 +22,7 @@ def free_candidates(provider):
          "context_length": m.get("context_length", 0)}
         for m in models if m.get("capabilities", {}).get("tools")
         and (m.get("free_tier") is True or m.get("free") is True)
+        and not is_paid_coding_only_model(m["id"])
         and (provider != "openrouter" or m["id"].endswith(":free"))
         # Require sufficient advertised context for the bounded stage.
         and (m.get("context_length") or 0) >= 65536
@@ -66,7 +67,10 @@ def catalog():
 def authorize(selection, *, allow_paid=False):
     """Revalidate exact provider/model immediately before each dispatch."""
     provider, model = selection["provider"], selection["model"]
-    if provider == "gemini" and model == "gemini-4-hydrogen":
+    from providers import is_paid_coding_only_model
+    if is_paid_coding_only_model(model):
+        if provider != "gemini" or model != "gemini-4-hydrogen":
+            raise CodingError("Gemini 4 Hydrogen is available only through the dedicated Gemini paid coding route.")
         if not allow_paid:
             raise CodingError("Gemini 4 Hydrogen is paid; explicitly approve paid use and set a per-run budget.")
         if not paid_candidates():
@@ -115,8 +119,12 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
     if use_github_source and not github_connected():
         emit("status", {"message": "GitHub is not connected; using the local committed source snapshot."})
     selections = selections or [{"provider": PROVIDER, "model": MODEL}]
-    hydrogen_selected = any(s.get("provider") == "gemini" and s.get("model") == "gemini-4-hydrogen"
-                            for s in selections)
+    from providers import is_paid_coding_only_model
+    hydrogen_selections = [s for s in selections if is_paid_coding_only_model(s.get("model"))]
+    if any(s.get("provider") != "gemini" or s.get("model") != "gemini-4-hydrogen"
+           for s in hydrogen_selections):
+        raise CodingError("Gemini 4 Hydrogen is available only through the dedicated Gemini paid coding route.")
+    hydrogen_selected = bool(hydrogen_selections)
     hydrogen_budget = None
     if hydrogen_selected:
         if not paid_approved or not 0.01 <= float(paid_budget_usd) <= 25:
@@ -157,7 +165,7 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
         provider, model = selection["provider"], selection["model"]
         try:
             # Recheck the current published free listing, even for the default.
-            if provider == "gemini" and model == "gemini-4-hydrogen":
+            if is_paid_coding_only_model(model):
                 authorize(selection, allow_paid=paid_approved)
             else:
                 validate(selection)
@@ -184,7 +192,7 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
                        provider=provider, model=model, interval=interval,
                        client_factory=lambda: client(provider), checkpoint=save_stage,
                        additional_context=additional_context,
-                       budget_guard=hydrogen_budget if model == "gemini-4-hydrogen" else None)
+                       budget_guard=hydrogen_budget if is_paid_coding_only_model(model) else None)
         last = result
         if hydrogen_budget:
             result["paid_budget"] = hydrogen_budget.report()

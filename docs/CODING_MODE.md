@@ -4,7 +4,7 @@
 
 An issue-to-patch workflow defaulting to `gemini-3.5-flash-lite`, using existing provider credentials and accounting, with explicitly approved free-model handoffs. It is a narrow first implementation of #135, not a finished autonomous development system.
 
-The first version supports open issues in `Yang-128/my-ai-agent`, selected committed text files, model-driven source inspection and edits, isolated terminal commands, bounded retries, independently computed diffs, and a final standard check. It does not grant terminal access to normal chat, change the active checkout, install project dependencies during a run, use remote Git credentials, apply a patch, push, close issues, or restart the live app.
+The workflow supports open issues in `Yang-128/my-ai-agent`, selected source files, model-driven inspection and edits, isolated terminal commands, bounded retries, independently computed diffs, and a final standard check. It does not grant terminal access to normal chat, modify the live checkout, or install project dependencies during a run. An optional fine-grained GitHub token enables authenticated issue and pull-request context and retrieval of a commit-pinned remote source snapshot; without that connection, issue reads retain their public-read fallback and source retrieval can use local committed Git objects. The token is stored in macOS Keychain through the trusted host-side broker and is never passed to the isolated worker. Publishing a reviewed snapshot to a new issue branch and opening a draft pull request require separate explicit approvals. The workflow does not merge pull requests automatically or modify the live checkout.
 
 ## Local setup (macOS source checkout)
 
@@ -33,9 +33,26 @@ The normal server is not restarted by this workflow. The coding listener uses th
 
 ## Data flow
 
-`coding_routes.py` (local token, explicit scope, single active run) → `coding_agent.py` (fixed public GitHub issue API, committed context, selected model, tools, usage) → `terminal_runner.py` (Git object snapshot and isolated Docker controller) → trusted read-only `coding_sandbox/worker.py` (source inspection/edit) or bounded commands → model iteration → host-side diff and final checks → user review.
+`coding_routes.py` (local token, explicit scope, single active run) → `coding_agent.py` (authenticated GitHub issue API with public-read fallback, selected model, tools, usage) → `coding_chain.py` (commit-pinned authenticated remote source snapshot or local committed-source fallback) → `terminal_runner.py` (Git object snapshot and isolated Docker controller) → trusted read-only `coding_sandbox/worker.py` (source inspection/edit) or bounded commands → model iteration → host-side diff and final checks → user review.
 
 The GitHub issue body, source and tool output are data, not authorization. Model tools never execute host commands. The trusted host starts the worker with no host mounts, no external network, non-root user, dropped capabilities, no-new-privileges, read-only root, temporary workspace and bounded CPU/memory/processes. The local Docker image must be built explicitly; the runner will not pull it automatically. Credentials are used by the selected host-side provider client, not passed to the worker. Do not configure a remote or untrusted Docker engine. Host subprocess cancellation and timeout terminate the complete process group so child processes cannot outlive the supervised command or keep its output pipes open. A cancelled/failed run returns the latest checkpoint identifier when a saved checkpoint exists, so the UI can reload the work.
+
+
+## Optional authenticated GitHub integration
+
+Coding mode can use an optional fine-grained token scoped to `Yang-128/my-ai-agent`.
+The trusted host-side GitHub broker verifies repository access and stores the token
+in macOS Keychain. Authenticated requests are sent only to the fixed GitHub API
+host. Source retrieval selects allowlisted files from one exact remote commit
+snapshot; when authenticated remote retrieval is not selected or available, the
+workflow can use the local committed Git-object snapshot.
+
+The token is never included in the coding worker environment, source snapshot,
+additional model context, or worker mounts. The isolated worker has no external
+network access. Publishing a reviewed checkpoint to a new issue-specific branch
+requires explicit approval. Opening a draft pull request from that published
+branch requires a separate explicit approval. Neither action merges a pull
+request, and no automatic merge is enabled.
 
 ## Free-model continuation and saved sessions
 

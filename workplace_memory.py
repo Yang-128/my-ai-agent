@@ -24,7 +24,7 @@ SECRET_PATTERNS = (
      "[REDACTED_AUTH_CREDENTIAL]"),
     (re.compile(r"(?i)([\"'](?:" + _CREDENTIAL_NAMES + r")[\"']\s*:\s*)(?:\"[^\"]*\"|'[^']*'|[^,}\s]+)"),
      r'\1"[REDACTED]"'),
-    (re.compile(r"(?i)\b(" + _CREDENTIAL_NAMES + r")\s*[:=]\s*(?:\"[^\"]*\"|'[^']*'|[^\s,;}\]]+)"),
+    (re.compile(r"(?i)\b(" + _CREDENTIAL_NAMES + r")\s*[:=]\s*(?!\[REDACTED)(?:\"[^\"]*\"|'[^']*'|[^\s,;}\]]+)"),
      r"\1=[REDACTED]"),
     # Common provider formats, including credentials without descriptive labels.
     (re.compile(r"(?i)\bgithub_pat_[A-Za-z0-9_]{12,}\b"), "[REDACTED_GITHUB_TOKEN]"),

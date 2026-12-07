@@ -163,9 +163,23 @@ def _is_binary_question(question: str) -> bool:
     ):
         return False
 
-    # A yes/no response cannot resolve an explicit either/or choice.
-    if re.search(r"\b(?:either|versus|vs\.?)\b|/|\bor\b(?!\s+not\b)", normalized, re.IGNORECASE):
+    # A yes/no response cannot resolve substantive alternatives. Permit
+    # or-not only as the final polar clause; a following noun phrase,
+    # continuation, or second disjunction makes the question non-binary.
+    if re.search(r"\b(?:either|versus|vs\.?)\b|/", normalized, re.IGNORECASE):
         return False
+
+    disjunctions = list(re.finditer(r"\bor\b", normalized, re.IGNORECASE))
+    if disjunctions:
+        if len(disjunctions) != 1:
+            return False
+        terminal_or_not = re.fullmatch(
+            r"\s+not[?.!]*\s*",
+            normalized[disjunctions[0].end():],
+            re.IGNORECASE,
+        )
+        if terminal_or_not is None:
+            return False
     return True
 
 

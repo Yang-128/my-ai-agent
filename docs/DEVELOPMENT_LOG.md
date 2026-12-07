@@ -85,3 +85,10 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Preserved exclusions for `either`, `versus`, `vs.`, and slash-separated alternatives.
 - Added positive Yes/No regressions for “Would you like me to proceed or not?”, its comma variation, and “Should I continue or not?” Existing negative alternative-choice regressions remain unchanged.
 - Revision 6 remains unchanged. Remote CI and independent review pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 8
+
+- Replaced the permissive or-not exception with a terminal-clause check: deterministic yes/no recovery accepts one or-not only when it consumes the rest of the pending question, apart from terminal punctuation.
+- Any non-terminal or-not phrase, a second disjunction, or existing either / versus / slash alternative marker remains ineligible for deterministic yes/no attachment and falls through to selected-model assessment.
+- Added negative regressions for the reviewed full-revision-or-not-a-summary counterexample and a question that continues with a second alternative; preserved the six terminal or-not positive combinations and existing alternative-choice negatives.
+- Revision 7 remains unchanged. Exact-head remote CI and independent review pending; no local Mac tests or filesystem operations performed.

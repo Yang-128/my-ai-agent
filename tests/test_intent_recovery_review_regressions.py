@@ -147,6 +147,22 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
                         result["clarification_context"]["answers"], [answer]
                     )
 
+    def test_yes_no_does_not_answer_nonterminal_or_not_alternatives(self):
+        alternative_questions = (
+            "Would you like a full revision or not a summary?",
+            "Would you like me to proceed or not, or should I wait?",
+        )
+        for question in alternative_questions:
+            history = [
+                {"role": "user", "content": "Help me improve this document."},
+                {"role": "assistant", "content": question},
+            ]
+            for answer in ("Yes", "No"):
+                with self.subTest(question=question, answer=answer):
+                    result = assess_intent(answer, history)
+                    self.assertEqual(result["intent_type"], "direct")
+                    self.assertIsNone(result["clarification_context"])
+
 class DocumentRetryRegressionTests(unittest.TestCase):
     def test_unsaved_retry_document_is_attached_to_execution_history(self):
         document = {

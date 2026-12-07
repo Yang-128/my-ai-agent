@@ -119,7 +119,7 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
                             for s in selections)
     hydrogen_budget = None
     if hydrogen_selected:
-        if not paid_approved or not 0 < float(paid_budget_usd) <= 25:
+        if not paid_approved or not 0.01 <= float(paid_budget_usd) <= 25:
             raise CodingError("Gemini 4 Hydrogen requires explicit paid-use approval and a per-run budget between $0.01 and $25.")
         from providers import provider_key
         from gemini_hydrogen import HydrogenBudget, HydrogenBudgetError

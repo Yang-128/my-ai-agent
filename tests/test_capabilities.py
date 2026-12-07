@@ -350,9 +350,13 @@ class CapabilityTests(unittest.TestCase):
         )
 
         free_models = free_chat_models(data)
+        free_by_id = {model["id"]: model for model in free_models}
         self.assertEqual(
-            {model["id"] for model in free_models},
-            {"provider/free-chat:free"},
+            set(free_by_id),
+            {"provider/free-chat:free", "provider/free-text-paid-image:free"},
+        )
+        self.assertFalse(
+            free_by_id["provider/free-text-paid-image:free"]["capabilities"]["image"]
         )
 
     def test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat(self):

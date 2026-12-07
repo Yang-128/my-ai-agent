@@ -94,6 +94,9 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;resize:ver
 <label>First model<select id="model-1"></select></label>
 <label>Fallback model<select id="model-2"></select></label>
 <label>Final fallback model<select id="model-3"></select></label>
+<label><input type="checkbox" id="paid-approved"> I explicitly authorize paid Gemini 4 Hydrogen API usage for this run.</label>
+<label>Maximum spend for this run (USD)<input id="paid-budget-usd" type="number" min="0.01" max="25" step="0.01" placeholder="Required when Hydrogen is selected"></label>
+<small>Hydrogen is paid separately from free-listed models. Input tokens are pre-counted before each request; the request is blocked if its input plus maximum output-token cost would exceed this budget. If token preflight fails, paid inference is blocked.</small>
 </div>
 <label><input id="approved" type="checkbox"> I authorize sending the selected issue and relevant committed project source to the selected providers, including each chosen fallback, running code in the local isolated Docker worker, and saving private local source checkpoints. I have confirmed the selected accounts' billing/free-tier settings and any paid-use budget. No patch will be automatically applied or pushed.</label>
 <small>Only selected committed text source is copied. Local edits, credentials and runtime files are excluded by design; inspect committed content for sensitive information before starting. The first version is local-only and caps inference attempts at 32 per model stage, with at most three stages. Public free listings cannot verify your account's billing settings.</small>

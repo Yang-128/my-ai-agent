@@ -1,7 +1,8 @@
 """Provider-agnostic intent assessment and deterministic clarification recovery.
 
-This module only decides whether to proceed or ask one material question. It
-never persists messages, creates executions, selects providers, or invokes tools.
+This module performs deterministic pending-clarification recovery and a bounded
+assessment with the already-selected model. It never persists messages, creates
+executions, selects providers, or invokes tools.
 """
 from __future__ import annotations
 

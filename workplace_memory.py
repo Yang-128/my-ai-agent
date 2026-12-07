@@ -2,7 +2,8 @@
 import re
 from storage import get_conversation, list_conversations
 
-PROJECT_MARKERS = ("my-ai-agent", "yang-128/my-ai-agent", "my ai agent project", "my ai agent coding")
+TITLE_MARKERS = ("my ai agent", "my-ai-agent", "yang-128/my-ai-agent")
+MESSAGE_MARKERS = ("my-ai-agent", "yang-128/my-ai-agent", "my ai agent project", "my ai agent coding")
 SECRET_PATTERNS = (
     (re.compile(r"(?i)\bgithub_pat_[A-Za-z0-9_]{12,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),
@@ -50,14 +51,14 @@ def search_project_memory(query, *, issue_number=None, limit=5):
         if not data:
             continue
         title = str(data.get("title", ""))
-        title_is_project = any(marker in title.casefold() for marker in PROJECT_MARKERS)
+        title_is_project = any(marker in title.casefold() for marker in TITLE_MARKERS)
         candidates, score = [], sum(term in title.casefold() for term in terms) * 5
         for message in data.get("messages", []):
             if message.get("role") not in {"user", "assistant"}:
                 continue
             content = str(message.get("content") or "")
             lowered = content.casefold()
-            explicitly_project = any(marker in lowered for marker in PROJECT_MARKERS)
+            explicitly_project = any(marker in lowered for marker in MESSAGE_MARKERS)
             if not title_is_project and not explicitly_project:
                 continue
             overlap = sum(term in lowered for term in terms)

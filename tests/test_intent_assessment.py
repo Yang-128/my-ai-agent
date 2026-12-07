@@ -111,7 +111,7 @@ class IntentRecoveryTests(unittest.TestCase):
     def test_generic_assistant_closing_question_is_not_pending(self):
         history = [
             {"role": "user", "content": "What is 15% of 80?"},
-            {"role": "assistant", "content": "12. Anything else?"},
+            {"role": "assistant", "content": "Anything else?"},
         ]
         result = assess_intent("No, thanks.", history)
         self.assertEqual(result["intent_type"], "direct")

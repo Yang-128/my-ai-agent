@@ -17,10 +17,12 @@ from runtime import RESOURCE_DIR
 from terminal_runner import CodingError, CodingCancelled
 from github_coding import connect_github, disconnect_github, github_status, fetch_issue as github_fetch_issue
 from workplace_memory import search_project_memory
+from github_coding import publish_snapshot, open_pull_request
 
 router = APIRouter()
 LOCK = threading.Lock()
 RUNS = {}
+PUBLISHED = {}
 MAX_RUNS = 5
 
 
@@ -57,6 +59,16 @@ class StartRequest(BaseModel):
 
 class GitHubConnectRequest(BaseModel):
     token: str = Field(min_length=20, max_length=512)
+
+
+class PublishRequest(BaseModel):
+    issue: int = Field(ge=1, le=1_000_000)
+    checkpoint_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    approved: bool = False
+
+
+class PullRequestRequest(PublishRequest):
+    summary: str = Field(default="", max_length=5000)
 
 
 class MemorySearchRequest(BaseModel):
@@ -187,6 +199,41 @@ def workplace_memory_search(request: Request, body: MemorySearchRequest):
         return search_project_memory(body.query, issue_number=body.issue)
     except (CodingError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/api/coding/github/publish")
+def github_publish(request: Request, body: PublishRequest):
+    local_request(request)
+    if not body.approved:
+        raise HTTPException(422, "Explicit approval to publish a new GitHub branch and commit is required.")
+    with LOCK:
+        if any(run["status"] == "running" for run in RUNS.values()):
+            raise HTTPException(409, "Wait for the active coding run to finish before publishing.")
+        try:
+            record = CheckpointStore().read(body.checkpoint_id)
+            if record["issue"] != body.issue:
+                raise CodingError("Checkpoint issue does not match the requested GitHub issue.")
+            publication = publish_snapshot(body.issue, record["revision"], record["files"])
+            PUBLISHED[body.checkpoint_id] = {"issue": body.issue, **publication}
+            return publication
+        except CodingError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/api/coding/github/pull-request")
+def github_create_pr(request: Request, body: PullRequestRequest):
+    local_request(request)
+    if not body.approved:
+        raise HTTPException(422, "Explicit separate approval to open a draft pull request is required.")
+    with LOCK:
+        publication = PUBLISHED.get(body.checkpoint_id)
+        if not publication or publication.get("issue") != body.issue:
+            raise HTTPException(409, "Publish and review a GitHub branch before opening its pull request.")
+        try:
+            result = open_pull_request(body.issue, publication, body.summary)
+            return result
+        except CodingError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/api/coding/catalog")

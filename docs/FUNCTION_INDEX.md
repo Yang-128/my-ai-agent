@@ -16,50 +16,52 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 64 | constant | `BASE_DIR` |
-| 76 | async function | `service_worker` |
-| 91 | async function | `home` |
-| 101 | constant | `FILE_BROWSER_ROOT` |
-| 102 | constant | `DOCUMENTS_ROOT` |
-| 105 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
-| 110 | constant | `FILE_BROWSER_MAX_SIZE` |
-| 113 | function | `resolve_browser_path` |
-| 133 | function | `resolve_documents_path` |
-| 143 | function | `browse_documents` |
-| 179 | function | `download_document` |
-| 190 | function | `read_document_content` |
-| 271 | function | `browse_files` |
-| 313 | function | `read_browser_file` |
-| 339 | async function | `health` |
-| 344 | function | `conversations` |
-| 349 | function | `new_conversation` |
-| 355 | function | `conversation_detail` |
-| 365 | function | `check_free_models` |
-| 379 | function | `check_free_providers` |
-| 387 | function | `require_local_provider_request` |
-| 410 | function | `connect_provider` |
-| 446 | function | `disconnect_provider` |
-| 465 | function | `export_provider_configuration` |
-| 473 | function | `import_provider_configuration` |
-| 483 | function | `provider_status` |
-| 507 | function | `tools_status` |
-| 524 | function | `tools_server_status` |
-| 541 | function | `run_tool` |
-| 557 | function | `daily_usage` |
-| 563 | function | `refresh_openrouter_usage` |
-| 577 | function | `refresh_usage` |
-| 638 | function | `_int_header` |
-| 647 | function | `google_calendar_connection_status` |
-| 651 | function | `_calendar_signin_cookie` |
-| 658 | function | `connect_additional_calendar_account` |
-| 673 | function | `google_calendar_connect` |
-| 681 | function | `google_calendar_callback` |
-| 722 | function | `google_calendar_approve_event` |
-| 905 | function | `google_gmail_connection_status` |
-| 910 | function | `google_gmail_available_attachments` |
-| 938 | function | `google_tasks_approve` |
-| 978 | function | `google_gmail_approve_message` |
-| 1025 | function | `google_calendar_disconnect` |
+| 70 | constant | `BASE_DIR` |
+| 82 | async function | `service_worker` |
+| 96 | function | `record_execution_approval` |
+| 115 | async function | `home` |
+| 125 | constant | `FILE_BROWSER_ROOT` |
+| 126 | constant | `DOCUMENTS_ROOT` |
+| 129 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
+| 134 | constant | `FILE_BROWSER_MAX_SIZE` |
+| 137 | function | `resolve_browser_path` |
+| 157 | function | `resolve_documents_path` |
+| 167 | function | `browse_documents` |
+| 203 | function | `download_document` |
+| 214 | function | `preview_pdf` |
+| 226 | function | `read_document_content` |
+| 335 | function | `browse_files` |
+| 377 | function | `read_browser_file` |
+| 403 | async function | `health` |
+| 408 | function | `conversations` |
+| 413 | function | `new_conversation` |
+| 419 | function | `conversation_detail` |
+| 429 | function | `check_free_models` |
+| 443 | function | `check_free_providers` |
+| 451 | function | `require_local_provider_request` |
+| 474 | function | `connect_provider` |
+| 510 | function | `disconnect_provider` |
+| 529 | function | `export_provider_configuration` |
+| 537 | function | `import_provider_configuration` |
+| 547 | function | `provider_status` |
+| 571 | function | `tools_status` |
+| 588 | function | `tools_server_status` |
+| 605 | function | `run_tool` |
+| 621 | function | `daily_usage` |
+| 627 | function | `refresh_openrouter_usage` |
+| 641 | function | `refresh_usage` |
+| 702 | function | `_int_header` |
+| 711 | function | `google_calendar_connection_status` |
+| 715 | function | `_calendar_signin_cookie` |
+| 722 | function | `connect_additional_calendar_account` |
+| 737 | function | `google_calendar_connect` |
+| 745 | function | `google_calendar_callback` |
+| 786 | function | `google_calendar_approve_event` |
+| 991 | function | `google_gmail_connection_status` |
+| 996 | function | `google_gmail_available_attachments` |
+| 1024 | function | `google_tasks_approve` |
+| 1082 | function | `google_gmail_approve_message` |
+| 1149 | function | `google_calendar_disconnect` |
 
 ### `calculations.py`
 
@@ -82,27 +84,30 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 84 | function | `_read` |
 | 94 | function | `_write` |
 | 101 | function | `create_pending_calendar_action` |
-| 203 | function | `create_pending_calendar_actions` |
-| 227 | function | `update_pending_calendar_event_times` |
-| 333 | function | `get_pending_calendar_event` |
-| 348 | function | `discard_pending_calendar_event` |
+| 204 | function | `create_pending_calendar_actions` |
+| 228 | function | `update_pending_calendar_event_times` |
+| 334 | function | `get_pending_calendar_event` |
+| 349 | function | `discard_pending_calendar_event` |
 
 ### `chat.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 42 | function | `claims_task_proposal` |
-| 52 | function | `execute_chat_tool` |
-| 100 | function | `format_provider_error` |
-| 141 | class | `ChatRequest` |
-| 152 | function | `validate_images` |
-| 199 | function | `_int_header` |
-| 207 | function | `save_provider_headers` |
-| 219 | function | `ai_decide_extensions` |
-| 489 | class | `ExtensionDecisionRequest` |
-| 497 | function | `decide_extensions` |
-| 525 | function | `chat` |
-| 595 | function | `chat.generate` |
+| 52 | function | `claims_task_proposal` |
+| 62 | function | `execute_chat_tool` |
+| 110 | function | `format_provider_error` |
+| 151 | class | `ChatRequest` |
+| 162 | function | `validate_images` |
+| 209 | function | `_int_header` |
+| 217 | function | `save_provider_headers` |
+| 229 | function | `ai_decide_extensions` |
+| 499 | class | `ExtensionDecisionRequest` |
+| 507 | function | `decide_extensions` |
+| 535 | function | `chat` |
+| 729 | function | `chat.generate` |
+| 737 | function | `chat.generate.progress` |
+| 1956 | function | `execution_status` |
+| 1964 | function | `latest_conversation_execution` |
 
 ### `gmail_approval.py`
 
@@ -118,8 +123,9 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 53 | function | `_read` |
 | 63 | function | `_write` |
 | 72 | function | `create_pending_gmail_message` |
-| 123 | function | `consume_pending_gmail_message` |
-| 139 | function | `discard_pending_gmail_message` |
+| 124 | function | `get_pending_gmail_message` |
+| 137 | function | `consume_pending_gmail_message` |
+| 153 | function | `discard_pending_gmail_message` |
 
 ### `gmail_digest.py`
 
@@ -170,6 +176,27 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 540 | function | `update_calendar_event` |
 | 565 | function | `delete_calendar_event` |
 
+### `intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | constant | `INTENT_CLARIFICATION_MARKER` |
+| 13 | constant | `_CANCEL_PATTERNS` |
+| 21 | constant | `_NEW_TASK_PATTERNS` |
+| 42 | function | `_normalized` |
+| 46 | function | `_result` |
+| 56 | function | `_assistant_requests_material` |
+| 64 | function | `_is_assistant_clarification` |
+| 68 | function | `_extract_options` |
+| 111 | function | `_pending_clarification` |
+| 180 | function | `_is_cancellation` |
+| 191 | function | `_is_new_task` |
+| 200 | function | `_is_clarification_answer` |
+| 266 | function | `assess_intent` |
+| 286 | constant | `ASSESSMENT_SYSTEM_PROMPT` |
+| 304 | function | `_assessment_history` |
+| 316 | function | `assess_intent_with_model` |
+
 ### `mcp_client.py`
 
 | Line | Kind | Symbol |
@@ -177,8 +204,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 7 | constant | `SERVER` |
 | 9 | async function | `_list_tools` |
 | 31 | async function | `_call_tool` |
-| 50 | function | `list_mcp_tools` |
-| 53 | function | `call_mcp_tool` |
+| 48 | function | `list_mcp_tools` |
+| 51 | function | `call_mcp_tool` |
 
 ### `mcp_server.py`
 
@@ -217,8 +244,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 745 | function | `mac_search_file_contents.extract_sections` |
 | 883 | function | `mac_get_system_info` |
 | 898 | function | `mac_create_document` |
-| 1109 | function | `web_search` |
-| 1115 | function | `web_fetch` |
+| 1110 | function | `web_search` |
+| 1116 | function | `web_fetch` |
 
 ### `provider_configuration.py`
 
@@ -335,21 +362,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 20 | constant | `EXCLUDED_NAMES` |
 | 26 | function | `git_output` |
 | 33 | function | `safe_path` |
-| 41 | function | `file_purpose` |
-| 128 | function | `inventory` |
-| 161 | function | `python_symbols` |
-| 169 | function | `python_symbols.walk` |
-| 192 | function | `js_symbols` |
-| 227 | function | `rust_symbols` |
-| 260 | function | `imports` |
-| 274 | function | `javascript_imports` |
-| 290 | function | `rust_imports` |
-| 299 | function | `frontend_external_assets` |
-| 306 | function | `declared_dependencies` |
-| 335 | function | `generate_feature_code_map` |
-| 358 | function | `generate_feature_code_map.read_lines` |
-| 365 | function | `generate_feature_code_map.section` |
-| 461 | function | `main` |
+| 42 | function | `file_purpose` |
+| 130 | function | `inventory` |
+| 163 | function | `python_symbols` |
+| 171 | function | `python_symbols.walk` |
+| 194 | function | `js_symbols` |
+| 229 | function | `rust_symbols` |
+| 262 | function | `imports` |
+| 276 | function | `javascript_imports` |
+| 292 | function | `rust_imports` |
+| 301 | function | `frontend_external_assets` |
+| 308 | function | `declared_dependencies` |
+| 337 | function | `generate_feature_code_map` |
+| 360 | function | `generate_feature_code_map.read_lines` |
+| 367 | function | `generate_feature_code_map.section` |
+| 491 | function | `main` |
 
 ### `storage.py`
 
@@ -364,19 +391,24 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `get_gemini_limits` |
 | 73 | function | `get_default_gemini_rpd` |
 | 78 | function | `init_db` |
-| 181 | function | `create_conversation` |
-| 196 | function | `list_conversations` |
-| 206 | function | `get_conversation` |
-| 234 | function | `save_message` |
-| 270 | function | `parse_reset_seconds` |
-| 290 | function | `record_usage` |
-| 353 | function | `record_provider_request` |
-| 416 | function | `get_daily_usage` |
-| 656 | function | `record_turn_usage` |
-| 673 | function | `get_turn_usage` |
-| 722 | function | `get_tool_settings` |
-| 731 | function | `set_tools_enabled` |
-| 744 | function | `set_tool_enabled` |
+| 222 | function | `create_conversation` |
+| 237 | function | `list_conversations` |
+| 247 | function | `get_conversation` |
+| 275 | function | `save_message` |
+| 311 | function | `parse_reset_seconds` |
+| 331 | function | `record_usage` |
+| 394 | function | `record_provider_request` |
+| 457 | function | `get_daily_usage` |
+| 697 | function | `record_turn_usage` |
+| 714 | function | `get_turn_usage` |
+| 763 | function | `get_tool_settings` |
+| 772 | function | `set_tools_enabled` |
+| 785 | function | `set_tool_enabled` |
+| 790 | function | `start_execution` |
+| 803 | function | `append_execution_event` |
+| 846 | function | `resolve_execution_approval` |
+| 891 | function | `get_execution` |
+| 915 | function | `get_latest_execution` |
 
 ### `task_approval.py`
 
@@ -387,10 +419,10 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 14 | class | `UnavailableTaskProposal` |
 | 18 | function | `_connect` |
 | 28 | function | `save_task_proposal` |
-| 43 | function | `consume_task_proposal` |
-| 59 | function | `prepare_google_task_proposal` |
-| 102 | function | `only_list_task_title` |
-| 116 | function | `prepare_only_list_create` |
+| 48 | function | `consume_task_proposal` |
+| 66 | function | `prepare_google_task_proposal` |
+| 109 | function | `only_list_task_title` |
+| 123 | function | `prepare_only_list_create` |
 
 ### `tests/test_calculations.py`
 
@@ -431,6 +463,22 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 59 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
 | 66 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
 
+### `tests/test_chat_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 14 | function | `response` |
+| 23 | function | `make_client` |
+| 36 | async function | `collect_body` |
+| 43 | class | `ChatIntentIntegrationTests` |
+| 44 | function | `ChatIntentIntegrationTests.setUp` |
+| 57 | function | `ChatIntentIntegrationTests.tearDown` |
+| 62 | function | `ChatIntentIntegrationTests.common_patches` |
+| 73 | function | `ChatIntentIntegrationTests.test_semantic_clarification_is_persisted_without_execution` |
+| 105 | function | `ChatIntentIntegrationTests.test_clarification_answer_reaches_provider_without_marker` |
+| 142 | function | `ChatIntentIntegrationTests.test_assessment_failure_fails_open_to_normal_chat` |
+| 165 | function | `ChatIntentIntegrationTests.test_document_content_survives_clarification_and_continuation` |
+
 ### `tests/test_document_generation.py`
 
 | Line | Kind | Symbol |
@@ -442,6 +490,27 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 85 | function | `PDFGenerationTests.test_office_previews_keep_line_breaks` |
 | 116 | function | `PDFGenerationTests.test_unreadable_documents_report_preview_failure` |
 | 138 | function | `PDFGenerationTests.test_chat_checks_document_reference_before_contacting_provider` |
+| 154 | function | `PDFGenerationTests.test_native_office_creation_and_errors_through_mcp` |
+| 181 | function | `PDFGenerationTests.test_layout_previews_preserve_document_structure` |
+
+### `tests/test_execution_status.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | class | `ExecutionStatusTests` |
+| 12 | function | `ExecutionStatusTests.setUp` |
+| 24 | function | `ExecutionStatusTests.tearDown` |
+| 28 | function | `ExecutionStatusTests.test_events_are_sequenced_and_latest_state_is_persisted` |
+| 47 | function | `ExecutionStatusTests.test_tool_step_failure_does_not_end_the_parent_run` |
+| 61 | function | `ExecutionStatusTests.test_approval_pause_and_terminal_failure_are_distinct` |
+| 76 | function | `ExecutionStatusTests.test_latest_execution_is_scoped_to_conversation` |
+| 82 | function | `ExecutionStatusTests.test_event_details_are_bounded` |
+| 90 | function | `ExecutionStatusTests.test_unknown_run_is_not_found` |
+| 94 | function | `ExecutionStatusTests.test_multiple_approvals_keep_run_paused_until_all_are_resolved` |
+| 125 | function | `ExecutionStatusTests.test_concurrent_approval_resolutions_cannot_leave_run_stuck` |
+| 136 | function | `ExecutionStatusTests.test_concurrent_approval_resolutions_cannot_leave_run_stuck.resolve` |
+| 156 | function | `ExecutionStatusTests.test_restart_marks_in_flight_runs_interrupted` |
+| 163 | function | `ExecutionStatusTests.test_approval_resolution_is_recorded_as_a_terminal_event` |
 
 ### `tests/test_gmail_digest.py`
 
@@ -462,9 +531,28 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 11 | class | `GoogleApprovalTests` |
 | 12 | function | `GoogleApprovalTests.test_title_only_calendar_update` |
 | 23 | function | `GoogleApprovalTests.test_task_approval_can_only_execute_once` |
-| 34 | function | `GoogleApprovalTests.test_private_google_files_are_excluded_from_project_browser` |
-| 41 | function | `GoogleApprovalTests.test_task_http_approval_preserves_list_target_and_partial_edits` |
-| 76 | function | `GoogleApprovalTests.test_declined_and_expired_task_proposals_never_write` |
+| 34 | function | `GoogleApprovalTests.test_task_run_id_is_private_but_available_to_approval_handler` |
+| 52 | function | `GoogleApprovalTests.test_private_google_files_are_excluded_from_project_browser` |
+| 59 | function | `GoogleApprovalTests.test_task_http_approval_preserves_list_target_and_partial_edits` |
+| 94 | function | `GoogleApprovalTests.test_declined_and_expired_task_proposals_never_write` |
+
+### `tests/test_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | function | `marked` |
+| 15 | class | `IntentAssessmentTests` |
+| 16 | function | `IntentAssessmentTests.test_new_request_is_not_classified_by_hardcoded_examples` |
+| 27 | function | `IntentAssessmentTests.test_unmarked_assistant_question_is_not_pending` |
+| 35 | function | `IntentAssessmentTests.test_marked_clarification_accepts_option_answer` |
+| 57 | function | `IntentAssessmentTests.test_marked_material_request_accepts_attached_content` |
+| 71 | function | `IntentAssessmentTests.test_multiple_marked_clarifications_preserve_original_request` |
+| 84 | function | `IntentAssessmentTests.test_new_task_does_not_continue_pending_clarification` |
+| 92 | function | `IntentAssessmentTests.test_cancellation_does_not_continue_pending_clarification` |
+| 100 | function | `IntentAssessmentTests.test_marker_is_removed_from_assessment_history` |
+| 108 | function | `IntentAssessmentTests.test_assessor_proceeds_on_valid_proceed_response` |
+| 136 | function | `IntentAssessmentTests.test_assessor_returns_one_material_clarification` |
+| 165 | function | `IntentAssessmentTests.test_low_confidence_clarification_fails_open_to_proceed` |
 
 ### `tests/test_provider_compatibility.py`
 
@@ -678,43 +766,47 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 855 | function | `display` |
 | 890 | function | `decide` |
 | 921 | function | `renderMessageContent` |
-| 988 | constant | `CALENDAR_TIME_ZONE` |
-| 990 | function | `getCalendarDateParts` |
-| 1005 | function | `formatDate` |
-| 1026 | function | `toDateTimeLocal` |
-| 1135 | function | `getDateAndTime` |
-| 1171 | function | `makeTimePicker` |
-| 1175 | function | `makeSelect` |
-| 1285 | function | `updateWeekdayVisibility` |
-| 1335 | function | `updateTimeVisibility` |
-| 1354 | function | `refreshDetails` |
-| 1444 | function | `decide` |
-| 1467 | function | `markInvalid` |
-| 1626 | function | `addField` |
-| 1670 | function | `renderAttachments` |
-| 1739 | function | `decide` |
-| 1785 | function | `addMessage` |
-| 1829 | function | `refreshHistory` |
-| 1852 | function | `openConversation` |
-| 1888 | function | `newChat` |
-| 1913 | function | `sendMessage` |
-| 2033 | function | `useSuggestion` |
-| 2037 | function | `initialize` |
-| 2066 | function | `showUsage` |
-| 2081 | function | `showChat` |
-| 2096 | function | `updateResetCountdowns` |
-| 2140 | function | `refreshUsage` |
-| 2210 | function | `isDailyLimitReached` |
-| 2223 | function | `hasKnownDailyLimit` |
-| 2330 | function | `quotaText` |
-| 2474 | function | `refreshTools` |
-| 2664 | function | `showTools` |
-| 2686 | function | `loadFiles` |
-| 2751 | function | `formatFileSize` |
-| 2758 | function | `previewFile` |
-| 2813 | function | `showFiles` |
-| 2836 | function | `refreshGoogleCalendarStatus` |
-| 2859 | function | `refreshGoogleGmailStatus` |
+| 989 | constant | `CALENDAR_TIME_ZONE` |
+| 991 | function | `getCalendarDateParts` |
+| 1006 | function | `formatDate` |
+| 1027 | function | `toDateTimeLocal` |
+| 1136 | function | `getDateAndTime` |
+| 1172 | function | `makeTimePicker` |
+| 1176 | function | `makeSelect` |
+| 1286 | function | `updateWeekdayVisibility` |
+| 1336 | function | `updateTimeVisibility` |
+| 1355 | function | `refreshDetails` |
+| 1445 | function | `decide` |
+| 1468 | function | `markInvalid` |
+| 1627 | function | `addField` |
+| 1671 | function | `renderAttachments` |
+| 1740 | function | `decide` |
+| 1786 | function | `addMessage` |
+| 1830 | function | `refreshHistory` |
+| 1853 | function | `openConversation` |
+| 1890 | function | `newChat` |
+| 1915 | function | `updateExecutionProgress` |
+| 1931 | function | `pollExecutionProgress` |
+| 1959 | function | `restoreExecutionProgress` |
+| 2002 | function | `sendMessage` |
+| 2147 | function | `useSuggestion` |
+| 2151 | function | `initialize` |
+| 2180 | function | `showUsage` |
+| 2195 | function | `showChat` |
+| 2210 | function | `updateResetCountdowns` |
+| 2254 | function | `refreshUsage` |
+| 2324 | function | `isDailyLimitReached` |
+| 2337 | function | `hasKnownDailyLimit` |
+| 2444 | function | `quotaText` |
+| 2588 | function | `refreshTools` |
+| 2778 | function | `showTools` |
+| 2800 | function | `loadFiles` |
+| 2865 | function | `formatFileSize` |
+| 2872 | function | `renderDocumentLayout` |
+| 2910 | function | `previewFile` |
+| 2985 | function | `showFiles` |
+| 3008 | function | `refreshGoogleCalendarStatus` |
+| 3031 | function | `refreshGoogleGmailStatus` |
 
 ### `static/service-worker.js`
 

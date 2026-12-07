@@ -96,3 +96,37 @@ conversation it requests `GET /api/conversations/{conversation_id}/execution` to
 restore the latest running or approval-waiting status. A server restart marks
 previously running requests as interrupted; approval-waiting runs remain visible.
 Legacy clients can continue consuming the original plain-text response body.
+
+## Purposeful clarification prototype
+
+`intent_assessment.py` handles new-request assessment and recovery of an
+existing clarification exchange.
+
+For a new request, `chat.py` first resolves the selected provider, client and
+model. `assess_intent_with_model()` then makes one lightweight, non-streaming
+assessment request through that selected provider/model, without loading or
+executing tools. The assessment asks whether a missing detail materially
+prevents useful progress. It may recommend proceeding or ask at most one
+focused clarification question. It is not a planner or a separate agent.
+
+Before assessing a new request, `assess_intent()` checks conversation history
+for a pending clarification created by this feature. This recovery is
+deterministic: it uses the private clarification marker and existing messages
+to distinguish a plausible answer from an unrelated question, a new task or
+a cancellation. It does not classify new requests using hardcoded examples.
+
+A clarification is persisted as an ordinary assistant message in the existing
+conversation. Its private marker is removed from user-visible output and
+assessment history. A clarification-only response does not create an execution
+record or return `X-Run-ID`, because normal provider/tool execution has not
+started. When the user answers, the original request, clarification question
+and answer remain in the provider's conversation history; a fixed instruction
+tells the selected model to apply the answer as a constraint and not repeat
+the question. Attached document content is retained across the clarification
+and continuation flow.
+
+Assessment timeouts, exceptions and malformed results fail open to the
+existing chat path. No new database schema, provider, tool execution by the
+assessor or agent framework is introduced. Focused behavior tests are in
+`tests/test_intent_assessment.py`; route/provider integration tests are in
+`tests/test_chat_intent_assessment.py`.

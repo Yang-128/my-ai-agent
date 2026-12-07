@@ -73,3 +73,29 @@ Configured scopes include Calendar events, read-only Tasks and Gmail send. Avail
 - Runtime paths and environment file location: `runtime.py`.
 
 Never inspect or publish local database, OAuth token, environment file or pending-action contents for documentation purposes.
+
+## Purposeful clarification
+
+1. `POST /api/chat` validates the request, conversation and attachments, then
+   loads the existing conversation history.
+2. `chat.py` resolves the user's selected provider, client and model.
+3. `intent_assessment.assess_intent()` first checks whether the history contains
+   a pending clarification created by this feature. A plausible answer is
+   associated with the original request using the existing messages and private
+   marker; unrelated questions, new tasks and cancellations are not attached.
+4. If there is no pending clarification to continue, the route calls
+   `assess_intent_with_model()` for a new request. This makes one lightweight,
+   non-streaming assessment request using the already selected provider/model.
+   The assessment has no tools and either recommends proceeding or asks at most
+   one focused question when a missing detail materially blocks useful progress.
+5. For a clarification decision, the route persists the user message and
+   clarification as ordinary conversation messages, then returns without
+   starting an execution run. The private marker is not shown to the user.
+6. For a proceed decision, or a recognized clarification answer, the request
+   continues through the existing provider, tool-routing, streaming and
+   persistence flow. The original request and answer remain in conversation
+   history; a fixed instruction tells the model to apply the answer without
+   repeating the question. Attached document content is preserved across this
+   continuation.
+7. Assessment exceptions, timeouts and malformed results fail open to the
+   normal chat path. No new database schema is required.

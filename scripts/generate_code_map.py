@@ -35,6 +35,7 @@ def safe_path(value):
     return (
         not any(part in EXCLUDED_PARTS for part in path.parts)
         and path.name not in EXCLUDED_NAMES
+        and ".before-" not in path.name
         and not path.name.endswith((".pyc", ".sqlite", ".sqlite3"))
     )
 
@@ -54,6 +55,7 @@ def file_purpose(name):
         'provider_configuration.py': 'Provider configuration.',
         'gmail_digest.py': 'gmail digest.',
         'gmail_digest.py': 'Gmail digest.',
+        "intent_assessment.py": "Model-backed request assessment and pending clarification context recovery.",
         '{name}")': '{name}").',
         'docs/PROVIDER_CREDENTIALS.md': 'Provider credentials.',
         '{name}")': '{name}").',
@@ -378,6 +380,34 @@ def generate_feature_code_map():
         if not found:
             output.append("- No matching declarations found.")
         output.append("")
+
+    output.extend([
+        "## Purposeful clarification prototype",
+        "",
+        "1. `chat.py` resolves the selected provider/model, then recovers a pending marked clarification or assesses a new request.",
+        "2. `intent_assessment.py` uses the selected provider/model for one lightweight, non-streaming assessment without tools; new requests are not classified by hardcoded examples.",
+        "3. A clarification is persisted as a normal assistant message; clarification-only turns do not create an execution run.",
+        "4. The original request, question, and answer remain in conversation history and are supplied to normal execution after a recognized answer.",
+        "5. Assessment errors, timeouts, malformed output, and invalid results fail open to the existing chat/tool path.",
+        "",
+    ])
+    section("Intent assessment", "intent_assessment.py", [
+        (r"^def assess_intent_with_model\b", "Provider-backed new-request assessment"),
+        (r"^def assess_intent\b", "Pending clarification and continuation assessment"),
+        (r"^def _pending_clarification\b", "Marked clarification recovery from history"),
+    ])
+    section("Chat integration", "chat.py", [
+        (r"^from intent_assessment import", "Intent assessment dependencies"),
+        (r"^def chat\(", "Chat route and assessment/execution orchestration"),
+    ])
+    section("Intent regression tests", "tests/test_intent_assessment.py", [
+        (r"^class IntentAssessmentTests", "Intent behavior test suite"),
+        (r"^    def test_", "Behavior regression case"),
+    ])
+    section("Chat integration tests", "tests/test_chat_intent_assessment.py", [
+        (r"^class ChatIntentIntegrationTests", "Chat route integration test suite"),
+        (r"^    def test_", "Route and provider integration case"),
+    ])
 
     section("Page structure", "static/index.html", [
         (r'id="usage-page"', "Usage page"),

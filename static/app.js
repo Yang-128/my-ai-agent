@@ -919,6 +919,7 @@ function renderTaskApprovalCard(message, pending) {
 }
 
 function renderMessageContent(message, text) {
+  text = (text || "").replace("<!--INTENT_CLARIFICATION:v1-->", "");
   const markers = [
     { marker: "<!--CALENDAR_APPROVAL:", type: "calendar" },
     { marker: "<!--TASK_APPROVAL:", type: "task" },
@@ -2072,13 +2073,16 @@ async function sendMessage(text) {
       throw new Error(data.detail || "The request failed");
     }
 
-    if (pendingDocument === documentPath) setChatDocument(null);
+
 
     if (!response.body) {
       throw new Error("Streaming is not supported by this browser");
     }
 
     const runId = response.headers.get("X-Run-ID");
+    if (runId && pendingDocument === documentPath) {
+      setChatDocument(null);
+    }
     if (runId) {
       progressTask = pollExecutionProgress(
         runId, progressNode, () => stopProgressPolling

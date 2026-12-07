@@ -43,6 +43,7 @@
 - `calendar_approval`
 - `gmail_approval`
 - `gmail_digest`
+- `intent_assessment`
 - `providers`
 - `school_timetable`
 - `storage`
@@ -61,6 +62,10 @@
 ### `google_integrations.py`
 
 - `runtime`
+
+### `intent_assessment.py`
+
+- No imports of other local Python modules detected.
 
 ### `mcp_client.py`
 
@@ -142,11 +147,21 @@
 - `providers`
 - `storage`
 
+### `tests/test_chat_intent_assessment.py`
+
+- `chat`
+- `intent_assessment`
+- `storage`
+
 ### `tests/test_document_generation.py`
 
 - `app`
 - `mcp_client`
 - `mcp_server`
+
+### `tests/test_execution_status.py`
+
+- `storage`
 
 ### `tests/test_gmail_digest.py`
 
@@ -157,6 +172,10 @@
 - `app`
 - `calendar_approval`
 - `task_approval`
+
+### `tests/test_intent_assessment.py`
+
+- `intent_assessment`
 
 ### `tests/test_provider_compatibility.py`
 

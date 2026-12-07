@@ -50,7 +50,7 @@ class PDFGenerationTests(unittest.TestCase):
 
     def test_pdf_failure_preserves_existing_output(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            mcp_server, "MAC_HOME", Path(directory)
+            mcp_server, "MAC_HOME", Path(directory).resolve()
         ):
             target = Path(directory) / "report.pdf"
             target.write_bytes(b"previous content")
@@ -73,7 +73,7 @@ class PDFGenerationTests(unittest.TestCase):
             (root / ".hidden").write_text("private")
             (Path(directory) / "outside.txt").write_text("outside")
             (root / "link.txt").symlink_to(Path(directory) / "outside.txt")
-            with patch.object(app, "DOCUMENTS_ROOT", root):
+            with patch.object(app, "DOCUMENTS_ROOT", root.resolve()):
                 response = client.get("/api/documents/download", params={"path": "report.pdf"})
                 self.assertEqual(response.content, payload)
                 self.assertIn("attachment", response.headers["content-disposition"])
@@ -88,7 +88,7 @@ class PDFGenerationTests(unittest.TestCase):
         from pptx import Presentation
 
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            app, "DOCUMENTS_ROOT", Path(directory)
+            app, "DOCUMENTS_ROOT", Path(directory).resolve()
         ):
             root = Path(directory)
             document = Document()
@@ -118,7 +118,7 @@ class PDFGenerationTests(unittest.TestCase):
         from pypdf import PdfWriter
 
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            app, "DOCUMENTS_ROOT", Path(directory)
+            app, "DOCUMENTS_ROOT", Path(directory).resolve()
         ), TestClient(app.app) as client:
             root = Path(directory)
             writer = PdfWriter()
@@ -139,7 +139,7 @@ class PDFGenerationTests(unittest.TestCase):
         from fastapi.testclient import TestClient
 
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            app, "DOCUMENTS_ROOT", Path(directory)
+            app, "DOCUMENTS_ROOT", Path(directory).resolve()
         ), patch("chat.get_provider_client") as provider, TestClient(app.app) as client:
             (Path(directory) / "large.txt").write_text("A" * 12001)
             conversation = client.post("/api/conversations").json()["id"]
@@ -186,7 +186,7 @@ class PDFGenerationTests(unittest.TestCase):
         from fastapi.testclient import TestClient
 
         with tempfile.TemporaryDirectory() as directory, patch.object(
-            app, "DOCUMENTS_ROOT", Path(directory)
+            app, "DOCUMENTS_ROOT", Path(directory).resolve()
         ), TestClient(app.app) as client:
             root = Path(directory)
             document = Document()

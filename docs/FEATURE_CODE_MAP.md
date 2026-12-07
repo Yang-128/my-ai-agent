@@ -16,6 +16,48 @@
 7. `refreshUsage()` renders summary cards, provider status, model rows, and reset countdowns.
 8. `static/style.css` controls the page layout, cards, table, and responsive behavior.
 
+## Purposeful clarification prototype
+
+1. `chat.py` resolves the selected provider/model, then recovers a pending marked clarification or assesses a new request.
+2. `intent_assessment.py` uses the selected provider/model for one lightweight, non-streaming assessment without tools; new requests are not classified by hardcoded examples.
+3. A clarification is persisted as a normal assistant message; clarification-only turns do not create an execution run.
+4. The original request, question, and answer remain in conversation history and are supplied to normal execution after a recognized answer.
+5. Assessment errors, timeouts, malformed output, and invalid results fail open to the existing chat/tool path.
+
+### Intent assessment — `intent_assessment.py`
+
+- **L111** Marked clarification recovery from history: `def _pending_clarification(history):`
+- **L266** Pending clarification and continuation assessment: `def assess_intent(message, history=None):`
+- **L316** Provider-backed new-request assessment: `def assess_intent_with_model(`
+
+### Chat integration — `chat.py`
+
+- **L42** Intent assessment dependencies: `from intent_assessment import (`
+- **L535** Chat route and assessment/execution orchestration: `def chat(request: ChatRequest):`
+
+### Intent regression tests — `tests/test_intent_assessment.py`
+
+- **L15** Intent behavior test suite: `class IntentAssessmentTests(unittest.TestCase):`
+- **L16** Behavior regression case: `def test_new_request_is_not_classified_by_hardcoded_examples(self):`
+- **L27** Behavior regression case: `def test_unmarked_assistant_question_is_not_pending(self):`
+- **L35** Behavior regression case: `def test_marked_clarification_accepts_option_answer(self):`
+- **L57** Behavior regression case: `def test_marked_material_request_accepts_attached_content(self):`
+- **L71** Behavior regression case: `def test_multiple_marked_clarifications_preserve_original_request(self):`
+- **L84** Behavior regression case: `def test_new_task_does_not_continue_pending_clarification(self):`
+- **L92** Behavior regression case: `def test_cancellation_does_not_continue_pending_clarification(self):`
+- **L100** Behavior regression case: `def test_marker_is_removed_from_assessment_history(self):`
+- **L108** Behavior regression case: `def test_assessor_proceeds_on_valid_proceed_response(self):`
+- **L136** Behavior regression case: `def test_assessor_returns_one_material_clarification(self):`
+- **L165** Behavior regression case: `def test_low_confidence_clarification_fails_open_to_proceed(self):`
+
+### Chat integration tests — `tests/test_chat_intent_assessment.py`
+
+- **L43** Chat route integration test suite: `class ChatIntentIntegrationTests(unittest.TestCase):`
+- **L73** Route and provider integration case: `def test_semantic_clarification_is_persisted_without_execution(self):`
+- **L105** Route and provider integration case: `def test_clarification_answer_reaches_provider_without_marker(self):`
+- **L142** Route and provider integration case: `def test_assessment_failure_fails_open_to_normal_chat(self):`
+- **L165** Route and provider integration case: `def test_document_content_survives_clarification_and_continuation(self):`
+
 ### Page structure — `static/index.html`
 
 - **L82** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
@@ -26,32 +68,32 @@
 
 ### Frontend behavior — `static/app.js`
 
-- **L2066** Page navigation: `async function showUsage() {`
-- **L2081** Return navigation: `function showChat() {`
-- **L2096** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2140** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2149** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2158** Usage API request: `const response = await fetch("/api/usage");`
-- **L2210** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2223** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2330** Quota formatting: `function quotaText(used, limit) {`
-- **L2445** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2469** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2180** Page navigation: `async function showUsage() {`
+- **L2195** Return navigation: `function showChat() {`
+- **L2210** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2254** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2263** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2272** Usage API request: `const response = await fetch("/api/usage");`
+- **L2324** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2337** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2444** Quota formatting: `function quotaText(used, limit) {`
+- **L2559** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2583** Refresh event: `.addEventListener("click", refreshUsage);`
 
 ### Backend API and refresh — `app.py`
 
-- **L556** Usage route: `@app.get("/api/usage")`
-- **L557** Usage API handler: `def daily_usage():`
-- **L559** Storage interaction: `"daily": get_daily_usage(),`
-- **L560** Storage interaction: `"turns": get_turn_usage()`
-- **L563** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L576** Usage route: `@app.post("/api/usage/refresh")`
-- **L577** Provider refresh handler: `def refresh_usage():`
-- **L592** Storage interaction: `record_usage(`
-- **L616** Storage interaction: `record_usage(`
-- **L633** Storage interaction: `"usage": get_daily_usage(),`
-- **L634** Storage interaction: `"turns": get_turn_usage()`
-- **L638** Provider header parser: `def _int_header(headers, name):`
+- **L620** Usage route: `@app.get("/api/usage")`
+- **L621** Usage API handler: `def daily_usage():`
+- **L623** Storage interaction: `"daily": get_daily_usage(),`
+- **L624** Storage interaction: `"turns": get_turn_usage()`
+- **L627** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L640** Usage route: `@app.post("/api/usage/refresh")`
+- **L641** Provider refresh handler: `def refresh_usage():`
+- **L656** Storage interaction: `record_usage(`
+- **L680** Storage interaction: `record_usage(`
+- **L697** Storage interaction: `"usage": get_daily_usage(),`
+- **L698** Storage interaction: `"turns": get_turn_usage()`
+- **L702** Provider header parser: `def _int_header(headers, name):`
 
 ### Usage persistence and aggregation — `storage.py`
 
@@ -62,28 +104,28 @@
 - **L134** Rolling usage event table/query: `ON usage_events(created_at);`
 - **L136** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
 - **L137** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L290** Daily quota persistence: `def record_usage(`
-- **L312** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L324** Daily quota table/query: `usage_daily.requests_limit`
-- **L328** Daily quota table/query: `usage_daily.requests_remaining`
-- **L332** Daily quota table/query: `usage_daily.requests_reset`
-- **L336** Daily quota table/query: `usage_daily.tokens_limit`
-- **L338** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L342** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L353** Rolling request event persistence: `def record_provider_request(`
-- **L367** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L387** Daily quota table/query: `FROM usage_daily`
-- **L397** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L416** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L441** Daily quota table/query: `FROM usage_daily AS u`
-- **L459** Rolling usage event table/query: `FROM usage_events`
-- **L466** Rolling usage event table/query: `FROM usage_events`
-- **L478** Rolling usage event table/query: `FROM usage_events`
-- **L656** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L662** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L673** Turn statistics aggregation: `def get_turn_usage():`
-- **L694** Rolling usage event table/query: `FROM usage_events`
-- **L709** Turn statistics table/query: `FROM usage_turns AS t`
+- **L331** Daily quota persistence: `def record_usage(`
+- **L353** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L365** Daily quota table/query: `usage_daily.requests_limit`
+- **L369** Daily quota table/query: `usage_daily.requests_remaining`
+- **L373** Daily quota table/query: `usage_daily.requests_reset`
+- **L377** Daily quota table/query: `usage_daily.tokens_limit`
+- **L379** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L383** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L394** Rolling request event persistence: `def record_provider_request(`
+- **L408** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L428** Daily quota table/query: `FROM usage_daily`
+- **L438** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L457** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L482** Daily quota table/query: `FROM usage_daily AS u`
+- **L500** Rolling usage event table/query: `FROM usage_events`
+- **L507** Rolling usage event table/query: `FROM usage_events`
+- **L519** Rolling usage event table/query: `FROM usage_events`
+- **L697** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L703** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L714** Turn statistics aggregation: `def get_turn_usage():`
+- **L735** Rolling usage event table/query: `FROM usage_events`
+- **L750** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 

@@ -99,7 +99,26 @@ def file_purpose(name):
         "static/style.css": "Frontend layout and visual styling.",
         "school_timetable.py": "School timetable parsing and scheduling logic.",
         "task_approval.py": "Google Tasks proposal and approval handling.",
-        "storage.py": "SQLite persistence for conversations, messages, and usage.",
+        "coding_agent.py": "Coding issue orchestration, source retrieval, isolated worker integration, and checkpointed model execution.",
+       "coding_chain.py": "Multi-model coding stages, source snapshot selection, workplace-memory context, and paid-model authorization.",
+       "coding_checkpoints.py": "Persistent coding checkpoints and run-state restoration.",
+       "coding_routes.py": "Local coding API routes, explicit approvals, GitHub connection, and run orchestration.",
+       "coding_sandbox/Dockerfile": "Hardened Docker image definition for the isolated coding worker.",
+       "coding_sandbox/policy.py": "Source-file allowlist and path and size restrictions for the coding sandbox.",
+       "coding_sandbox/worker.py": "Restricted worker tools for source inspection, editing, and bounded commands.",
+       "docs/CODING_MODE.md": "Coding-mode workflow, model selection, isolation, GitHub access, and approval documentation.",
+       "external_development.py": "External web-model development workflow with prompt export, response import, checkpoint validation, and isolated testing.",
+       "gemini_hydrogen.py": "Gemini 4 Hydrogen paid coding client, token preflight, and budget accounting.",
+       "github_coding.py": "Repository-scoped GitHub broker, Keychain credentials, pinned source snapshots, publication, and pull-request operations.",
+       "intent_assessment.py": "Bounded provider-agnostic clarification assessment and recovery decisions.",
+       "scripts/build_coding_image.py": "Builds the local isolated coding-worker Docker image.",
+       "scripts/smoke_coding_sandbox.py": "Opt-in tests of coding-worker isolation, security boundaries, and lifecycle.",
+       "scripts/start-coding.sh": "Starts the separate loopback-only coding service.",
+       "static/coding.html": "Coding-mode developer workspace page and workflow controls.",
+       "static/coding.js": "Coding-mode frontend interactions, approvals, run state, and GitHub integration.",
+       "terminal_runner.py": "Committed-source snapshots, Docker worker lifecycle, bounded command execution, cancellation, and checkpoints.",
+       "workplace_memory.py": "Bounded project-memory retrieval and credential redaction.",
+       "storage.py": "SQLite persistence for conversations, messages, and usage.",
         "test_mcp.py": "MCP client/server smoke-test script.",
         "tools.py": "Built-in tool definitions, MCP discovery, and dispatch.",
         "web_search.py": "Web search and webpage retrieval with URL validation.",
@@ -364,7 +383,7 @@ def generate_feature_code_map():
 
     def section(title, relative, patterns):
         lines = read_lines(relative)
-        output.extend([f"### {title} — `{relative}`", ""])
+        output.extend([f"### {title} â `{relative}`", ""])
         found = 0
         for number, line in enumerate(lines, 1):
             stripped = line.strip()

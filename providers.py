@@ -287,26 +287,40 @@ def get_provider_model(provider_name):
     return model
 
 
-def free_chat_models(catalog):
-    """Read public chat capabilities and explicitly zero-priced models."""
+def openrouter_chat_models(catalog, *, free_only=False):
+    """Return every text-chat model with tools support from the OpenRouter catalog.
+
+    Paid text models remain in the main provider picker. The optional free_only
+    mode powers the separate free-model discovery view.
+    """
     models = []
+    zero_prices = {"0", "0.0", "0.00"}
     for model in catalog:
         architecture = model.get("architecture") or {}
         inputs = architecture.get("input_modalities") or []
         outputs = architecture.get("output_modalities") or []
         pricing = model.get("pricing") or {}
-        zero_prices = {"0", "0.0", "0.00"}
+        is_free = (
+            all(key in pricing and str(pricing[key]) in zero_prices
+                for key in ("prompt", "completion"))
+            and ("request" not in pricing or str(pricing["request"]) in zero_prices)
+        )
         if (
             not model.get("id")
             or "text" not in inputs
             or outputs != ["text"]
             or "tools" not in (model.get("supported_parameters") or [])
             or is_non_chat_model(model.get("id"), "openrouter")
-            or not {"prompt", "completion"} <= pricing.keys()
-            or any(str(pricing[key]) not in zero_prices for key in ("prompt", "completion"))
-            or ("request" in pricing and str(pricing["request"]) not in zero_prices)
+            or (free_only and not is_free)
         ):
             continue
+
+        supports_image = "image" in inputs
+        supports_document = "file" in inputs or "pdf" in inputs
+        if free_only:
+            supports_image = supports_image and str(pricing.get("image", "0")) in zero_prices
+            supports_document = supports_document and str(pricing.get("file", "0")) in zero_prices
+
         models.append({
             "id": model["id"],
             "name": model_display_name(model["id"], model.get("name")),
@@ -314,16 +328,18 @@ def free_chat_models(catalog):
             "created": model.get("created") or 0,
             "capabilities": {
                 "text": True,
-                "image": "image" in inputs and str(pricing.get("image", "0")) in zero_prices,
-                "document": (
-                    ("file" in inputs or "pdf" in inputs)
-                    and str(pricing.get("file", "0")) in zero_prices
-                ),
+                "image": supports_image,
+                "document": supports_document,
                 "tools": True,
             },
-            "free": True,
+            "free": is_free,
         })
     return models
+
+
+def free_chat_models(catalog):
+    """Return only zero-priced text-chat models from an OpenRouter catalogue."""
+    return openrouter_chat_models(catalog, free_only=True)
 
 
 FREE_TIER_PAGES = {
@@ -481,7 +497,7 @@ def get_available_models(provider_name, *, strict=False):
             )
             response.raise_for_status()
 
-            models.extend(free_chat_models(response.json()["data"]))
+            models.extend(openrouter_chat_models(response.json()["data"]))
 
         elif provider_name == "gemini":
             listed = []

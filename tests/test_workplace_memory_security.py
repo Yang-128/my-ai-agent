@@ -2291,5 +2291,22 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertTrue(result["results"])
         self.assertIn("&credential fake-anchor-text", rendered)
 
+
+    def test_plain_scalar_alias_lookalike_preserves_unrelated_anchor(self):
+        source = (
+            "source_value: &credential unrelated-safe-value-20261207\n"
+            "api_key: first\n"
+            "  *credential is continued plain scalar text\n"
+            "endpoint: keep-after-plain-scalar\n"
+        )
+        rendered = _redact(source)
+        self.assertIn(
+            "source_value: &credential unrelated-safe-value-20261207",
+            rendered,
+        )
+        self.assertNotIn('source_value: "[REDACTED_YAML_BLOCK]"', rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-after-plain-scalar", rendered)
+
 if __name__ == "__main__":
     unittest.main()

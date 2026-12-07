@@ -27,6 +27,7 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Added provider-agnostic intent assessment using the chat request's already-selected provider client and model; the bounded assessment request has no tools or actions.
 - Added deterministic recovery of answers to pending single-question clarification turns, preserving the original request and accumulated answers.
 - Clarification-only turns are persisted as ordinary assistant messages and bypass execution-run creation; assessment failures fail open to the existing chat path.
+- Successful assessment token usage is included in provider request, daily token, and turn usage records when the selected provider returns usage metadata.
 - Added focused module and route integration tests, including a regression for generic assistant closing questions.
 - Remote CI verification is pending; no local Mac tests or filesystem operations were performed.
 

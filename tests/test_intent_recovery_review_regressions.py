@@ -101,6 +101,33 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
         result = assess_intent("Yes", binary_history)
         self.assertEqual(result["intent_type"], "clarification_answer")
 
+    def test_yes_no_does_not_answer_either_or_clarification(self):
+        alternative_questions = (
+            "Would you like a full revision or targeted suggestions?",
+            "Do you prefer an email or a memo?",
+            "Should I summarize this or rewrite it?",
+        )
+        for question in alternative_questions:
+            history = [
+                {"role": "user", "content": "Help me improve this document."},
+                {"role": "assistant", "content": question},
+            ]
+            for answer in ("Yes", "No"):
+                with self.subTest(question=question, answer=answer):
+                    result = assess_intent(answer, history)
+                    self.assertEqual(result["intent_type"], "direct")
+                    self.assertIsNone(result["clarification_context"])
+
+    def test_yes_no_remains_valid_for_polar_question(self):
+        history = [
+            {"role": "user", "content": "Prepare a draft."},
+            {"role": "assistant", "content": "Would you like me to proceed?"},
+        ]
+        for answer in ("Yes", "No"):
+            with self.subTest(answer=answer):
+                result = assess_intent(answer, history)
+                self.assertEqual(result["intent_type"], "clarification_answer")
+
 class DocumentRetryRegressionTests(unittest.TestCase):
     def test_unsaved_retry_document_is_attached_to_execution_history(self):
         document = {

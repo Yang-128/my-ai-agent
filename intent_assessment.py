@@ -153,13 +153,20 @@ def _is_contextual_format_answer(message: str, question: str | None) -> bool:
 
 
 def _is_binary_question(question: str) -> bool:
-    """Recognize questions whose grammatical form permits a yes/no answer."""
-    return bool(re.match(
+    """Recognize polar questions, excluding questions that present alternatives."""
+    normalized = question.strip()
+    if not re.match(
         r"^(?:is|are|am|was|were|do|does|did|can|could|would|will|"
-        r"should|have|has|had)\b",
-        question.strip(),
+        r"should|have|has|had)\\b",
+        normalized,
         re.IGNORECASE,
-    ))
+    ):
+        return False
+
+    # A yes/no response cannot resolve an explicit either/or choice.
+    if re.search(r"\\b(?:or|either|versus|vs\\.?)\\b|/", normalized, re.IGNORECASE):
+        return False
+    return True
 
 
 def _is_question_compatible_single_token(message: str, question: str) -> bool:

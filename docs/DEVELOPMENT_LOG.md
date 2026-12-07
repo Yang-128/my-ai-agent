@@ -70,3 +70,10 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Restricted deterministic yes/no recovery to grammatically binary pending questions. Exact persisted options and contextual format answers remain supported.
 - Added regressions for unrelated `Weather`, `No`, and `Yes` replies after an open-ended role question, plus valid `Internship`, `Python`, and binary-question answers.
 - Remote CI verification pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 6
+
+- Started isolated branch `agent-b/issue-149-recovery-v6` from independently reviewed Revision 5.
+- Tightened the deterministic yes/no fast path: auxiliary-led polar questions remain eligible, while questions containing explicit alternative markers (`or`, `either`, `versus`, `vs.`, or `/`) are routed to selected-model assessment.
+- Added regressions for yes/no replies to revision-versus-targeted-suggestions, email-versus-memo, and summarize-versus-rewrite questions, plus positive yes/no coverage for a genuine polar question.
+- Revision 5 remains unchanged. Remote CI verification pending; no local Mac tests or filesystem operations performed.

@@ -468,13 +468,13 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 181 | function | `CapabilityTests.test_groq_catalog_includes_all_active_chat_models` |
 | 217 | function | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models` |
 | 247 | function | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models` |
-| 358 | function | `CapabilityTests.test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat` |
-| 373 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
-| 377 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
-| 382 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
-| 394 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
-| 400 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
-| 407 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
+| 362 | function | `CapabilityTests.test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat` |
+| 377 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
+| 381 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
+| 386 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
+| 398 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
+| 404 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
+| 411 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
 
 ### `tests/test_document_generation.py`
 

@@ -221,7 +221,7 @@ class CapabilityTests(unittest.TestCase):
             "* Output price\n* Free of charge"
             for model in (
                 "gemini-3.5-flash-lite", "gemini-3.6-flash",
-                "gemini-3.8-flash", "gemini-3.7-flash",
+                "gemini-3.8-flash-lite", "gemini-3.8-flash", "gemini-3.7-flash",
                 "gemini-3.1-flash-image", "gemini-4-hydrogen",
                 "gemma-4-26b-a4b-it",
             )

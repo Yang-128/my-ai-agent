@@ -241,9 +241,11 @@ def assess_intent(message: str, history: list[dict[str, Any]] | None = None) -> 
     if _is_new_task_or_cancel(text, pending.get("clarification_question")):
         return _result()
 
-    # A new question is a separate request. Other answer-like content continues
-    # the pending task, including imperative wording that answers format questions.
-    if "?" in text:
+    # Questions and longer declarative messages are not attached by default.
+    # Let the already-selected model resolve these less-obvious cases using the
+    # actual pending question and recent transcript; do not silently bind a new
+    # request merely because it lacks a question mark or a known task prefix.
+    if "?" in text or len(text.split()) > 5:
         return _result()
 
     return _result(

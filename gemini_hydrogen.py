@@ -82,7 +82,7 @@ def _tool_declarations(tools):
 
 def count_request_tokens(api_key, messages, tools):
     system, contents = _contents(messages)
-    body = {"model": MODEL, "contents": contents}
+    body = {"contents": contents}
     if system:
         body["systemInstruction"] = {"parts": [{"text": "\\n\\n".join(system)}]}
     declarations = _tool_declarations(tools)

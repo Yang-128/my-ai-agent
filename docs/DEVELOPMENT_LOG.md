@@ -162,3 +162,10 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Applied canonical Hydrogen identity checks to coding-route selection, free-model discovery, coding-chain authorization and pre-dispatch validation. Only the exact Gemini Hydrogen paid route is permitted; provider-qualified aliases are excluded from free candidates.
 - Added a populated legacy SQLite migration test verifying existing message content, images and documents survive the additive project-key migration.
 - GitHub Actions Project checks run #676 passed the complete 272-test unittest suite on source/test commit `e11cfeee6f68d2acaf9b4f7e048cf566957bf773`. No local Mac, live paid inference, real GitHub-token connection, or browser automation test was performed.
+
+
+## 2026-12-07 — PR #155 YAML block-scalar redaction follow-up
+
+- Expanded credential-key block-scalar redaction to quoted YAML mapping keys and value-node anchor/tag properties, including either anchor/tag ordering.
+- Added direct-redaction and final workplace-memory-result regressions for quoted keys, anchors, tags, and combined anchor/tag headers.
+- GitHub Actions verification pending for the updated source and regression tests; no local Mac or browser automation was run.

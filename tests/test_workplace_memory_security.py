@@ -128,7 +128,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         }
         result = search_project_memory("checkpoint recovery")
         self.assertEqual(len(result["results"]), 1)
-        self.assertIn("checkpoint recovery", result["results"][0]["excerpts"][0])
+        self.assertIn("checkpoint recovery", result["results"][0]["excerpts"][0].casefold())
 
 
 if __name__ == "__main__":

@@ -41,6 +41,24 @@ from openai import OpenAI
 
 load_dotenv(ENV_FILE, override=True)
 
+PAID_CODING_ONLY_MODEL_IDS = frozenset({"gemini-4-hydrogen"})
+
+
+def canonical_model_identity(model_id):
+    """Normalize provider-qualified model IDs to their underlying model identity."""
+    normalized = str(model_id or "").strip().casefold()
+    if not normalized:
+        return ""
+    normalized = normalized.removeprefix("models/")
+    # OpenRouter qualifies upstream model IDs (for example google/model-id)
+    # and may append routing variants after a colon (for example :free).
+    return normalized.rsplit("/", 1)[-1].split(":", 1)[0]
+
+
+def is_paid_coding_only_model(model_id):
+    """Return whether an arbitrary provider/model alias names a coding-only model."""
+    return canonical_model_identity(model_id) in PAID_CODING_ONLY_MODEL_IDS
+
 PROVIDERS = {
     "groq": {
         "name": "Groq",

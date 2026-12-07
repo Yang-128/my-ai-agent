@@ -1989,15 +1989,6 @@ async function sendMessage(text) {
     return;
   }
 
-  if (!currentConversationId) {
-    const response = await fetch("/api/conversations", {method: "POST"});
-    if (!response.ok) {
-      alert("Could not start a conversation.");
-      return;
-    }
-    currentConversationId = (await response.json()).id;
-  }
-
   const userMessage = text.trim();
   const documentPath = pendingDocument;
   const attachedFiles = [...pendingImages];
@@ -2016,6 +2007,15 @@ async function sendMessage(text) {
   } catch (error) {
     alert(error.message);
     return;
+  }
+
+  if (!currentConversationId) {
+    const response = await fetch("/api/conversations", {method: "POST"});
+    if (!response.ok) {
+      alert("Could not start a conversation.");
+      return;
+    }
+    currentConversationId = (await response.json()).id;
   }
 
   addMessage(userMessage, "user", imageData);

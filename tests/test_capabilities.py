@@ -8,7 +8,10 @@ from fastapi import HTTPException
 import app
 import storage
 from provider_ranking import evaluate, groq_limits, router_limit
-from providers import free_chat_models, free_plan_ids, get_available_models, is_non_chat_model, rank_models
+from providers import (
+    PROVIDERS, discover_free_models, free_chat_models, free_plan_ids,
+    get_available_models, is_non_chat_model, is_supported_chat_model, rank_models,
+ )
 
 
 class CapabilityTests(unittest.TestCase):
@@ -75,6 +78,43 @@ class CapabilityTests(unittest.TestCase):
         self.assertTrue(models[0]["capabilities"]["image"])
         self.assertTrue(is_non_chat_model("gemini-3.8-flash-tts"))
         self.assertTrue(is_non_chat_model("text-embedding-model"))
+
+    def test_provider_picker_uses_reviewed_agent_chat_models(self):
+        self.assertEqual(
+            PROVIDERS["gemini"]["default_model"],
+            "gemini-3.5-flash-lite",
+        )
+        self.assertTrue(is_supported_chat_model("gemini", "gemini-3.5-flash-lite"))
+        self.assertTrue(is_supported_chat_model("gemini", "gemini-3.6-flash"))
+        self.assertFalse(is_supported_chat_model("gemini", "gemini-3.8-flash"))
+        self.assertFalse(is_supported_chat_model("gemini", "gemini-3.7-flash"))
+        self.assertFalse(is_supported_chat_model("gemini", "gemini-4-hydrogen"))
+        self.assertFalse(is_supported_chat_model("gemini", "gemini-3.1-flash-image"))
+        self.assertTrue(is_supported_chat_model("groq", "openai/gpt-oss-120b"))
+        self.assertFalse(is_supported_chat_model("groq", "meta-llama/llama-3.3-70b-versatile"))
+
+    def test_unconfigured_gemini_free_discovery_uses_reviewed_models_only(self):
+        page = "\n".join(
+            f"## {model}\n*[\`{model}\`](/model)*\n* Free Tier\n"
+            "* Input price\n* Free of charge\n"
+            "* Output price\n* Free of charge"
+            for model in (
+                "gemini-3.5-flash-lite", "gemini-3.6-flash",
+                "gemini-3.8-flash", "gemini-3.7-flash",
+                "gemini-3.1-flash-image", "gemini-4-hydrogen",
+            )
+        )
+
+        class Page:
+            text = page
+
+        with patch("providers.public_catalog", return_value=Page()), \\
+             patch("providers.provider_key", return_value=""):
+            models = discover_free_models("gemini")
+
+        ids = [model["id"] for model in models]
+        self.assertEqual(ids, ["gemini-3.5-flash-lite", "gemini-3.6-flash"])
+        self.assertTrue(all(model["capabilities"]["tools"] for model in models))
 
     def test_groq_uses_free_limits_table_and_excludes_audio(self):
         page = "<table><tr><th>Free Plan Limits</th></tr></table><table><tr><td>chat</td></tr><tr><td>whisper-large</td></tr></table><table><tr><td>paid</td></tr></table>"

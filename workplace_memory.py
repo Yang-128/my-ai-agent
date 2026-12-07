@@ -1101,7 +1101,15 @@ def _yaml_collect_credential_aliases(lines):
         if _yaml_is_block_scalar(candidate):
             return
 
-        node_text = "".join(lines[index:end])
+        node_parts = []
+        for child_index in range(index, end):
+            child_line = lines[child_index]
+            if child_index in scalar_text_lines:
+                child_content, child_newline = _yaml_split_line(child_line)
+                node_parts.append((" " * len(child_content)) + child_newline)
+            else:
+                node_parts.append(child_line)
+        node_text = "".join(node_parts)
         node_start = line_starts[index]
         document = document_indexes[index]
         for relative_position, name in _yaml_scan_indicator_names(

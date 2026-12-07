@@ -23,10 +23,12 @@ class GitHubCredentialValidationTests(unittest.TestCase):
         self.assertNotIn(secret, repr(response.json()))
 
     def test_short_token_receives_fixed_http_error_without_echo(self):
-        submitted = "short-recognizable-github-secret"
-        response = self.post(json={"token": submitted})
+        submitted = "short-secret-123"
+        with patch("coding_routes.connect_github") as connect:
+            response = self.post(json={"token": submitted})
         self.assert_secret_not_returned(response, submitted)
         self.assertEqual(response.json()["detail"], "GitHub token must be between 20 and 512 characters.")
+        connect.assert_not_called()
 
     def test_array_token_shape_does_not_echo_nested_credential(self):
         submitted = "recognizable-github-token-in-array-123456"

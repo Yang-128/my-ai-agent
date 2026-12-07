@@ -305,7 +305,14 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | Line | Kind | Symbol |
 |---:|---|---|
 | 5 | function | `model_display_name` |
+| 44 | constant | `UNAVAILABLE_GEMINI_CHAT_MODELS` |
+| 49 | constant | `NON_CHAT_MODEL_TERMS` |
+| 57 | constant | `GROQ_VISION_MODELS` |
 | 67 | function | `is_non_chat_model` |
+| 79 | constant | `PROVIDERS` |
+| 124 | constant | `EXTERNAL_CONNECTIONS` |
+| 144 | constant | `SESSION_PROVIDER_KEYS` |
+| 145 | constant | `SESSION_PROVIDER_VALIDATION` |
 | 149 | function | `credential_status` |
 | 198 | function | `provider_key` |
 | 216 | function | `is_listed_free_chat` |
@@ -315,6 +322,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 247 | function | `get_provider_client` |
 | 274 | function | `get_provider_model` |
 | 290 | function | `free_chat_models` |
+| 329 | constant | `FREE_TIER_PAGES` |
 | 336 | function | `public_catalog` |
 | 342 | function | `free_plan_ids` |
 | 367 | function | `rank_models` |

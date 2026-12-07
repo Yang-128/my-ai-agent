@@ -93,17 +93,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 |---:|---|---|
 | 48 | function | `_build_execution_messages` |
 | 70 | function | `claims_task_proposal` |
-| 58 | function | `execute_chat_tool` |
-| 106 | function | `format_provider_error` |
-| 147 | class | `ChatRequest` |
-| 158 | function | `validate_images` |
-| 205 | function | `_int_header` |
-| 213 | function | `save_provider_headers` |
-| 225 | function | `ai_decide_extensions` |
-| 495 | class | `ExtensionDecisionRequest` |
-| 503 | function | `decide_extensions` |
-| 531 | function | `chat` |
-| 696 | function | `chat.generate` |
+| 80 | function | `execute_chat_tool` |
+| 128 | function | `format_provider_error` |
+| 169 | class | `ChatRequest` |
+| 180 | function | `validate_images` |
+| 227 | function | `_int_header` |
+| 235 | function | `save_provider_headers` |
+| 247 | function | `ai_decide_extensions` |
+| 517 | class | `ExtensionDecisionRequest` |
+| 525 | function | `decide_extensions` |
+| 553 | function | `chat` |
+| 711 | function | `chat.generate` |
+| 719 | function | `chat.generate.progress` |
+| 1584 | function | `chat.generate.progress.parse_compact_time` |
+| 1924 | function | `execution_status` |
+| 1932 | function | `latest_conversation_execution` |
 
 ### `gmail_approval.py`
 
@@ -138,20 +142,24 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 72 | function | `_result` |
-| 89 | function | `_message` |
-| 101 | function | `_serialized_options` |
-| 116 | function | `_pending_question_text` |
-| 123 | function | `_is_single_pending_question` |
-| 148 | function | `_is_contextual_format_answer` |
-| 155 | function | `_clarification_answer_context` |
-| 163 | function | `_is_new_task_or_cancel` |
-| 173 | function | `_pending_clarification` |
-| 233 | function | `assess_intent` |
-| 258 | function | `_assessment_history` |
-| 271 | function | `_parse_json_object` |
-| 284 | function | `_validated_options` |
-| 310 | function | `assess_intent_with_model` |
+| 77 | function | `_result` |
+| 94 | function | `_message` |
+| 106 | function | `_serialized_options` |
+| 121 | function | `_pending_question_text` |
+| 128 | function | `_is_single_pending_question` |
+| 153 | function | `_is_contextual_format_answer` |
+| 160 | function | `_is_binary_question` |
+| 191 | function | `_is_question_compatible_single_token` |
+| 226 | function | `_is_unambiguous_answer_fragment` |
+| 252 | function | `_clarification_answer_context` |
+| 260 | function | `_is_new_task_or_cancel` |
+| 270 | function | `_pending_clarification` |
+| 330 | function | `assess_intent` |
+| 361 | function | `_assessment_history` |
+| 374 | function | `_parse_json_object` |
+| 387 | function | `_validated_options` |
+| 413 | function | `assess_intent_with_model` |
+| 516 | function | `assess_intent_with_model.safe_token_count` |
 
 ### `google_integrations.py`
 
@@ -281,42 +289,47 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 12 | constant | `ROUTER_LIMITS` |
-| 13 | constant | `GEMINI_LIMITS` |
-| 14 | constant | `KILO_LIMITS` |
-| 17 | function | `quota_number` |
-| 23 | function | `groq_limits` |
-| 37 | function | `router_limit` |
-| 44 | function | `model_fit` |
-| 61 | function | `evaluate` |
-| 70 | function | `optional_page` |
-| 78 | function | `ranked_providers` |
+| 15 | constant | `ROUTER_LIMITS` |
+| 16 | constant | `GEMINI_LIMITS` |
+| 17 | constant | `KILO_LIMITS` |
+| 20 | function | `quota_number` |
+| 26 | function | `groq_limits` |
+| 40 | function | `router_limit` |
+| 47 | function | `model_fit` |
+| 64 | function | `evaluate` |
+| 73 | function | `optional_page` |
+| 81 | function | `ranked_providers` |
 
 ### `providers.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
 | 5 | function | `model_display_name` |
-| 43 | constant | `PROVIDERS` |
-| 90 | constant | `EXTERNAL_CONNECTIONS` |
-| 110 | constant | `SESSION_PROVIDER_KEYS` |
-| 111 | constant | `SESSION_PROVIDER_VALIDATION` |
-| 115 | function | `credential_status` |
-| 164 | function | `provider_key` |
-| 182 | function | `is_listed_free_chat` |
-| 191 | function | `external_free_models` |
-| 203 | function | `provider_preference` |
-| 207 | function | `provider_enabled` |
-| 211 | function | `get_provider_client` |
-| 238 | function | `get_provider_model` |
-| 254 | function | `free_chat_models` |
-| 281 | constant | `FREE_TIER_PAGES` |
-| 288 | function | `public_catalog` |
-| 294 | function | `free_plan_ids` |
-| 316 | function | `rank_models` |
-| 319 | function | `rank_models.order` |
-| 328 | function | `discover_free_models` |
-| 347 | function | `get_available_models` |
+| 44 | constant | `UNAVAILABLE_GEMINI_CHAT_MODELS` |
+| 47 | constant | `NON_CHAT_MODEL_TERMS` |
+| 55 | constant | `GROQ_VISION_MODELS` |
+| 63 | function | `is_non_chat_model` |
+| 68 | constant | `PROVIDERS` |
+| 113 | constant | `EXTERNAL_CONNECTIONS` |
+| 133 | constant | `SESSION_PROVIDER_KEYS` |
+| 134 | constant | `SESSION_PROVIDER_VALIDATION` |
+| 138 | function | `credential_status` |
+| 187 | function | `provider_key` |
+| 205 | function | `is_listed_free_chat` |
+| 216 | function | `external_free_models` |
+| 228 | function | `provider_preference` |
+| 232 | function | `provider_enabled` |
+| 236 | function | `get_provider_client` |
+| 263 | function | `get_provider_model` |
+| 279 | function | `free_chat_models` |
+| 308 | constant | `FREE_TIER_PAGES` |
+| 315 | function | `public_catalog` |
+| 321 | function | `free_plan_ids` |
+| 343 | function | `rank_models` |
+| 346 | function | `rank_models.order` |
+| 355 | function | `is_supported_chat_model` |
+| 372 | function | `discover_free_models` |
+| 400 | function | `get_available_models` |
 
 ### `runtime.py`
 
@@ -384,19 +397,24 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `get_gemini_limits` |
 | 73 | function | `get_default_gemini_rpd` |
 | 78 | function | `init_db` |
-| 181 | function | `create_conversation` |
-| 196 | function | `list_conversations` |
-| 252 | function | `get_conversation` |
-| 288 | function | `save_message` |
-| 270 | function | `parse_reset_seconds` |
-| 290 | function | `record_usage` |
-| 353 | function | `record_provider_request` |
-| 416 | function | `get_daily_usage` |
-| 656 | function | `record_turn_usage` |
-| 673 | function | `get_turn_usage` |
-| 722 | function | `get_tool_settings` |
-| 731 | function | `set_tools_enabled` |
-| 744 | function | `set_tool_enabled` |
+| 253 | function | `create_conversation` |
+| 268 | function | `list_conversations` |
+| 292 | function | `get_conversation` |
+| 328 | function | `save_message` |
+| 372 | function | `parse_reset_seconds` |
+| 392 | function | `record_usage` |
+| 455 | function | `record_provider_request` |
+| 518 | function | `get_daily_usage` |
+| 758 | function | `record_turn_usage` |
+| 775 | function | `get_turn_usage` |
+| 824 | function | `get_tool_settings` |
+| 833 | function | `set_tools_enabled` |
+| 846 | function | `set_tool_enabled` |
+| 851 | function | `start_execution` |
+| 864 | function | `append_execution_event` |
+| 907 | function | `resolve_execution_approval` |
+| 952 | function | `get_execution` |
+| 976 | function | `get_latest_execution` |
 
 ### `task_approval.py`
 
@@ -441,15 +459,22 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 14 | class | `CapabilityTests` |
-| 15 | function | `CapabilityTests.test_only_free_text_chat_models_are_offered` |
-| 27 | function | `CapabilityTests.test_gemini_requires_both_free_input_and_output` |
-| 32 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
-| 36 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
-| 41 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
-| 53 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
-| 59 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
-| 66 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
+| 17 | class | `CapabilityTests` |
+| 18 | function | `CapabilityTests.test_only_free_text_chat_models_are_offered` |
+| 31 | function | `CapabilityTests.test_gemini_requires_both_free_input_and_output` |
+| 36 | function | `CapabilityTests.test_gemini_catalog_hides_unavailable_and_non_chat_models` |
+| 37 | class | `CapabilityTests.test_gemini_catalog_hides_unavailable_and_non_chat_models.Response` |
+| 38 | function | `CapabilityTests.test_gemini_catalog_hides_unavailable_and_non_chat_models.Response.raise_for_status` |
+| 41 | function | `CapabilityTests.test_gemini_catalog_hides_unavailable_and_non_chat_models.Response.json` |
+| 82 | function | `CapabilityTests.test_provider_picker_uses_reviewed_agent_chat_models` |
+| 96 | function | `CapabilityTests.test_unconfigured_gemini_free_discovery_uses_reviewed_models_only` |
+| 108 | class | `CapabilityTests.test_unconfigured_gemini_free_discovery_uses_reviewed_models_only.Page` |
+| 121 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
+| 125 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
+| 130 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
+| 142 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
+| 148 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
+| 155 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
 
 ### `tests/test_document_generation.py`
 
@@ -575,8 +600,11 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 8 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
 | 17 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
 | 31 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
-| 54 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
-| 88 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 54 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
+| 91 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
+| 151 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
+| 185 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 200 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
 
 ### `tests/test_intent_assessment.py`
 
@@ -589,20 +617,35 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 27 | function | `FakeClient.create` |
 | 32 | class | `IntentRecoveryTests` |
 | 33 | function | `IntentRecoveryTests.test_no_pending_question_proceeds_without_classifying_new_intent` |
-| 42 | function | `IntentRecoveryTests.test_latest_single_assistant_question_recovers_original_request` |
-| 55 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
-| 80 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
-| 89 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
-| 100 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
-| 111 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
-| 120 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
-| 130 | class | `ModelAssessmentTests` |
-| 131 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
-| 150 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
-| 168 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
-| 178 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
-| 187 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
-| 192 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
+| 42 | function | `IntentRecoveryTests.test_multiword_answer_falls_through_to_model_assessment` |
+| 51 | function | `IntentRecoveryTests.test_single_token_answer_fragment_recovers_original_request` |
+| 63 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
+| 88 | function | `IntentRecoveryTests.test_options_bearing_question_recovers_answer` |
+| 112 | function | `IntentRecoveryTests.test_new_imperative_requests_are_not_attached_to_pending_context` |
+| 136 | function | `IntentRecoveryTests.test_unrecognized_long_declarative_request_is_not_attached` |
+| 147 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
+| 156 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
+| 171 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
+| 182 | function | `IntentRecoveryTests.test_memo_format_answer_does_not_match_unrelated_report_question` |
+| 191 | function | `IntentRecoveryTests.test_broader_cancellation_phrases_do_not_continue_pending_task` |
+| 202 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
+| 211 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
+| 221 | class | `ModelAssessmentTests` |
+| 222 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
+| 241 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
+| 259 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
+| 269 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
+| 281 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
+| 293 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
+| 311 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
+| 328 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
+| 342 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
+| 371 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
+| 381 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
+| 390 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
+| 395 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
+| 407 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
+| 418 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
 
 ### `tests/test_school_timetable.py`
 
@@ -622,9 +665,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 9 | class | `ConversationTests` |
 | 10 | function | `ConversationTests.setUp` |
 | 18 | function | `ConversationTests.test_saved_conversation_retains_title_and_message_order` |
-| 32 | function | `ConversationTests.test_full_titles_and_legacy_title_recovery` |
-| 49 | function | `ConversationTests.test_unknown_conversation` |
-| 52 | function | `ConversationTests.test_usage_distinguishes_reference_api_and_unknown_limits` |
+| 32 | function | `ConversationTests.test_legacy_opening_prompts_migrate_to_concise_titles` |
+| 50 | function | `ConversationTests.test_model_summary_updates_conversation_title` |
+| 62 | function | `ConversationTests.test_list_history_removes_only_empty_refresh_placeholders` |
+| 72 | function | `ConversationTests.test_document_attachment_persists_privately_across_conversation_reads` |
+| 90 | function | `ConversationTests.test_unknown_conversation` |
+| 93 | function | `ConversationTests.test_usage_distinguishes_reference_api_and_unknown_limits` |
 
 ### `tests/test_tool_loading.py`
 
@@ -721,57 +767,61 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 384 | function | `updateModelDisplay` |
 | 395 | function | `providerDisplayName` |
 | 399 | function | `rebuildProviderPicker` |
-| 431 | function | `configurationRequest` |
-| 456 | function | `showProviderManagerTab` |
-| 487 | function | `openProviderSetup` |
-| 534 | function | `openProviderManagement` |
-| 600 | function | `applyProviderConfiguration` |
-| 685 | function | `selectProvider` |
-| 703 | function | `findProviders` |
-| 768 | function | `refreshProviderStatus` |
-| 827 | function | `scrollToBottom` |
-| 832 | function | `renderTaskApprovalCard` |
-| 847 | function | `addDetail` |
-| 855 | function | `display` |
-| 890 | function | `decide` |
-| 921 | function | `renderMessageContent` |
-| 988 | constant | `CALENDAR_TIME_ZONE` |
-| 990 | function | `getCalendarDateParts` |
-| 1005 | function | `formatDate` |
-| 1026 | function | `toDateTimeLocal` |
-| 1135 | function | `getDateAndTime` |
-| 1171 | function | `makeTimePicker` |
-| 1175 | function | `makeSelect` |
-| 1285 | function | `updateWeekdayVisibility` |
-| 1335 | function | `updateTimeVisibility` |
-| 1354 | function | `refreshDetails` |
-| 1444 | function | `decide` |
-| 1467 | function | `markInvalid` |
-| 1626 | function | `addField` |
-| 1670 | function | `renderAttachments` |
-| 1739 | function | `decide` |
-| 1785 | function | `addMessage` |
-| 1829 | function | `refreshHistory` |
-| 1852 | function | `openConversation` |
-| 1888 | function | `newChat` |
-| 1913 | function | `sendMessage` |
-| 2033 | function | `useSuggestion` |
-| 2037 | function | `initialize` |
-| 2066 | function | `showUsage` |
-| 2081 | function | `showChat` |
-| 2096 | function | `updateResetCountdowns` |
-| 2140 | function | `refreshUsage` |
-| 2210 | function | `isDailyLimitReached` |
-| 2223 | function | `hasKnownDailyLimit` |
-| 2330 | function | `quotaText` |
-| 2474 | function | `refreshTools` |
-| 2664 | function | `showTools` |
-| 2686 | function | `loadFiles` |
-| 2751 | function | `formatFileSize` |
-| 2758 | function | `previewFile` |
-| 2813 | function | `showFiles` |
-| 2836 | function | `refreshGoogleCalendarStatus` |
-| 2859 | function | `refreshGoogleGmailStatus` |
+| 432 | function | `configurationRequest` |
+| 457 | function | `showProviderManagerTab` |
+| 488 | function | `openProviderSetup` |
+| 535 | function | `openProviderManagement` |
+| 601 | function | `applyProviderConfiguration` |
+| 686 | function | `selectProvider` |
+| 704 | function | `findProviders` |
+| 769 | function | `refreshProviderStatus` |
+| 821 | function | `scrollToBottom` |
+| 826 | function | `renderTaskApprovalCard` |
+| 841 | function | `addDetail` |
+| 849 | function | `display` |
+| 884 | function | `decide` |
+| 915 | function | `renderMessageContent` |
+| 982 | constant | `CALENDAR_TIME_ZONE` |
+| 984 | function | `getCalendarDateParts` |
+| 999 | function | `formatDate` |
+| 1020 | function | `toDateTimeLocal` |
+| 1129 | function | `getDateAndTime` |
+| 1165 | function | `makeTimePicker` |
+| 1169 | function | `makeSelect` |
+| 1279 | function | `updateWeekdayVisibility` |
+| 1329 | function | `updateTimeVisibility` |
+| 1348 | function | `refreshDetails` |
+| 1438 | function | `decide` |
+| 1461 | function | `markInvalid` |
+| 1620 | function | `addField` |
+| 1664 | function | `renderAttachments` |
+| 1733 | function | `decide` |
+| 1779 | function | `addMessage` |
+| 1823 | function | `refreshHistory` |
+| 1846 | function | `openConversation` |
+| 1883 | function | `newChat` |
+| 1897 | function | `updateExecutionProgress` |
+| 1913 | function | `pollExecutionProgress` |
+| 1941 | function | `restoreExecutionProgress` |
+| 1984 | function | `sendMessage` |
+| 2131 | function | `useSuggestion` |
+| 2135 | function | `initialize` |
+| 2162 | function | `showUsage` |
+| 2177 | function | `showChat` |
+| 2192 | function | `updateResetCountdowns` |
+| 2236 | function | `refreshUsage` |
+| 2306 | function | `isDailyLimitReached` |
+| 2319 | function | `hasKnownDailyLimit` |
+| 2426 | function | `quotaText` |
+| 2570 | function | `refreshTools` |
+| 2745 | function | `showTools` |
+| 2767 | function | `loadFiles` |
+| 2832 | function | `formatFileSize` |
+| 2839 | function | `renderDocumentLayout` |
+| 2877 | function | `previewFile` |
+| 2952 | function | `showFiles` |
+| 2975 | function | `refreshGoogleCalendarStatus` |
+| 2998 | function | `refreshGoogleGmailStatus` |
 
 ### `static/service-worker.js`
 

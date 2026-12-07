@@ -1369,6 +1369,9 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1338 | function | `_snippet` |
 | 1356 | function | `search_project_memory` |
 
+| 2198 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
+| 2217 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
+
 ## JavaScript
 
 ### `static/app.js`

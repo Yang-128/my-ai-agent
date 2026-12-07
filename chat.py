@@ -30,6 +30,7 @@ from tool_loading import (
     expand_tool_groups,
 )
 from providers import get_provider_client, get_provider_model
+from intent_assessment import assess_intent, assess_intent_with_model
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
 from task_approval import only_list_task_title, prepare_google_task_proposal, prepare_only_list_create
@@ -569,6 +570,32 @@ def chat(request: ChatRequest):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
+    # Assess before persisting the new turn so transcript recovery sees the
+    # previous assistant question as the latest message.
+    prior_history = conversation.get("messages", [])
+    intent_result = {"needs_clarification": False, "intent_type": "direct"}
+    if not request.retry_without_saving:
+        try:
+            intent_result = assess_intent(message, prior_history)
+            if intent_result.get("intent_type") != "clarification_answer":
+                intent_result = assess_intent_with_model(
+                    message,
+                    prior_history,
+                    client,
+                    selected_model,
+                    document=document,
+                    has_images=bool(images),
+                )
+        except Exception as error:
+            # Assessment is advisory. Preserve the ordinary chat path on any
+            # provider, timeout, or malformed-response failure.
+            print(
+                f"[INTENT ASSESSMENT] Failed open for {request.provider}/{selected_model}: "
+                f"{type(error).__name__}: {error}",
+                flush=True,
+            )
+            intent_result = {"needs_clarification": False, "intent_type": "direct"}
+
     if not request.retry_without_saving:
         save_message(
             request.conversation_id,
@@ -576,6 +603,31 @@ def chat(request: ChatRequest):
             message,
             images=images,
         )
+
+    if intent_result.get("needs_clarification"):
+        clarification_reply = intent_result["question"].strip()
+        options = intent_result.get("options") or []
+        if options:
+            clarification_reply += "\\nOptions: " + " / ".join(options)
+        save_message(
+            request.conversation_id,
+            "assistant",
+            clarification_reply,
+        )
+        # Clarification is a normal persisted assistant turn, not an execution.
+        return StreamingResponse(iter([clarification_reply]), media_type="text/plain")
+
+    clarification_context = intent_result.get("clarification_context")
+    if intent_result.get("intent_type") == "clarification_answer" and clarification_context:
+        original_request = clarification_context.get("original_request", "").strip()
+        answers = clarification_context.get("answers") or []
+        if original_request:
+            message = (
+                original_request
+                + "\\n\\nClarification answers (preserve all constraints):\\n"
+                + "\\n".join(f"- {answer}" for answer in answers)
+            )
+
     updated = get_conversation(request.conversation_id)
 
     messages = []

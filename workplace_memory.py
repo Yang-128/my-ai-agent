@@ -946,14 +946,17 @@ def _yaml_collect_credential_aliases(lines):
         content, _ = _yaml_split_line(original)
         stripped = content.strip(" \t")
         marker = _yaml_strip_comment(content).strip()
-        if marker == "---":
+        # YAML document indicators are only structural at column zero.
+        # Indented copies can be ordinary block-scalar content.
+        at_document_column = not content.startswith((" ", "\t"))
+        if at_document_column and marker == "---":
             document_index += 1
             after_document_end = False
         elif after_document_end and stripped:
             document_index += 1
             after_document_end = False
         document_indexes.append(document_index)
-        if marker == "...":
+        if at_document_column and marker == "...":
             after_document_end = True
 
     anchor_histories = {}

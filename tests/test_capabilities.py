@@ -117,8 +117,15 @@ class CapabilityTests(unittest.TestCase):
             "gemini-3.8-flash-lite", "gemini-4-hydrogen",
             "gemma-4-26b-a4b-it",
         }
+        class CompatibilityPage:
+            def auto_paging_iter(self):
+                return iter([
+                    SimpleNamespace(id=model_id)
+                    for model_id in compatible_ids
+                ])
+
         client = SimpleNamespace(models=SimpleNamespace(
-            list=lambda: [SimpleNamespace(id=model_id) for model_id in compatible_ids]
+            list=lambda: CompatibilityPage()
         ))
 
         with (

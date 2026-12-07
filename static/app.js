@@ -2013,6 +2013,8 @@ async function sendMessage(text) {
   const userMessage = text.trim();
   const documentPath = pendingDocument;
   const attachedFiles = [...pendingImages];
+  const projectMemoryToggle = document.getElementById("project-memory-toggle");
+  const projectKey = projectMemoryToggle?.checked ? "my-ai-agent" : null;
 
   if (attachedFiles.length) {
     const modelInfo = getSelectedModelInfo();
@@ -2063,7 +2065,8 @@ async function sendMessage(text) {
         images: imageData,
         document_path: documentPath,
         provider: selectedProvider,
-        model: selectedModel
+        model: selectedModel,
+        project_key: projectKey
       })
     });
 
@@ -2122,6 +2125,7 @@ async function sendMessage(text) {
     progressNode.textContent = "Error: " + error.message;
     progressNode.dataset.status = "failed";
   } finally {
+    if (projectMemoryToggle) projectMemoryToggle.checked = false;
     input.disabled = false;
     input.focus({ preventScroll: true });
     busy = false;

@@ -102,7 +102,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 495 | class | `ExtensionDecisionRequest` |
 | 503 | function | `decide_extensions` |
 | 531 | function | `chat` |
-| 655 | function | `chat.generate` |
+| 696 | function | `chat.generate` |
 
 ### `gmail_approval.py`
 
@@ -570,7 +570,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 8 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
 | 17 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
 | 31 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
-| 54 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 54 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
+| 88 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
 
 ### `tests/test_intent_assessment.py`
 

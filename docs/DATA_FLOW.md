@@ -13,7 +13,7 @@
 9. Requested tools are filtered against enabled tools and available definitions.
 10. Provider output is streamed and tool calls are processed when returned.
 11. Tool execution passes through `tools.py`; MCP calls go through `mcp_client.py` to `mcp_server.py`.
-12. The backend streams text to the frontend, records usage and persists the assistant response.
+12. The backend streams text to the frontend, records assessment and generation usage, and persists the assistant response.
 
 ## Tool execution
 

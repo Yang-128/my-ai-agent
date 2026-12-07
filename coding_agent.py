@@ -429,6 +429,13 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                     )
                 except Exception as error:
                     status = getattr(error, "status_code", None)
+                    if budget_guard is not None:
+                        if status == 429:
+                            budget_guard.release()
+                        else:
+                            budget_guard.settle_reserved_maximum()
+                            emit("status", {"message": "Hydrogen request outcome was uncertain; conservatively charged the reserved maximum.",
+                                            "paid_budget": budget_guard.report()})
                     if status != 429:
                         if status in {400, 401, 403, 404, 408, 500, 502, 503, 504} or type(error).__name__ in {"APIConnectionError", "APITimeoutError"}:
                             reason = f"Provider stage unavailable ({type(error).__name__}, {provider_error_category(error)}); partial work preserved"

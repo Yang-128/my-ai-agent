@@ -19,6 +19,9 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
             "Please translate this paragraph into French.",
             "Can you calculate my monthly payment?",
             "Please draft a cover letter.",
+            "A flight to Paris, please.",
+            "A hotel in Paris, please.",
+            "A flight to Paris",
         ):
             with self.subTest(message=message):
                 result = assess_intent(message, history)

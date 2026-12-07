@@ -152,6 +152,30 @@ def _is_contextual_format_answer(message: str, question: str | None) -> bool:
     return bool(_FORMAT_ANSWER_RE.search(message))
 
 
+def _is_unambiguous_answer_fragment(message: str, pending_content: str) -> bool:
+    """Accept only answer forms safe to attach without model assessment.
+
+    Multiword free-form replies are ambiguous without understanding the pending
+    question. Exact emitted choices and single-token fragments are safe fast
+    path cases; everything else is sent to the selected model.
+    """
+    normalized = " ".join(message.casefold().split()).strip(" .,!;:")
+    if not normalized:
+        return False
+    if normalized in {"yes", "no", "yes please", "no thanks", "either", "both", "neither"}:
+        return True
+
+    lines = pending_content.strip().splitlines()
+    if len(lines) == 2:
+        choices = _serialized_options(lines[1])
+        if choices and normalized in {choice.casefold() for choice in choices}:
+            return True
+
+    # Single-token fragments (for example, "Paris" or "Internship") are
+    # answer-like. Multiword phrases and sentences require question-aware review.
+    return len(re.findall(r"[\\w'-]+", normalized)) == 1
+
+
 def _clarification_answer_context(pending: dict[str, Any], message: str) -> dict[str, Any]:
     return {
         **pending,
@@ -249,7 +273,10 @@ def assess_intent(message: str, history: list[dict[str, Any]] | None = None) -> 
     is_format_answer = _is_contextual_format_answer(
         text, pending.get("clarification_question")
     )
-    if "?" in text or (len(text.split()) > 5 and not is_format_answer):
+    if "?" in text or (
+        not is_format_answer
+        and not _is_unambiguous_answer_fragment(text, _message(history[-1])[1])
+    ):
         return _result()
 
     return _result(

@@ -54,3 +54,11 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Expanded cancellation recognition for “Stop working on that” and “I don't need this anymore”.
 - Added regression tests for the reported new-task variants, unrelated memo/report case, cancellation, model-confirmed clarification answers, and aggregate options length.
 - Remote CI pending; no local Mac tests or filesystem operations performed.
+
+
+## 2026-12-07 — Issue #149 clarification recovery revision 4
+
+- Tightened deterministic continuation to accept only single-token answer fragments, exact emitted option choices, simple yes/no responses, and explicit format answers that match the pending question.
+- Multiword free-form replies now fall through to the already-selected model for question-aware classification; this prevents short elliptical requests such as “A flight to Paris, please” from being silently attached to stale clarification context.
+- Added regressions for short independent flight/hotel requests, model-confirmed answers with accumulated prior answers, and exact 180/181-character options serialization boundaries.
+- Remote CI verification pending; no local Mac tests or filesystem operations performed.

@@ -39,19 +39,27 @@ class IntentRecoveryTests(unittest.TestCase):
         self.assertEqual(result["intent_type"], "direct")
         self.assertIsNone(result["clarification_context"])
 
-    def test_latest_single_assistant_question_recovers_original_request(self):
+    def test_multiword_answer_falls_through_to_model_assessment(self):
         history = [
             {"role": "user", "content": "Help me prepare for an interview."},
             {"role": "assistant", "content": "What role is the interview for?"},
         ]
         result = assess_intent("Software engineering internship.", history)
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
+
+    def test_single_token_answer_fragment_recovers_original_request(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        result = assess_intent("Internship.", history)
         context = result["clarification_context"]
         self.assertEqual(result["intent_type"], "clarification_answer")
         self.assertEqual(context["original_request"], "Help me prepare for an interview.")
         self.assertEqual(context["clarification_question"], "What role is the interview for?")
-        self.assertEqual(context["answers"], ["Software engineering internship."])
-        self.assertEqual(context["answer"], "Software engineering internship.")
-
+        self.assertEqual(context["answers"], ["Internship."])
+        self.assertEqual(context["answer"], "Internship.")
     def test_multiple_clarifications_preserve_all_prior_answers(self):
         history = [
             {"role": "user", "content": "Help me prepare for an interview."},
@@ -116,6 +124,9 @@ class IntentRecoveryTests(unittest.TestCase):
             "Need to book a flight to Paris.",
             "I'd love to book a flight to Paris.",
             "Arrange a taxi for tomorrow.",
+            "A flight to Paris, please.",
+            "A hotel in Paris, please.",
+            "A flight to Paris",
         ):
             with self.subTest(message=message):
                 result = assess_intent(message, history)
@@ -279,16 +290,22 @@ class ModelAssessmentTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     _validated_options(options)
 
-    def test_options_validator_enforces_persisted_aggregate_length(self):
-        valid = ["A" * 40, "B" * 40, "C" * 40, "D" * 40]
-        self.assertEqual(_validated_options(valid), valid)
-        too_long = ["A" * 60, "B" * 60, "C" * 60, "D" * 60]
-        with self.assertRaises(ValueError):
-            _validated_options(too_long)
-        serialized = "Options: " + " / ".join(valid)
-        self.assertLessEqual(len(serialized), 180)
+    def test_options_validator_enforces_exact_persisted_aggregate_boundary(self):
+        exactly_180 = ["A" * 40, "B" * 40, "C" * 40, "D" * 39]
+        serialized_180 = "Options: " + " / ".join(exactly_180)
+        self.assertEqual(len(serialized_180), 180)
+        self.assertEqual(_validated_options(exactly_180), exactly_180)
         self.assertTrue(_is_single_pending_question(
-            "Which approach should I use?\n" + serialized
+            "Which approach should I use?\\n" + serialized_180
+        ))
+
+        exactly_181 = ["A" * 40, "B" * 40, "C" * 40, "D" * 40]
+        serialized_181 = "Options: " + " / ".join(exactly_181)
+        self.assertEqual(len(serialized_181), 181)
+        with self.assertRaises(ValueError):
+            _validated_options(exactly_181)
+        self.assertFalse(_is_single_pending_question(
+            "Which approach should I use?\\n" + serialized_181
         ))
 
     def test_model_can_confirm_pending_clarification_answer(self):
@@ -321,6 +338,35 @@ class ModelAssessmentTests(unittest.TestCase):
         )
         self.assertEqual(result["intent_type"], "direct")
         self.assertIsNone(result["clarification_context"])
+
+    def test_model_confirmed_answer_preserves_accumulated_clarification_answers(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+            {"role": "user", "content": "Software engineering."},
+            {"role": "assistant", "content": "What level is the position?"},
+            {"role": "user", "content": "Internship."},
+            {"role": "assistant", "content": "Which programming language should we focus on?"},
+        ]
+        client = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        result = assess_intent_with_model(
+            "Python.", history, client, "selected-model"
+        )
+        self.assertEqual(result["intent_type"], "clarification_answer")
+        self.assertEqual(
+            result["clarification_context"]["answers"],
+            ["Software engineering.", "Internship.", "Python."],
+        )
+        self.assertEqual(
+            result["clarification_context"]["clarification_questions"],
+            [
+                "What role is the interview for?",
+                "What level is the position?",
+                "Which programming language should we focus on?",
+            ],
+        )
 
     def test_model_answer_decision_without_pending_question_proceeds(self):
         client = FakeClient(completion(

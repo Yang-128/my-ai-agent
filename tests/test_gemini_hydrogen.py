@@ -59,10 +59,20 @@ class GeminiHydrogenTests(unittest.TestCase):
         self.assertFalse(budget.reserve([{"role": "user", "content": "large prompt"}], []))
         self.assertEqual(budget.report()["spent_usd"], 0)
 
+    @patch("gemini_hydrogen.count_request_tokens", return_value=1000)
+    def test_missing_usage_settles_reservation_and_blocks_future_requests(self, count_tokens):
+        budget = HydrogenBudget("fixture-key", 0.10)
+        self.assertTrue(budget.reserve([{"role": "user", "content": "hello"}], []))
+        budget.settle_reserved_maximum()
+        self.assertFalse(budget.reserve([{"role": "user", "content": "again"}], []))
+        self.assertGreater(budget.report()["spent_usd"], 0)
+
     def test_invalid_budget_rejected(self):
         for value in (0, -1, "NaN"):
             with self.assertRaises(HydrogenBudgetError):
                 HydrogenBudget("fixture-key", value)
+        with self.assertRaisesRegex(HydrogenBudgetError, "Configure a Gemini API key"):
+            HydrogenBudget("", 1)
 
 
 if __name__ == "__main__":

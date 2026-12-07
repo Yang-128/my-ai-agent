@@ -58,9 +58,11 @@ class CapabilityTests(unittest.TestCase):
                      "supportedGenerationMethods": ["countTokens"]},
                 ]}
 
-        with patch("providers.provider_enabled", return_value=True), \\
-             patch("providers.provider_key", return_value="test-key"), \\
-             patch("providers.httpx.get", return_value=Response()):
+        with (
+            patch("providers.provider_enabled", return_value=True),
+            patch("providers.provider_key", return_value="test-key"),
+            patch("providers.httpx.get", return_value=Response()),
+        ):
             models = get_available_models("gemini")
 
         ids = [model["id"] for model in models]

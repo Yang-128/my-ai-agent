@@ -35,3 +35,11 @@ Prioritize reliable everyday workflows before native distribution, the extension
 ## Updating this log
 
 Add dated entries for meaningful architecture, documentation, validation and maintenance changes. Keep implementation details in the relevant feature documents.
+
+## 2026-12-06 — Issue #149 clarification recovery follow-up
+
+- Started isolated branch `agent-b/issue-149-recovery-v2` from the independently reviewed follow-up commit.
+- Replaced phrase-only task detection with context-sensitive handling for common new-task openings and imperative format/style answers that directly answer the pending question.
+- Tightened persisted options parsing to require two to four distinct, non-empty slash-separated choices within the emitted length bounds.
+- Added regressions for reminder creation, alternate booking phrasing, imperative memo-format answers, malformed options suffixes, and unsaved document retry restoration.
+- Remote CI is pending; no local Mac tests or filesystem operations were performed.

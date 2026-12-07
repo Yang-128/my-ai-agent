@@ -246,7 +246,10 @@ def assess_intent(message: str, history: list[dict[str, Any]] | None = None) -> 
     # Let the already-selected model resolve these less-obvious cases using the
     # actual pending question and recent transcript; do not silently bind a new
     # request merely because it lacks a question mark or a known task prefix.
-    if "?" in text or len(text.split()) > 5:
+    is_format_answer = _is_contextual_format_answer(
+        text, pending.get("clarification_question")
+    )
+    if "?" in text or (len(text.split()) > 5 and not is_format_answer):
         return _result()
 
     return _result(

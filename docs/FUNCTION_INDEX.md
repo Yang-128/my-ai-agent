@@ -1369,18 +1369,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1493 | function | `_snippet` |
 | 1511 | function | `search_project_memory` |
 
-| 2198 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
-| 2217 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
+| 2197 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
+| 2216 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
 
 | 968 | function | `_yaml_collect_credential_aliases.mask_block_body` |
 
-| 2247 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
-| 2266 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
+| 2246 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
+| 2265 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
 
-| 2295 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
+| 2294 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
 
-| 2312 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
-| 2327 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
+| 2311 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
+| 2326 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
 
 ## JavaScript
 

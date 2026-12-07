@@ -20,7 +20,8 @@ def _schema(value):
     if isinstance(value, dict):
         allowed = {"type", "description", "properties", "required", "items", "enum",
                     "format", "nullable", "minimum", "maximum", "minItems", "maxItems"}
-        return {key: _schema(item) for key, item in value.items() if key in allowed}
+        return {key: (item.upper() if key == "type" and isinstance(item, str) else _schema(item))
+                for key, item in value.items() if key in allowed}
     if isinstance(value, list):
         return [_schema(item) for item in value]
     return value

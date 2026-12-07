@@ -40,7 +40,7 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Reconciled #148's execution lifecycle material into the current architecture/data-flow docs while preserving the #149 intent-clarification path: a clarification-only turn returns without creating an execution run; normal execution creates a run before provider generation.
 - Added the #30 execution progress/recovery history to this log and documented the issue-completion gate in the developer documentation index.
 - Root README additions are limited to links/instructions for the canonical context and exporter; current provider-key guidance and product description on `main` are preserved.
-- GitHub connector writes only at this stage; local checks have not been run. Fresh integration-branch CI and Agent B review are required. The #149 two-session pilot and maintainer acceptance remain separate #151 criteria; no PR is merged by this entry.
+- GitHub Actions PR run [47945784470](https://github.com/Yang-128/my-ai-agent/actions/runs/47945784470) completed successfully on integration head `3e6fe532b60099e3406826f6d44d32431d3a98cd` (`Project checks`). Local tests and `.venv/bin/python scripts/check.py` were not run in this GitHub-only session. Agent B's fresh review of the combined PR remains required. The #149 two-session pilot and maintainer acceptance remain separate #151 criteria; no PR is merged by this entry.
 
 ## 2026-12-07 — Issue #130 provider setup and credential audit
 

@@ -135,7 +135,7 @@
 - **L69–L98 / L423–L434** `providers.py` filters task-specific endpoints using token-aware model-name checks, avoiding broad substring exclusions.
 - **L443–L470** `discover_free_models()` applies the same eligibility rules to the free-model picker; **L81–L115** `provider_ranking.py` assembles public free-provider recommendations.
 - **L12–L25** `coding_chain.py` uses only free, tool-capable discoveries for the optional coding fallback catalog.
-- **L58** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and variants; **L181** checks active Groq models; **L247 / L358** check paid/free OpenRouter chat retention, image pricing, and tool applicability.
+- **L58** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and variants; **L181** checks active Groq models; **L247 / L362** check paid/free OpenRouter chat retention and image pricing.
 
 ## Conversation history and titles
 

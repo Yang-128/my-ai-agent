@@ -470,12 +470,12 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                     budget_guard.settle(incoming, outgoing)
                     emit("status", {"message": "Gemini 4 Hydrogen paid usage accounted.",
                                     "paid_budget": budget_guard.report()})
-                    if budget_guard.overrun:
-                        reason = "Gemini 4 Hydrogen usage exceeded its preflight reservation; further paid requests were stopped."
-                        emit("status", {"message": reason, "paid_budget": budget_guard.report()})
-                        break
                 usage(incoming, outgoing)
                 emit("usage", dict(totals))
+                if budget_guard is not None and budget_guard.overrun:
+                    reason = "Gemini 4 Hydrogen usage exceeded its preflight reservation; further paid requests were stopped."
+                    emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                    break
                 if stop.is_set():
                     raise CodingCancelled("Coding run cancelled.")
                 message = response.choices[0].message

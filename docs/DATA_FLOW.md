@@ -5,7 +5,7 @@
 1. `static/app.js` collects the message, provider, model, selected tools and optional image attachments.
 2. The frontend validates image/model compatibility and converts images to data URLs.
 3. It may call `POST /api/ai-decide-extensions` for tool recommendations. The user can confirm recommendations or choose tools manually.
-4. The frontend sends `POST /api/chat` with the conversation ID, message, provider, model, tools, images and an optional structured project key. The composer checkbox is off by default and applies only to the current turn.
+4. The frontend sends `POST /api/chat` with the conversation ID, message, provider, model, tools, images and an optional structured project key. The composer checkbox is off by default; the client captures and clears it before validation so failed attempts cannot tag a later turn.
 5. `chat.py` validates the request, conversation, images and vision capability.
 6. Before persisting the new turn, `intent_assessment.py` first checks for a reply to a pending single-question clarification in the existing transcript. Otherwise it makes one bounded, tool-free assessment request using the already-selected provider client and model. Assessment errors fail open.
 7. If a material detail is missing, `chat.py` persists the user message, any validated document content, and one assistant question, then returns plain text without creating an execution run. The document is stored with its original message but omitted from public conversation reads.
@@ -71,7 +71,8 @@ Configured scopes include Calendar events, read-only Tasks and Gmail send. Avail
 ## Persistence
 
 - Conversations, messages and usage: `storage.py`; per-message project association is stored in messages.project_key and never inferred from titles or message text.
-- Workplace-memory retrieval and full-field credential redaction: workplace_memory.py.
+- Workplace-memory retrieval and full-field credential redaction: workplace_memory.py; YAML block scalar numeric indentation and chomping indicators are consumed before generic assignment patterns.
+- GitHub connection requests: coding_routes.py parses and validates token JSON inside the endpoint and returns generic errors without serializing malformed credential input.
 - Pending Calendar actions: `calendar_approval.py`.
 - Pending Gmail messages: `gmail_approval.py`.
 - Runtime paths and environment file location: `runtime.py`.

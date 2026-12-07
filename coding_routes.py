@@ -15,6 +15,8 @@ from coding_checkpoints import CheckpointStore
 from external_development import export_prompt, import_response, saved_patch
 from runtime import RESOURCE_DIR
 from terminal_runner import CodingError, CodingCancelled
+from github_coding import connect_github, disconnect_github, github_status, fetch_issue as github_fetch_issue
+from workplace_memory import search_project_memory
 
 router = APIRouter()
 LOCK = threading.Lock()
@@ -49,6 +51,17 @@ class StartRequest(BaseModel):
     approved: bool = False
     models: list[ModelSelection] = Field(default_factory=list, max_length=MAX_STAGES)
     checkpoint_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    use_github_source: bool = True
+    include_workplace_memory: bool = False
+
+
+class GitHubConnectRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=512)
+
+
+class MemorySearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=240)
+    issue: int | None = Field(default=None, ge=1, le=1_000_000)
 
 
 class ExternalExportRequest(BaseModel):
@@ -106,7 +119,7 @@ def coding_page(request: Request):
     })
 
 
-def run_worker(run_id, number, stop, models, checkpoint_id):
+def run_worker(run_id, number, stop, models, checkpoint_id, use_github_source, include_workplace_memory):
     def emit(kind, payload):
         with LOCK:
             run = RUNS[run_id]
@@ -115,7 +128,9 @@ def run_worker(run_id, number, stop, models, checkpoint_id):
                 run["events"] = run["events"][-180:]
 
     try:
-        result = run_chain(number, stop, emit, selections=models, checkpoint_id=checkpoint_id)
+        result = run_chain(number, stop, emit, selections=models, checkpoint_id=checkpoint_id,
+                           use_github_source=use_github_source,
+                           include_workplace_memory=include_workplace_memory)
     except CodingCancelled:
         result = {"status": "cancelled", "message": "Coding run cancelled; no patch applied."}
     except CodingError as exc:
@@ -127,6 +142,51 @@ def run_worker(run_id, number, stop, models, checkpoint_id):
     with LOCK:
         RUNS[run_id]["result"] = result
         RUNS[run_id]["status"] = result["status"]
+
+
+@router.get("/api/coding/github/status")
+def github_connection_status(request: Request):
+    local_request(request)
+    try:
+        return github_status()
+    except CodingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/api/coding/github/connect")
+def github_connection_create(request: Request, body: GitHubConnectRequest):
+    local_request(request)
+    try:
+        return connect_github(body.token)
+    except CodingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.delete("/api/coding/github/connect")
+def github_connection_delete(request: Request):
+    local_request(request)
+    try:
+        return disconnect_github()
+    except CodingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/api/coding/github/issues/{number}")
+def github_issue(request: Request, number: int):
+    local_request(request)
+    try:
+        return github_fetch_issue(number)
+    except CodingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/api/coding/workplace-memory/search")
+def workplace_memory_search(request: Request, body: MemorySearchRequest):
+    local_request(request)
+    try:
+        return search_project_memory(body.query, issue_number=body.issue)
+    except (CodingError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/api/coding/catalog")
@@ -183,7 +243,8 @@ def start(request: Request, body: StartRequest):
         stop = threading.Event()
         RUNS[run_id] = {"status": "running", "issue": body.issue, "events": [],
                         "stop": stop, "result": None}
-        threading.Thread(target=run_worker, args=(run_id, body.issue, stop, models, body.checkpoint_id), daemon=True).start()
+        threading.Thread(target=run_worker, args=(run_id, body.issue, stop, models, body.checkpoint_id,
+            body.use_github_source, body.include_workplace_memory), daemon=True).start()
     return {"run_id": run_id, "model": models[0]["model"] if models else MODEL}
 
 

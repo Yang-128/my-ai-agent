@@ -512,6 +512,17 @@ def get_available_models(provider_name, *, strict=False):
             models.extend(openrouter_chat_models(response.json()["data"]))
 
         elif provider_name == "gemini":
+            # This application sends Chat Completions requests through Google's
+            # OpenAI-compatible endpoint. Intersect that endpoint's model list
+            # with the native catalogue so a native generateContent-only model
+            # is not offered unless the actual app endpoint also exposes it.
+            client = get_provider_client(provider_name)
+            compatible_models = {
+                str(model.id).removeprefix("models/")
+                for model in client.models.list()
+                if getattr(model, "id", None)
+            }
+
             listed = []
             params = {"pageSize": 100}
             while True:
@@ -537,7 +548,8 @@ def get_available_models(provider_name, *, strict=False):
                 methods = model.get("supportedGenerationMethods", [])
 
                 if (
-                    "generateContent" not in methods
+                    model_id not in compatible_models
+                    or "generateContent" not in methods
                     or not is_supported_chat_model("gemini", model_id)
                 ):
                     continue

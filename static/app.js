@@ -2001,6 +2001,11 @@ async function restoreExecutionProgress(conversationId) {
 async function sendMessage(text) {
   if ((!text.trim() && !pendingImages.length) || busy) return;
 
+  const projectMemoryToggle = document.getElementById("project-memory-toggle");
+  const projectKey = projectMemoryToggle?.checked ? "my-ai-agent" : null;
+  // Consume the one-turn association before any validation or setup can return.
+  if (projectMemoryToggle) projectMemoryToggle.checked = false;
+
   if (!selectedProvider || !providerConfigs[selectedProvider]?.enabled) {
     alert("Enable a provider before sending a message.");
     return;
@@ -2013,10 +2018,6 @@ async function sendMessage(text) {
   const userMessage = text.trim();
   const documentPath = pendingDocument;
   const attachedFiles = [...pendingImages];
-  const projectMemoryToggle = document.getElementById("project-memory-toggle");
-  const projectKey = projectMemoryToggle?.checked ? "my-ai-agent" : null;
-  // Consume the one-turn association before any validation path can return.
-  if (projectMemoryToggle) projectMemoryToggle.checked = false;
 
   if (attachedFiles.length) {
     const modelInfo = getSelectedModelInfo();

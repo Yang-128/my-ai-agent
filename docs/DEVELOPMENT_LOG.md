@@ -25,3 +25,12 @@ Prioritize reliable everyday workflows before native distribution, the extension
 ## Updating this log
 
 Add dated entries for meaningful architecture, documentation, validation and maintenance changes. Keep implementation details in the relevant feature documents.
+
+## 2026-12-06 — Coding runner cancellation and recovery hardening
+
+- Host subprocess timeout/cancellation now terminates the complete process group, preventing child processes from surviving or holding inherited output pipes open.
+- Cancelled/failed coding runs now return the latest checkpoint ID when the checkpoint was successfully saved, allowing the UI to reload resumable work.
+- Added offline regression tests for bounded subprocess output, descendant cancellation and checkpoint-ID recovery.
+- Expanded the opt-in Docker smoke test to check host sentinel isolation, symlink rejection, network isolation, nonzero command exits, cancellation and container removal.
+- Validation of these follow-up changes is pending GitHub Actions; the real Docker smoke test and live Gemini issue run still require the maintainer's Mac and configured provider account.
+

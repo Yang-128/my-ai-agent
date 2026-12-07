@@ -3,6 +3,7 @@
 ## Documentation index
 - [Extension manifest specification](EXTENSION_MANIFEST.md)
 
+
 - [Architecture](ARCHITECTURE.md)
 - [Repository map](REPOSITORY_MAP.md) — generated
 - [Function index](FUNCTION_INDEX.md) — generated
@@ -12,6 +13,8 @@
 - [Feature guide](FEATURE_GUIDE.md)
 - [Cleanup audit](CLEANUP_AUDIT.md)
 - [Development log](DEVELOPMENT_LOG.md)
+
+- [Experimental coding mode](CODING_MODE.md) — GitHub issue-to-patch workflow and sandbox setup
 
 ## Regenerate indexes
 

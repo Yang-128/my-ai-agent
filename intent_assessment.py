@@ -264,14 +264,24 @@ def _parse_json_object(content: Any) -> dict[str, Any]:
 def _validated_options(value: Any) -> list[str] | None:
     if value is None:
         return None
-    if not isinstance(value, list) or len(value) > 4:
-        raise ValueError("Assessment options must contain at most four choices")
+    if not isinstance(value, list) or not 2 <= len(value) <= 4:
+        raise ValueError("Assessment options must contain two to four choices")
     options: list[str] = []
     for option in value:
-        if not isinstance(option, str) or not option.strip() or len(option.strip()) > 80:
-            raise ValueError("Assessment options must be non-empty strings of at most 80 characters")
-        options.append(option.strip())
-    return options or None
+        if (
+            not isinstance(option, str)
+            or not option.strip()
+            or len(option.strip()) > 80
+            or "/" in option
+        ):
+            raise ValueError(
+                "Assessment options must be non-empty strings of at most 80 characters without '/'"
+            )
+        normalized = option.strip()
+        if normalized.casefold() in {item.casefold() for item in options}:
+            raise ValueError("Assessment options must be distinct")
+        options.append(normalized)
+    return options
 
 
 def assess_intent_with_model(

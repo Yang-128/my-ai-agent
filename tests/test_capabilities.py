@@ -75,6 +75,11 @@ class CapabilityTests(unittest.TestCase):
                      "displayName": "Gemini 4 Hydrogen",
                      "inputTokenLimit": 1000000,
                      "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-4-carbon",
+                     "baseModelId": "gemini-4-carbon",
+                     "displayName": "Gemini 4 Carbon",
+                     "inputTokenLimit": 1000000,
+                     "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemma-4-26b-a4b-it",
                      "baseModelId": "gemma-4-26b-a4b-it",
                      "displayName": "Gemma 4 26B A4B IT",
@@ -105,9 +110,21 @@ class CapabilityTests(unittest.TestCase):
                      "supportedGenerationMethods": ["countTokens"]},
                 ]}
 
+        from types import SimpleNamespace
+
+        compatible_ids = {
+            "gemini-3.5-flash-lite", "gemini-3.6-flash",
+            "gemini-3.8-flash-lite", "gemini-4-hydrogen",
+            "gemma-4-26b-a4b-it",
+        }
+        client = SimpleNamespace(models=SimpleNamespace(
+            list=lambda: [SimpleNamespace(id=model_id) for model_id in compatible_ids]
+        ))
+
         with (
             patch("providers.provider_enabled", return_value=True),
             patch("providers.provider_key", return_value="test-key"),
+            patch("providers.get_provider_client", return_value=client),
             patch("providers.httpx.get", return_value=Response()),
         ):
             models = get_available_models("gemini")
@@ -118,6 +135,7 @@ class CapabilityTests(unittest.TestCase):
             "gemini-3.8-flash-lite", "gemini-4-hydrogen",
             "gemma-4-26b-a4b-it",
         })
+        self.assertNotIn("gemini-4-carbon", by_id)
         self.assertEqual(by_id["gemini-4-hydrogen"]["context_length"], 1000000)
         self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["tools"])
         self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["image"])

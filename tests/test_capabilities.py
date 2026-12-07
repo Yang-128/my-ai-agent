@@ -15,48 +15,80 @@ from providers import (
 
 
 class CapabilityTests(unittest.TestCase):
-    def test_only_free_text_chat_models_are_offered(self):
-        model = {"id": "example:free", "pricing": {"prompt": "0", "completion": "0"},
-                 "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text"]},
-                 "context_length": 32000, "supported_parameters": ["tools"]}
-        results = free_chat_models([model, {**model, "pricing": {"prompt": "0"}},
-                                    {**model, "pricing": {**model["pricing"], "request": "1"}},
-                                    {**model, "architecture": {"output_modalities": ["image"]}},
-                                    {**model, "id": "no-tools:free", "supported_parameters": []}])
-        self.assertEqual(len(results), 1)
-        self.assertTrue(results[0]["capabilities"]["tools"])
-        self.assertTrue(results[0]["capabilities"]["image"])
-        self.assertEqual(results[0]["context_length"], 32000)
+    def test_openrouter_catalog_retains_free_text_and_vision_chat_models(self):
+        base = {
+            "id": "example:free",
+            "pricing": {"prompt": "0", "completion": "0"},
+            "architecture": {
+                "input_modalities": ["text", "image"],
+                "output_modalities": ["text"],
+            },
+            "context_length": 32000,
+            "supported_parameters": ["tools"],
+        }
+        results = free_chat_models([
+            base,
+            {**base, "id": "image-priced:free",
+             "pricing": {"prompt": "0", "completion": "0", "image": "0.002"}},
+            {**base, "id": "request-priced:free",
+             "pricing": {"prompt": "0", "completion": "0", "request": "1"}},
+            {**base, "id": "paid:free",
+             "pricing": {"prompt": "0.1", "completion": "0"}},
+            {**base, "id": "no-tools:free", "supported_parameters": []},
+            {**base, "id": "image-output:free",
+             "architecture": {"input_modalities": ["text"], "output_modalities": ["image"]}},
+        ])
+
+        by_id = {model["id"]: model for model in results}
+        self.assertEqual(set(by_id), {"example:free", "image-priced:free"})
+        self.assertTrue(by_id["example:free"]["capabilities"]["tools"])
+        self.assertTrue(by_id["example:free"]["capabilities"]["image"])
+        self.assertFalse(by_id["image-priced:free"]["capabilities"]["image"])
+        self.assertEqual(by_id["example:free"]["context_length"], 32000)
 
     def test_gemini_requires_both_free_input_and_output(self):
         section = "## Example\n*[`gemini-example`](/model)*\n* Free Tier\n* Input price\n* Free of charge\n* Output price\n* Free of charge\n"
         paid = section.replace("gemini-example", "paid").replace("Output price\n* Free of charge", "Output price\n* Not available")
         self.assertEqual(free_plan_ids("gemini", paid + section), ["gemini-example"])
 
-    def test_gemini_catalog_hides_unavailable_and_non_chat_models(self):
+    def test_gemini_catalog_includes_live_general_chat_models(self):
         class Response:
             def raise_for_status(self):
                 return None
 
             def json(self):
                 return {"models": [
-                    {"name": "models/gemini-3.5-flash-lite",
+                    {"name": "models/gemini-3.5-flash-lite-001",
+                     "baseModelId": "gemini-3.5-flash-lite",
                      "displayName": "Gemini 3.5 Flash-Lite",
                      "inputTokenLimit": 100000,
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-3.6-flash",
+                     "baseModelId": "gemini-3.6-flash",
                      "displayName": "Gemini 3.6 Flash",
                      "inputTokenLimit": 100000,
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-4-hydrogen",
+                     "baseModelId": "gemini-4-hydrogen",
+                     "displayName": "Gemini 4 Hydrogen",
+                     "inputTokenLimit": 1000000,
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemma-4-26b-a4b-it",
+                     "baseModelId": "gemma-4-26b-a4b-it",
+                     "displayName": "Gemma 4 26B A4B IT",
+                     "inputTokenLimit": 256000,
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-3.8-flash",
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-3.7-flash",
                      "supportedGenerationMethods": ["generateContent"]},
-                    {"name": "models/gemini-embedding-001",
+                    {"name": "models/gemini-3.8-live",
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-3.8-flash-tts",
                      "supportedGenerationMethods": ["generateContent"]},
-                    {"name": "models/gemma-4-26b-it",
+                    {"name": "models/gemini-3.1-flash-image",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-embedding-001",
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-2.5-flash",
                      "supportedGenerationMethods": ["countTokens"]},
@@ -69,31 +101,79 @@ class CapabilityTests(unittest.TestCase):
         ):
             models = get_available_models("gemini")
 
-        ids = [model["id"] for model in models]
-        self.assertEqual(ids, [
-            "gemini-3.5-flash-lite", "gemini-3.6-flash"
-        ])
-        self.assertTrue(models[0]["capabilities"]["text"])
-        self.assertTrue(models[0]["capabilities"]["tools"])
-        self.assertTrue(models[0]["capabilities"]["image"])
+        by_id = {model["id"]: model for model in models}
+        self.assertEqual(set(by_id), {
+            "gemini-3.5-flash-lite", "gemini-3.6-flash",
+            "gemini-4-hydrogen", "gemma-4-26b-a4b-it",
+        })
+        self.assertEqual(by_id["gemini-4-hydrogen"]["context_length"], 1000000)
+        self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["tools"])
+        self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["image"])
         self.assertTrue(is_non_chat_model("gemini-3.8-flash-tts"))
         self.assertTrue(is_non_chat_model("text-embedding-model"))
 
-    def test_provider_picker_uses_reviewed_agent_chat_models(self):
+    def test_provider_filter_keeps_dynamic_general_models_and_hides_specialists(self):
         self.assertEqual(
             PROVIDERS["gemini"]["default_model"],
             "gemini-3.5-flash-lite",
         )
-        self.assertTrue(is_supported_chat_model("gemini", "gemini-3.5-flash-lite"))
-        self.assertTrue(is_supported_chat_model("gemini", "gemini-3.6-flash"))
-        self.assertFalse(is_supported_chat_model("gemini", "gemini-3.8-flash"))
-        self.assertFalse(is_supported_chat_model("gemini", "gemini-3.7-flash"))
-        self.assertFalse(is_supported_chat_model("gemini", "gemini-4-hydrogen"))
-        self.assertFalse(is_supported_chat_model("gemini", "gemini-3.1-flash-image"))
-        self.assertTrue(is_supported_chat_model("groq", "openai/gpt-oss-120b"))
-        self.assertFalse(is_supported_chat_model("groq", "meta-llama/llama-3.3-70b-versatile"))
+        for model_id in (
+            "gemini-3.5-flash-lite", "gemini-3.6-flash",
+            "gemini-4-hydrogen", "gemini-4-carbon",
+            "gemini-3.1-pro-preview", "gemma-4-26b-a4b-it",
+        ):
+            self.assertTrue(is_supported_chat_model("gemini", model_id), model_id)
+        for model_id in (
+            "gemini-3.8-flash", "gemini-3.7-flash",
+            "gemini-3.8-flash-001", "gemini-3.7-flash-preview",
+            "gemini-3.8-live", "gemini-3.1-flash-image",
+            "gemini-embedding-001",
+        ):
+            self.assertFalse(is_supported_chat_model("gemini", model_id), model_id)
 
-    def test_unconfigured_gemini_free_discovery_uses_reviewed_models_only(self):
+        for model_id in (
+            "openai/gpt-oss-120b", "meta-llama/llama-3.3-70b-versatile",
+            "minimaxai/minimax-m2.7", "qwen/qwen3.8-27b",
+        ):
+            self.assertTrue(is_supported_chat_model("groq", model_id), model_id)
+        for model_id in ("whisper-large-v3", "canopylabs/orpheus-v1-english", "llama-guard-3-8b"):
+            self.assertFalse(is_supported_chat_model("groq", model_id), model_id)
+
+    def test_groq_catalog_includes_all_active_chat_models(self):
+        from types import SimpleNamespace
+
+        listed = [
+            SimpleNamespace(id="openai/gpt-oss-120b", active=True, context_window=131072),
+            SimpleNamespace(id="llama-3.3-70b-versatile", active=True, context_window=131072),
+            SimpleNamespace(id="minimaxai/minimax-m2.7", active=True, context_window=196608),
+            SimpleNamespace(id="qwen/qwen3.8-27b", active=True, context_window=131072),
+            SimpleNamespace(id="meta-models/muse-spark-open", active=True, context_window=131072),
+            SimpleNamespace(id="whisper-large-v3", active=True, context_window=0),
+            SimpleNamespace(id="llama-guard-3-8b", active=True, context_window=8192),
+            SimpleNamespace(id="inactive-chat-model", active=False, context_window=8192),
+        ]
+        client = SimpleNamespace(models=SimpleNamespace(
+            list=lambda: SimpleNamespace(data=listed)
+        ))
+
+        with (
+            patch("providers.provider_enabled", return_value=True),
+            patch("providers.provider_key", return_value="test-key"),
+            patch("providers.get_provider_client", return_value=client),
+        ):
+            models = get_available_models("groq")
+
+        by_id = {model["id"]: model for model in models}
+        self.assertEqual(set(by_id), {
+            "openai/gpt-oss-120b", "llama-3.3-70b-versatile",
+            "minimaxai/minimax-m2.7", "qwen/qwen3.8-27b",
+            "meta-models/muse-spark-open",
+        })
+        self.assertTrue(all(model["capabilities"]["tools"] for model in models))
+        self.assertTrue(by_id["qwen/qwen3.8-27b"]["capabilities"]["image"])
+        self.assertTrue(by_id["meta-models/muse-spark-open"]["capabilities"]["image"])
+
+    def test_unconfigured_gemini_free_discovery_includes_current_models(self):
         page = "\n".join(
             f"## {model}\n*[" + chr(96) + model + chr(96) + "](/model)*\n* Free Tier\n"
             "* Input price\n* Free of charge\n"
@@ -102,6 +182,7 @@ class CapabilityTests(unittest.TestCase):
                 "gemini-3.5-flash-lite", "gemini-3.6-flash",
                 "gemini-3.8-flash", "gemini-3.7-flash",
                 "gemini-3.1-flash-image", "gemini-4-hydrogen",
+                "gemma-4-26b-a4b-it",
             )
         )
 
@@ -114,9 +195,33 @@ class CapabilityTests(unittest.TestCase):
         ):
             models = discover_free_models("gemini")
 
-        ids = [model["id"] for model in models]
-        self.assertEqual(ids, ["gemini-3.5-flash-lite", "gemini-3.6-flash"])
+        ids = {model["id"] for model in models}
+        self.assertEqual(ids, {
+            "gemini-3.5-flash-lite", "gemini-3.6-flash",
+            "gemini-4-hydrogen", "gemma-4-26b-a4b-it",
+        })
         self.assertTrue(all(model["capabilities"]["tools"] for model in models))
+
+    def test_openrouter_requests_chat_models_with_tool_support(self):
+        class Response:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"data": []}
+
+        with (
+            patch("providers.provider_enabled", return_value=True),
+            patch("providers.provider_key", return_value="test-key"),
+            patch("providers.httpx.get", return_value=Response()) as request,
+        ):
+            models = get_available_models("openrouter")
+
+        self.assertEqual(models, [])
+        self.assertEqual(
+            request.call_args.kwargs["params"],
+            {"supported_parameters": "tools", "output_modalities": "text"},
+        )
 
     def test_groq_uses_free_limits_table_and_excludes_audio(self):
         page = "<table><tr><th>Free Plan Limits</th></tr></table><table><tr><td>chat</td></tr><tr><td>whisper-large</td></tr></table><table><tr><td>paid</td></tr></table>"

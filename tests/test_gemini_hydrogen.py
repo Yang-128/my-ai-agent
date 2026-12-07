@@ -41,6 +41,7 @@ class GeminiHydrogenTests(unittest.TestCase):
             "parameters": {"type": "object", "properties": {"query": {"type": "string"}}}
         }}])
         self.assertEqual(declarations[0]["functionDeclarations"][0]["name"], "coding_search")
+        self.assertEqual(declarations[0]["functionDeclarations"][0]["parameters"]["type"], "OBJECT")
 
     @patch("gemini_hydrogen.count_request_tokens", return_value=1000)
     def test_budget_reserves_maximum_output_then_settles_actual_usage(self, count_tokens):

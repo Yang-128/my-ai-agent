@@ -1362,15 +1362,20 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 792 | function | `_yaml_flow_collection_end` |
 | 864 | function | `_yaml_credential_value_end` |
 | 930 | function | `_yaml_collect_credential_aliases` |
-| 978 | function | `_yaml_collect_credential_aliases.collect_value` |
-| 1121 | function | `_redact_yaml_block_scalars` |
-| 1299 | constant | `SECRET_PATTERNS` |
-| 1329 | function | `_redact` |
-| 1338 | function | `_snippet` |
-| 1356 | function | `search_project_memory` |
+| 1093 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 1236 | function | `_redact_yaml_block_scalars` |
+| 1414 | constant | `SECRET_PATTERNS` |
+| 1444 | function | `_redact` |
+| 1453 | function | `_snippet` |
+| 1471 | function | `search_project_memory` |
 
 | 2198 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
 | 2217 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
+
+| 968 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+
+| 2247 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
+| 2266 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
 
 ## JavaScript
 

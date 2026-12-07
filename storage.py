@@ -241,6 +241,20 @@ def create_conversation():
 
 def list_conversations():
     with connect() as db:
+        # Older clients persisted an empty row on every page refresh. Remove
+        # only untouched placeholders; real chats and execution history remain.
+        db.execute(
+            """DELETE FROM conversations
+               WHERE title = 'New conversation'
+                 AND NOT EXISTS (
+                     SELECT 1 FROM messages
+                     WHERE messages.conversation_id = conversations.id
+                 )
+                 AND NOT EXISTS (
+                     SELECT 1 FROM execution_runs
+                     WHERE execution_runs.conversation_id = conversations.id
+                 )"""
+        )
         rows = db.execute(
             """SELECT id, title, created_at, updated_at
                FROM conversations ORDER BY updated_at DESC"""
@@ -285,7 +299,9 @@ def get_conversation(conversation_id, *, include_documents=False):
     return result
 
 
-def save_message(conversation_id, role, content, images=None, document=None):
+def save_message(
+    conversation_id, role, content, images=None, document=None, title=None
+):
     timestamp = now()
 
     with connect() as db:
@@ -309,11 +325,16 @@ def save_message(conversation_id, role, content, images=None, document=None):
                 (conversation_id,)
             ).fetchone()
 
-            if conversation and conversation["title"] == "New conversation":
-                title = content.strip().replace("\n", " ")
+            candidate = " ".join(title.split()) if isinstance(title, str) else ""
+            if not candidate and conversation and conversation["title"] == "New conversation":
+                candidate = " ".join(str(content or "").split())
+                candidate = re.split(r"(?<=[.!?])\\s+", candidate, maxsplit=1)[0]
+                if len(candidate) > 60:
+                    candidate = candidate[:57].rstrip() + "…"
+            if candidate and len(candidate) <= 64 and "\\n" not in candidate:
                 db.execute(
                     "UPDATE conversations SET title = ? WHERE id = ?",
-                    (title or "New conversation", conversation_id)
+                    (candidate, conversation_id)
                 )
 
         db.execute(

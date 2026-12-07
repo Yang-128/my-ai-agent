@@ -27,7 +27,7 @@ Owns health/root serving, conversations, provider and tool status, manual tool e
 - `POST /api/ai-decide-extensions`
 - `POST /api/chat`
 
-The chat router validates input, assesses whether one material clarification is required using `intent_assessment.py`, streams provider output, coordinates tools and persists messages and usage. Clarification-only turns are saved as ordinary assistant messages and do not create execution runs. Assessment failures fail open to the existing chat path.
+The chat router validates input, assesses whether one material clarification is required using `intent_assessment.py`, streams provider output, coordinates tools and persists messages and usage. Clarification-only turns are saved as ordinary assistant messages and do not create execution runs. Assessment failures fail open to the existing chat path. Successful assessment requests are included in provider and turn usage records when usage metadata is available.
 
 ## Providers
 

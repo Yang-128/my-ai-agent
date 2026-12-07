@@ -9,6 +9,7 @@ def model_display_name(model_id, official_name=None):
         "openai/gpt-oss-20b": "GPT OSS 20B",
         "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL (Free)",
         "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite",
+        "gemini-4-hydrogen": "Gemini 4 Hydrogen",
         "gemma-4-26b-a4b-it": "Gemma 4 26B A4B IT",
     }
     if model_id in overrides:
@@ -74,6 +75,7 @@ PROVIDERS = {
         "default_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "display_model": "Gemini 3.5 Flash Lite",
         "recommended": [
+            "gemini-4-hydrogen",
             "gemini-3.8-flash",
             "gemini-3.7-flash",
             "gemini-3.6-flash",

@@ -799,7 +799,7 @@ async function refreshProviderStatus() {
       entry.append(link, " · ", variable);
       keyList.append(entry);
     }
-        const current = providerConfigs[selectedProvider];
+    const current = providerConfigs[selectedProvider];
 
     providerStatus.textContent = current
       ? (current.configured ? "● API key configured" : "○ API key missing")

@@ -21,6 +21,7 @@ function busy(value) {
   for (const id of ["external-sessions", "external-export", "external-import", "external-files", "external-focus", "external-profile", "external-scope", "external-manual", "external-provider", "external-response", "external-export-approved", "external-import-approved"]) byId(id).disabled = value;
   byId("stop").disabled = !value;
   byId("token").disabled = value;
+  for (const id of ["github-token", "github-connect", "github-disconnect", "use-github-source", "include-workplace-memory", "publish-approved", "publish-github", "pr-approved", "open-github-pr", "paid-approved", "paid-budget-usd"]) byId(id).disabled = value;
   byId("issue").disabled = value;
   byId("approved").disabled = value;
   for (const id of ["discover", "checkpoint", "model-1", "model-2", "model-3"]) byId(id).disabled = value;
@@ -59,15 +60,15 @@ byId("discover").addEventListener("click", async () => {
   try {
     await refreshCheckpoints();
     const result = await api("/api/coding/catalog");
-    catalogModels = result.models || [];
+    catalogModels = [...(result.models || []), ...(result.paid_models || [])];
     for (const id of ["model-1", "model-2", "model-3"]) {
       const select = byId(id);
       select.replaceChildren(new Option(id === "model-1" ? "Default (Gemini Flash-Lite)" : "None", ""));
-      catalogModels.forEach((m, i) => select.add(new Option(m.provider + " / " + m.name + " (" + m.model + ")", String(i))));
+      catalogModels.forEach((m, i) => select.add(new Option(m.provider + " / " + m.name + (m.paid ? " — PAID" : " — free-listed") + " (" + m.model + ")", String(i))));
     }
     byId("models").hidden = false;
     byId("approved").checked = false;
-    byId("status").textContent = "Loaded " + catalogModels.length + " free-listed coding models. " +
+    byId("status").textContent = "Loaded " + (result.models || []).length + " free-listed and " + (result.paid_models || []).length + " explicitly paid coding models. " +
       ((result.unavailable || []).length ? "Discovery unavailable: " + result.unavailable.join(", ") + "." : "");
   } catch (error) { byId("status").textContent = error.message; }
   finally { byId("discover").disabled = false; }
@@ -83,6 +84,28 @@ byId("delete-checkpoint").addEventListener("click", async () => {
 for (const id of ["model-1", "model-2", "model-3"]) byId(id).addEventListener("change", () => {
   byId("approved").checked = false;
 });
+async function refreshGitHubStatus() {
+  try {
+    const result = await api("/api/coding/github/status");
+    byId("github-status").textContent = result.configured ? "Connected · " + result.repository + " · " + result.default_branch + " · " + result.storage : (result.message || "Not connected");
+  } catch (error) { byId("github-status").textContent = error.message; }
+}
+byId("github-connect").addEventListener("click", async () => {
+  activeToken = byId("token").value.trim();
+  const token = byId("github-token").value.trim();
+  if (!token) { byId("github-status").textContent = "Enter a fine-grained GitHub token."; return; }
+  try {
+    const result = await api("/api/coding/github/connect", "POST", {token});
+    byId("github-token").value = "";
+    byId("github-status").textContent = "Connected · " + result.repository + " · " + result.default_branch + " · " + result.storage;
+  } catch (error) { byId("github-status").textContent = error.message; }
+});
+byId("github-disconnect").addEventListener("click", async () => {
+  activeToken = byId("token").value.trim();
+  try { await api("/api/coding/github/connect", "DELETE"); await refreshGitHubStatus(); }
+  catch (error) { byId("github-status").textContent = error.message; }
+});
+byId("token").addEventListener("change", refreshGitHubStatus);
 async function poll() {
   try {
     const run = await api("/api/coding/" + encodeURIComponent(runId));
@@ -138,7 +161,11 @@ byId("start").addEventListener("click", async () => {
     if (new Set(keys).size !== keys.length) throw new Error("Choose distinct models.");
     const run = await api("/api/coding/start", "POST", {
       issue, approved: true, models: models.map(({provider, model}) => ({provider, model})),
-      checkpoint_id: byId("checkpoint").value || null
+      checkpoint_id: byId("checkpoint").value || null,
+      use_github_source: byId("use-github-source").checked,
+      include_workplace_memory: byId("include-workplace-memory").checked,
+      paid_approved: byId("paid-approved").checked,
+      paid_budget_usd: Number(byId("paid-budget-usd").value || 0)
     });
     runId = run.run_id;
     poll();
@@ -380,4 +407,40 @@ byId("external-import").addEventListener("click", async () => {
     byId("external-import-approved").checked = false;
     lockExternal(false);
   }
+});
+
+refreshGitHubStatus();
+
+let publishedCheckpoint = "";
+byId("publish-github").addEventListener("click", async () => {
+  const checkpoint = byId("checkpoint").value;
+  const issue = Number(byId("issue").value);
+  if (!checkpoint || !byId("publish-approved").checked) {
+    byId("github-publish-status").textContent = "Select a saved checkpoint and explicitly approve branch publication.";
+    return;
+  }
+  activeToken = byId("token").value.trim();
+  try {
+    const result = await api("/api/coding/github/publish", "POST", {issue, checkpoint_id: checkpoint, approved: true});
+    publishedCheckpoint = checkpoint;
+    byId("github-publish-status").textContent = "Published " + result.branch + " · " + result.commit_sha.slice(0, 12) + " · " + result.changed_paths.length + " files. Review the branch before opening a PR.";
+    byId("pr-approved").checked = false;
+  } catch (error) { byId("github-publish-status").textContent = error.message; }
+  finally { byId("publish-approved").checked = false; }
+});
+byId("open-github-pr").addEventListener("click", async () => {
+  const checkpoint = byId("checkpoint").value;
+  const issue = Number(byId("issue").value);
+  if (!checkpoint || checkpoint !== publishedCheckpoint || !byId("pr-approved").checked) {
+    byId("github-publish-status").textContent = "Publish this checkpoint first, then separately approve opening its draft PR.";
+    return;
+  }
+  activeToken = byId("token").value.trim();
+  try {
+    const result = await api("/api/coding/github/pull-request", "POST", {
+      issue, checkpoint_id: checkpoint, approved: true, summary: byId("result").textContent
+    });
+    byId("github-publish-status").textContent = "Draft PR #" + result.number + " opened: " + result.url;
+  } catch (error) { byId("github-publish-status").textContent = error.message; }
+  finally { byId("pr-approved").checked = false; }
 });

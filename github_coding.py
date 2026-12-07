@@ -1,0 +1,372 @@
+"""Trusted GitHub broker for the local coding workflow."""
+import base64
+import binascii
+import re
+import uuid
+from urllib.parse import quote
+import httpx
+from coding_sandbox.policy import allowed_source, MAX_FILE_BYTES, MAX_SOURCE_BYTES, MAX_FILES
+from provider_keychain import KeychainError, delete_saved_credential, keychain_supported, read_saved_credential, save_saved_credential
+from terminal_runner import CodingError, verified_snapshot
+
+REPOSITORY = "Yang-128/my-ai-agent"
+API_BASE = "https://api.github.com"
+MAX_TREE_ENTRIES = 8000
+TOKEN_ACCOUNT = "github"
+
+
+class GitHubAPI:
+    """Fixed-host REST client. Never follows redirects and bounds response size."""
+    def __init__(self, token, *, transport=None):
+        if not isinstance(token, str) or not token or not token.isascii():
+            raise CodingError("GitHub authentication is unavailable.")
+        self.client = httpx.Client(
+            timeout=httpx.Timeout(20.0, connect=8.0),
+            follow_redirects=False,
+            trust_env=False,
+            transport=transport,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": "Bearer " + token,
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "My-AI-Agent-Coding",
+            },
+        )
+
+    def close(self):
+        self.client.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def request(self, method, path, payload=None, *, limit=8_000_000):
+        prefix = "/repos/" + REPOSITORY
+        if (not isinstance(path, str) or not (path == prefix or path.startswith(prefix + "/"))
+                or path.startswith("//") or "://" in path or "\r" in path or "\n" in path):
+            raise CodingError("GitHub request path is not allowed.")
+        raw = bytearray()
+        try:
+            with self.client.stream(method, API_BASE + path, json=payload) as response:
+                status = response.status_code
+                if status == 401:
+                    raise CodingError("GitHub rejected the token. Reconnect with a valid fine-grained token.")
+                if status == 403:
+                    if response.headers.get("X-RateLimit-Remaining") == "0":
+                        raise CodingError("GitHub API rate limit reached. Try again after its reset.")
+                    raise CodingError("GitHub denied this operation. Check repository permissions.")
+                if status == 404:
+                    raise CodingError("GitHub resource not found or not accessible to this token.")
+                if status == 409:
+                    raise CodingError("GitHub rejected the operation because repository state changed.")
+                if status == 422:
+                    raise CodingError("GitHub rejected the requested change. Check for a branch collision.")
+                if status < 200 or status >= 300:
+                    raise CodingError("GitHub request failed with HTTP " + str(status) + ".")
+                for chunk in response.iter_bytes():
+                    raw.extend(chunk)
+                    if len(raw) > limit:
+                        raise CodingError("GitHub response exceeded the size limit.")
+        except CodingError:
+            raise
+        except httpx.RequestError:
+            raise CodingError("Could not contact api.github.com. Previous state was preserved.") from None
+        try:
+            return httpx.Response(200, content=bytes(raw)).json()
+        except (ValueError, UnicodeError):
+            raise CodingError("GitHub returned invalid JSON.") from None
+
+    def repository(self):
+        value = self.request("GET", f"/repos/{REPOSITORY}", limit=500_000)
+        if value.get("full_name", "").casefold() != REPOSITORY.casefold():
+            raise CodingError("GitHub returned an unexpected repository.")
+        branch = value.get("default_branch")
+        if not isinstance(branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,200}", branch):
+            raise CodingError("GitHub returned an invalid default branch.")
+        return {
+            "full_name": value["full_name"], "private": bool(value.get("private")),
+            "default_branch": branch, "html_url": value.get("html_url", ""),
+            "permissions": value.get("permissions") if isinstance(value.get("permissions"), dict) else {},
+        }
+
+    def ref(self, branch):
+        if not isinstance(branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,200}", branch):
+            raise CodingError("Invalid GitHub branch name.")
+        value = self.request("GET", f"/repos/{REPOSITORY}/git/ref/heads/{quote(branch, safe='')}", limit=100_000)
+        sha = (value.get("object") or {}).get("sha")
+        if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{40,64}", sha):
+            raise CodingError("GitHub returned an invalid branch revision.")
+        return sha
+
+    def issue(self, number):
+        if type(number) is not int or not 1 <= number <= 1_000_000:
+            raise CodingError("Enter a valid GitHub issue number.")
+        value = self.request("GET", f"/repos/{REPOSITORY}/issues/{number}", limit=200_000)
+        if value.get("pull_request") or value.get("number") != number:
+            raise CodingError("Select a GitHub issue, not a pull request.")
+        title, body = value.get("title"), value.get("body") or ""
+        if not isinstance(title, str) or not isinstance(body, str) or len(body) > 35_000:
+            raise CodingError("GitHub issue content exceeds the coding workflow limit.")
+        if value.get("state") != "open":
+            raise CodingError("Select an open GitHub issue.")
+        return {"number": number, "title": title, "body": body, "state": value.get("state"),
+                "html_url": value.get("html_url", ""), "updated_at": value.get("updated_at", "")}
+
+    def commit(self, revision):
+        if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40,64}", revision):
+            raise CodingError("Invalid GitHub source revision.")
+        value = self.request("GET", f"/repos/{REPOSITORY}/git/commits/{revision}", limit=200_000)
+        if value.get("sha") != revision or not isinstance((value.get("tree") or {}).get("sha"), str):
+            raise CodingError("GitHub commit did not match the pinned source revision.")
+        return value
+
+    def tree(self, tree_sha):
+        value = self.request("GET", f"/repos/{REPOSITORY}/git/trees/{tree_sha}?recursive=1")
+        entries = value.get("tree")
+        if value.get("truncated") or not isinstance(entries, list) or len(entries) > MAX_TREE_ENTRIES:
+            raise CodingError("GitHub source tree is incomplete or exceeds the limit.")
+        return entries
+
+    def blob(self, sha, size):
+        if type(size) is not int or size < 0 or size > MAX_FILE_BYTES:
+            raise CodingError("A selected GitHub source file exceeds the size limit.")
+        value = self.request("GET", f"/repos/{REPOSITORY}/git/blobs/{sha}", limit=MAX_FILE_BYTES * 2)
+        if value.get("encoding") != "base64" or not isinstance(value.get("content"), str):
+            raise CodingError("GitHub returned an unsupported source blob.")
+        try:
+            raw = base64.b64decode(value["content"], validate=True)
+        except (ValueError, binascii.Error):
+            raise CodingError("GitHub returned an invalid source blob.") from None
+        if len(raw) > MAX_FILE_BYTES:
+            raise CodingError("A selected GitHub source file exceeds the size limit.")
+        try:
+            return raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise CodingError("A selected GitHub source file is not UTF-8 text.") from None
+
+    def list_branches(self):
+        values = self.request("GET", f"/repos/{REPOSITORY}/branches?per_page=30", limit=1_000_000)
+        if not isinstance(values, list):
+            raise CodingError("GitHub returned an invalid branch list.")
+        return [{"name": item.get("name", ""), "sha": (item.get("commit") or {}).get("sha", "")}
+                for item in values[:30]]
+
+    def pull_request(self, number):
+        if type(number) is not int or not 1 <= number <= 1_000_000:
+            raise CodingError("Enter a valid pull request number.")
+        value = self.request("GET", f"/repos/{REPOSITORY}/pulls/{number}", limit=200_000)
+        files = self.request("GET", f"/repos/{REPOSITORY}/pulls/{number}/files?per_page=50", limit=1_000_000)
+        return {
+            "number": number, "title": value.get("title", ""), "body": (value.get("body") or "")[:12_000],
+            "state": value.get("state", ""), "draft": bool(value.get("draft")),
+            "html_url": value.get("html_url", ""), "base": (value.get("base") or {}).get("ref", ""),
+            "head": (value.get("head") or {}).get("ref", ""),
+            "changed_files": [{"path": item.get("filename", ""), "status": item.get("status", ""),
+                               "additions": item.get("additions", 0), "deletions": item.get("deletions", 0)}
+                              for item in files[:50]] if isinstance(files, list) else [],
+        }
+
+
+def _saved_token():
+    if not keychain_supported():
+        return ""
+    try:
+        record = read_saved_credential(TOKEN_ACCOUNT)
+    except KeychainError:
+        raise CodingError("macOS Keychain is unavailable or locked.") from None
+    return record.get("key", "") if record else ""
+
+
+def connect_github(token):
+    if not keychain_supported():
+        raise CodingError("GitHub token persistence currently requires macOS Keychain.")
+    if (not isinstance(token, str) or not 20 <= len(token) <= 512 or not token.isascii()
+            or not token.isprintable() or any(char.isspace() for char in token)):
+        raise CodingError("Enter a valid GitHub fine-grained personal access token.")
+    with GitHubAPI(token) as api:
+        repo = api.repository()
+        api.request("GET", f"/repos/{REPOSITORY}/contents/README.md?ref={quote(repo['default_branch'], safe='')}",
+                    limit=500_000)
+    save_saved_credential(TOKEN_ACCOUNT, token, "verified")
+    return {"configured": True, "verified": True, "repository": REPOSITORY,
+            "default_branch": repo["default_branch"], "private": repo["private"],
+            "storage": "macOS Keychain",
+            "permissions": "Repository metadata and contents read verified; write permissions are checked when publishing."}
+
+
+def disconnect_github():
+    if keychain_supported():
+        try:
+            delete_saved_credential(TOKEN_ACCOUNT)
+        except KeychainError:
+            raise CodingError("Could not remove the GitHub token from macOS Keychain.") from None
+    return {"configured": False, "repository": REPOSITORY}
+
+
+def github_status():
+    if not keychain_supported():
+        return {"configured": False, "supported": False, "repository": REPOSITORY,
+                "message": "GitHub token persistence requires macOS Keychain."}
+    token = _saved_token()
+    if not token:
+        return {"configured": False, "supported": True, "repository": REPOSITORY,
+                "message": "Connect a fine-grained token scoped to this repository."}
+    with GitHubAPI(token) as api:
+        repo = api.repository()
+        api.request("GET", f"/repos/{REPOSITORY}/contents/README.md?ref={quote(repo['default_branch'], safe='')}",
+                    limit=500_000)
+    return {"configured": True, "verified": True, "supported": True, "repository": REPOSITORY,
+            "default_branch": repo["default_branch"], "private": repo["private"], "storage": "macOS Keychain",
+            "message": "Repository/source read access verified. Publishing needs Contents: write; PR creation needs Pull requests: write."}
+
+
+def github_connected():
+    return bool(_saved_token())
+
+
+def fetch_issue(number):
+    token = _saved_token()
+    if not token:
+        raise CodingError("Connect GitHub to retrieve authenticated issue data.")
+    with GitHubAPI(token) as api:
+        return api.issue(number)
+
+
+def remote_source(revision=None, *, api=None):
+    """Read allowlisted UTF-8 blobs at one exact remote commit SHA."""
+    token = _saved_token()
+    if not token and api is None:
+        raise CodingError("Connect GitHub before retrieving a remote source snapshot.")
+    owner_api = api or GitHubAPI(token)
+    close_api = api is None
+    try:
+        repo = owner_api.repository()
+        if revision is None:
+            revision = owner_api.ref(repo["default_branch"])
+        commit = owner_api.commit(revision)
+        files, total = {}, 0
+        for entry in owner_api.tree(commit["tree"]["sha"]):
+            path = entry.get("path")
+            if not allowed_source(path):
+                continue
+            if entry.get("type") != "blob" or entry.get("mode") not in {"100644", "100755"}:
+                raise CodingError("GitHub source contains a selected symlink or unsupported object.")
+            content = owner_api.blob(entry.get("sha"), entry.get("size"))
+            total += len(content.encode("utf-8"))
+            if total > MAX_SOURCE_BYTES or len(files) >= MAX_FILES:
+                raise CodingError("GitHub source snapshot exceeds the coding workspace limit.")
+            files[path] = content
+        if not {"app.py", "chat.py", "scripts/check.py"} <= files.keys():
+            raise CodingError("The selected GitHub revision is not a supported My AI Agent source tree.")
+        return revision, verified_snapshot(files)
+    finally:
+        if close_api:
+            owner_api.close()
+
+
+def read_pull_request(number):
+    token = _saved_token()
+    if not token:
+        raise CodingError("Connect GitHub to retrieve pull request context.")
+    with GitHubAPI(token) as api:
+        return api.pull_request(number)
+
+
+def list_branches():
+    token = _saved_token()
+    if not token:
+        raise CodingError("Connect GitHub to retrieve branch context.")
+    with GitHubAPI(token) as api:
+        return api.list_branches()
+
+
+def publish_snapshot(issue, revision, after):
+    """Publish a reviewed snapshot as one commit on a new issue-specific branch."""
+    token = _saved_token()
+    if not token:
+        raise CodingError("Connect GitHub before publishing.")
+    if type(issue) is not int or not 1 <= issue <= 1_000_000:
+        raise CodingError("Invalid issue number.")
+    after = verified_snapshot(after)
+    with GitHubAPI(token) as api:
+        repo = api.repository()
+        if api.ref(repo["default_branch"]) != revision:
+            raise CodingError("The default branch changed after this run. Start a fresh coding run before publishing.")
+        commit = api.commit(revision)
+        original, modes = {}, {}
+        for entry in api.tree(commit["tree"]["sha"]):
+            path = entry.get("path")
+            if allowed_source(path):
+                if entry.get("type") != "blob" or entry.get("mode") not in {"100644", "100755"}:
+                    raise CodingError("The pinned source contains an unsupported selected object.")
+                original[path] = api.blob(entry.get("sha"), entry.get("size"))
+                modes[path] = entry["mode"]
+        if original.get("scripts/check.py") != after.get("scripts/check.py"):
+            raise CodingError("The protected standard check runner cannot be published.")
+        changed = sorted(path for path in original.keys() | after.keys() if original.get(path) != after.get(path))
+        if not changed or len(changed) > 40:
+            raise CodingError("There are no changes to publish or too many changed files.")
+        tree = []
+        for path in changed:
+            if path not in after:
+                tree.append({"path": path, "mode": modes.get(path, "100644"), "type": "blob", "sha": None})
+                continue
+            blob = api.request("POST", f"/repos/{REPOSITORY}/git/blobs", {
+                "content": base64.b64encode(after[path].encode("utf-8")).decode("ascii"),
+                "encoding": "base64",
+            }, limit=100_000)
+            sha = blob.get("sha")
+            if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{40,64}", sha):
+                raise CodingError("GitHub did not create a valid source blob.")
+            tree.append({"path": path, "mode": modes.get(path, "100644"), "type": "blob", "sha": sha})
+        new_tree = api.request("POST", f"/repos/{REPOSITORY}/git/trees",
+                               {"base_tree": commit["tree"]["sha"], "tree": tree}, limit=200_000)
+        tree_sha = new_tree.get("sha")
+        if not isinstance(tree_sha, str) or not re.fullmatch(r"[a-f0-9]{40,64}", tree_sha):
+            raise CodingError("GitHub did not create a valid source tree.")
+        new_commit = api.request("POST", f"/repos/{REPOSITORY}/git/commits", {
+            "message": f"coding: implement issue #{issue}", "tree": tree_sha, "parents": [revision],
+        }, limit=200_000)
+        commit_sha = new_commit.get("sha")
+        if not isinstance(commit_sha, str) or not re.fullmatch(r"[a-f0-9]{40,64}", commit_sha):
+            raise CodingError("GitHub did not create a valid commit.")
+        branch = f"agent/issue-{issue}-{uuid.uuid4().hex[:8]}"
+        api.request("POST", f"/repos/{REPOSITORY}/git/refs", {
+            "ref": "refs/heads/" + branch, "sha": commit_sha,
+        }, limit=100_000)
+        return {"branch": branch, "commit_sha": commit_sha, "base_sha": revision,
+                "changed_paths": changed, "url": f"https://github.com/{REPOSITORY}/tree/{branch}",
+                "default_branch": repo["default_branch"]}
+
+
+def open_pull_request(issue, publication, summary=""):
+    """Open a draft PR only from a previously published branch after separate approval."""
+    token = _saved_token()
+    if not token:
+        raise CodingError("Connect GitHub before opening a pull request.")
+    if (not isinstance(publication, dict)
+            or not re.fullmatch(r"agent/issue-[1-9][0-9]*-[a-f0-9]{8}", str(publication.get("branch", "")))
+            or not re.fullmatch(r"[a-f0-9]{40,64}", str(publication.get("commit_sha", "")))
+            or not re.fullmatch(r"[a-f0-9]{40,64}", str(publication.get("base_sha", "")))):
+        raise CodingError("No valid approved GitHub publication is attached to this checkpoint.")
+    with GitHubAPI(token) as api:
+        repo = api.repository()
+        if api.ref(publication["branch"]) != publication["commit_sha"]:
+            raise CodingError("The published branch changed. Review its current state before opening a PR.")
+        issue_data = api.issue(issue)
+        body = (
+            f"## Summary\n\n{str(summary).strip()[:5000] or 'Implements the reviewed coding-mode patch.'}\n\n"
+            f"## Verification\n\n- Source base: {publication['base_sha']}\n"
+            f"- Published commit: {publication['commit_sha']}\n"
+            f"- Branch: {publication['branch']}\n"
+            "- Standard checks passed in the isolated workflow; rerun CI and review before merging.\n\n"
+            f"Closes #{issue}\n"
+        )
+        value = api.request("POST", f"/repos/{REPOSITORY}/pulls", {
+            "title": f"Fix #{issue}: {issue_data['title']}"[:250],
+            "head": publication["branch"], "base": repo["default_branch"], "body": body, "draft": True,
+        }, limit=200_000)
+        return {"number": value.get("number"), "url": value.get("html_url", ""),
+                "state": value.get("state", ""), "draft": bool(value.get("draft"))}

@@ -95,3 +95,11 @@ The web developer screen defaults to the automatic 64 KB compact profile. Select
 ## Feature-sized external rounds and concise results
 
 The web developer screen defaults to Complete a feature. In this mode the next prompt asks for a coherent end-to-end feature, covering multiple related acceptance criteria, tests and documentation when the exported context permits. The selected model's byte budget, 40-edit limit, exact source validation and independent test requirements remain unchanged. Compact feature packages allow more relevant excerpts per file, prioritize explicitly unfinished work in a successful handoff and prefer actual JavaScript conversation-load call sites. Failed checks always override feature expansion with repair instructions. Focused change or repair remains available. The result screen shows a short next action; expand Development report and test results for the original model summary and check output, and View full patch to inspect proposed changes. Passing checks are not a declaration that the issue is finished; final review remains necessary.
+
+## Gemini 4 Hydrogen — explicitly budgeted paid coding model
+
+The dedicated coding model catalog exposes `gemini-4-hydrogen` separately from free-listed models when the configured Gemini API key can discover the model and its tool support. It remains hidden from ordinary chat model discovery. Gemini 3.5 Flash-Lite remains the default coding model.
+
+Hydrogen requires explicit paid-use approval and a per-run USD budget between $0.01 and $25. Before each inference request, the host performs Google's CountTokens preflight and reserves the counted input plus the maximum 4,096 output tokens at the published rates: USD $1.50 per million input tokens and USD $7.50 per million output tokens. If preflight fails or the reservation exceeds the approved budget, the inference request is blocked. Missing usage telemetry and uncertain request outcomes are charged conservatively and stop further paid inference. Hydrogen is never treated as a free model or selected as an implicit fallback.
+
+The configured local quota reference is a planning estimate, not a guarantee of the user's live account quota. Check current limits and billing in Google AI Studio before use.

@@ -41,6 +41,15 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Added focused module and route integration tests, including a regression for generic assistant closing questions.
 - The initial remote CI run passed 143 tests; follow-up review identified options-bearing recovery, new-task isolation, document continuation, and malformed optional-usage edge cases.
 - No local Mac tests or filesystem operations were performed.
+## 2026-12-06 — GitHub and workplace-memory coding bridge
+
+- Added a repository-scoped GitHub REST broker with macOS Keychain credential storage, bounded responses, fixed-host requests, redirect rejection and commit-pinned source snapshots.
+- Added local coding-mode connection/status/disconnect and authenticated issue retrieval endpoints; GitHub reads fall back to the local committed snapshot when no connection is configured.
+- Added per-run opt-in retrieval of project-specific workplace conversation excerpts with credential redaction; retrieved content is explicitly treated as untrusted historical evidence.
+- Added coding-mode UI controls for GitHub connection, selecting remote source snapshots and opting into workplace memory.
+- The isolated worker still receives only an allowlisted source snapshot and selected context, never the GitHub token. No automatic merge or direct live-checkout mutation is enabled.
+- GitHub Actions `Project checks` passed on commit `db34018a13bf1950cf3a513c5f41854430606a88`.
+- Opened draft PR #155 against `feature/flash-lite-coding-mvp` (stacked on PR #136); deliberately not targeted at `main` because the coding MVP is still under review.
 
 ## Updating this log
 
@@ -102,3 +111,20 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Any non-terminal or-not phrase, a second disjunction, or existing either / versus / slash alternative marker remains ineligible for deterministic yes/no attachment and falls through to selected-model assessment.
 - Added negative regressions for the reviewed full-revision-or-not-a-summary counterexample and a question that continues with a second alternative; preserved the six terminal or-not positive combinations and existing alternative-choice negatives.
 - Revision 7 remains unchanged. Exact-head remote CI and independent review pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-06 — Gemini 4 Hydrogen coding-model integration
+
+- Registered `gemini-4-hydrogen` in the dedicated coding model catalog only; ordinary chat model discovery hides it. Preserved Gemini 3.5 Flash-Lite as the default.
+- Exposed Hydrogen separately as a paid, tool-capable coding candidate only when the configured Gemini API key can currently discover it.
+- Added a host-side CountTokens preflight and per-run USD budget reservation using Google's published Hydrogen rates; paid inference is blocked when preflight fails or the reservation exceeds the user-approved budget.
+- Added conservative settlement for missing usage telemetry and uncertain request outcomes; no silent paid fallback.
+- Added model-selection, paid-approval and budget controls to the coding UI, plus offline tests for request token conversion, budget enforcement and paid-model authorization.
+- GitHub Actions `Project checks` passed on integration commit `65e9b790eab948aef93881291a730d0cf729a936` (161 unit tests, including the Hydrogen provider-visibility, paid-selection, token-budget and GitHub/memory tests).
+- Live Gemini API-key/model-discovery and inference testing still requires running the updated local checkout with the user's configured Gemini credential.
+
+## 2026-12-06 — Coding route worker compatibility
+
+- Added backward-compatible defaults for the GitHub source, workplace-memory, and paid-model options in `run_worker`.
+- Preserved the original six-argument worker call interface while keeping workplace memory and paid inference disabled by default.
+- The existing cancellation/checkpoint-recovery route regression passes after the change.
+- Full integration validation remains pending.

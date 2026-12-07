@@ -9,6 +9,7 @@ def model_display_name(model_id, official_name=None):
         "openai/gpt-oss-20b": "GPT OSS 20B",
         "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL (Free)",
         "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite",
+        "gemini-4-hydrogen": "Gemini 4 Hydrogen",
         "gemma-4-26b-a4b-it": "Gemma 4 26B A4B IT",
     }
     if model_id in overrides:
@@ -344,7 +345,7 @@ def discover_free_models(provider="openrouter"):
     return rank_models(models, provider)
 
 
-def get_available_models(provider_name, *, strict=False):
+def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=False):
     if provider_name not in PROVIDERS:
         raise ValueError("Unsupported provider")
 
@@ -422,6 +423,9 @@ def get_available_models(provider_name, *, strict=False):
                 model_id = model.get("name", "").removeprefix("models/")
                 methods = model.get("supportedGenerationMethods", [])
 
+                if model_id == "gemini-4-hydrogen" and not include_paid_hydrogen:
+                    continue
+
                 if (
                     "generateContent" not in methods
                     or not model_id
@@ -450,7 +454,7 @@ def get_available_models(provider_name, *, strict=False):
                         "text": "generateContent" in input_methods,
                         "image": supports_image,
                         "document": supports_document,
-                        "tools": model_id in config["recommended"] and model_id.startswith("gemini-"),
+                        "tools": (model_id in config["recommended"] or model_id == "gemini-4-hydrogen") and model_id.startswith("gemini-"),
                     },
                 })
 

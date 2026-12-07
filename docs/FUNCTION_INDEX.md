@@ -91,18 +91,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 42 | function | `claims_task_proposal` |
-| 52 | function | `execute_chat_tool` |
-| 100 | function | `format_provider_error` |
-| 141 | class | `ChatRequest` |
-| 152 | function | `validate_images` |
-| 199 | function | `_int_header` |
-| 207 | function | `save_provider_headers` |
-| 219 | function | `ai_decide_extensions` |
-| 489 | class | `ExtensionDecisionRequest` |
-| 497 | function | `decide_extensions` |
-| 525 | function | `chat` |
-| 595 | function | `chat.generate` |
+| 48 | function | `claims_task_proposal` |
+| 58 | function | `execute_chat_tool` |
+| 106 | function | `format_provider_error` |
+| 147 | class | `ChatRequest` |
+| 158 | function | `validate_images` |
+| 205 | function | `_int_header` |
+| 213 | function | `save_provider_headers` |
+| 225 | function | `ai_decide_extensions` |
+| 495 | class | `ExtensionDecisionRequest` |
+| 503 | function | `decide_extensions` |
+| 531 | function | `chat` |
+| 655 | function | `chat.generate` |
 
 ### `gmail_approval.py`
 
@@ -132,6 +132,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 114 | function | `safe_text` |
 | 120 | function | `normalize` |
 | 124 | function | `ensure_digest_coverage` |
+
+### `intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 45 | function | `_result` |
+| 62 | function | `_message` |
+| 74 | function | `_is_single_pending_question` |
+| 94 | function | `_is_new_task_or_cancel` |
+| 99 | function | `_pending_clarification` |
+| 157 | function | `assess_intent` |
+| 183 | function | `_assessment_history` |
+| 196 | function | `_parse_json_object` |
+| 209 | function | `_validated_options` |
+| 222 | function | `assess_intent_with_model` |
 
 ### `google_integrations.py`
 
@@ -546,6 +561,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 183 | function | `KeychainTests.test_remove_saved_key` |
 | 193 | function | `KeychainTests.test_remove_session_preserves_saved_key` |
 | 207 | function | `KeychainTests.test_storage_errors_do_not_expose_secret` |
+
+### `tests/test_chat_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 7 | class | `ChatIntentAssessmentIntegrationTests` |
+| 8 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
+| 17 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
+| 31 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
+| 54 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+
+### `tests/test_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 8 | function | `completion` |
+| 15 | class | `FakeClient` |
+| 16 | function | `FakeClient.__init__` |
+| 23 | function | `FakeClient.with_options` |
+| 27 | function | `FakeClient.create` |
+| 32 | class | `IntentRecoveryTests` |
+| 33 | function | `IntentRecoveryTests.test_no_pending_question_proceeds_without_classifying_new_intent` |
+| 42 | function | `IntentRecoveryTests.test_latest_single_assistant_question_recovers_original_request` |
+| 55 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
+| 80 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
+| 89 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
+| 100 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
+| 111 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
+| 120 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
+| 130 | class | `ModelAssessmentTests` |
+| 131 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
+| 150 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
+| 168 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
+| 178 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
+| 187 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
+| 192 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
 
 ### `tests/test_school_timetable.py`
 

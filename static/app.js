@@ -386,7 +386,7 @@ function updateModelDisplay() {
   const providerName = provider
     ? providerDisplayName(provider)
     : "No provider selected";
-  const model = getSelectedModelInfo()?.name || selectedModel || "No model selected";
+  const model = getSelectedModelInfo()?.name || (selectedModel === provider?.default_model ? provider?.display_model : selectedModel) || "No model selected";
 
   modelButton.textContent = `${providerName} · ${model}`;
   modelButton.title = `Active provider: ${providerName}\nModel: ${model}`;

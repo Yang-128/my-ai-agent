@@ -2,7 +2,7 @@
 import re
 from storage import get_conversation, list_conversations
 
-PROJECT_MARKERS = ("my ai agent", "my-ai-agent", "yang-128/my-ai-agent", "issue #", "github issue")
+PROJECT_MARKERS = ("my-ai-agent", "yang-128/my-ai-agent", "my ai agent project", "my ai agent coding")
 SECRET_PATTERNS = (
     (re.compile(r"(?i)\bgithub_pat_[A-Za-z0-9_]{12,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),

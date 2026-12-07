@@ -302,5 +302,6 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Made unexpected closing delimiters in credential values fail closed through end of input, including closers encountered before any flow collection opener.
 - Extended explicit-key recognition across folded and backslash-continued quoted key lines, and resolve scalar aliases used as explicit credential keys.
 - Changed credential alias analysis to target the exact preceding anchor definition in the same YAML document. Repeated anchor names now resolve to the latest preceding definition without redacting an unrelated definition in another document or an earlier shadowed definition.
+- Restrict document-boundary recognition to column-zero YAML indicators so indented `---` and `...` text inside block scalars cannot split anchor scope.
 - Added direct-redaction and complete retrieval regressions for unexpected closers, multiline quoted explicit credential keys, alias-based explicit credential keys, document-scoped/redefined anchors, and multiline quoted alias lookalikes.
 - Validation pending on the updated PR branch; no source snapshot changes outside the ten reviewed PR #155 files.

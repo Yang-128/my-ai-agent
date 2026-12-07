@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#111214">
+  <meta name="theme-color" content="#0d1118">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="My Agent">
@@ -16,17 +16,17 @@
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">✳</div>
-      <span>My Agent</span>
+      <div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.5 9.5 21.2 12 14.5 14.5 12 21.2 9.5 14.5 2.8 12 9.5 9.5 12 2.8Z"/></svg></div>
+      <div class="brand-copy"><span>My Agent</span><small>PERSONAL AI WORKSPACE</small></div>
     </div>
 
-    <button class="new-chat" onclick="newChat()">＋ New chat</button>
+    <button class="new-chat" onclick="newChat()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button>
 
-    <div class="side-label">NAVIGATION</div>
-    <button class="nav-item active" id="chat-nav">💬 &nbsp; Chat</button>
-    <button class="nav-item" id="usage-nav">📊 &nbsp; Usage</button>
-    <button class="nav-item" id="tools-nav">🧰 &nbsp; Tools</button>
-    <button class="nav-item" id="files-nav">📁 &nbsp; Files</button>
+    <div class="side-label">WORKSPACE</div>
+    <button class="nav-item active" id="chat-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.4-.75L4 20l1.75-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg><span>Chat</span></button>
+    <button class="nav-item" id="usage-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-7"/></svg><span>Usage</span></button>
+    <button class="nav-item" id="tools-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17l3 3 5.3-5.3a4 4 0 0 0 5.3-5.3L15 12.1l-3.1-3.1 2.7-2.6Z"/></svg><span>Tools</span></button>
+    <button class="nav-item" id="files-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v9.7a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V6.5Z"/><path d="M3.5 9h17"/></svg><span>Files</span></button>
 
     <div class="side-label history-label">RECENT</div>
     <div id="history" class="history" role="region" aria-label="Conversation history" tabindex="0">
@@ -39,15 +39,15 @@
         <strong>My AI Agent</strong>
         <span>Personal AI Agent</span>
       </div>
-      <span class="settings">⚙</span>
+      <span class="settings" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></span>
     </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <div class="breadcrumb">Chat</div>
+      <div class="breadcrumb"><span class="breadcrumb-context">WORKSPACE</span><span>/</span>Chat</div>
       <div class="top-right">
-        <a href="/coding" id="coding-mode-link" style="color:inherit;text-decoration:none">Coding</a>
+        <a href="/coding" id="coding-mode-link" class="coding-link">Coding workspace <span aria-hidden="true">↗</span></a>
         <span class="status"><i></i> Online</span>
         <button aria-haspopup="dialog" aria-controls="model-discovery" class="model-button">GPT OSS 120B ▾</button>
       </div>
@@ -55,24 +55,24 @@
 
     <section class="conversation" id="conversation">
       <div class="welcome" id="welcome">
-        <div class="welcome-icon">✳</div>
-        <h1>What can I help you with?</h1>
-
+        <div class="welcome-mark"><div class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.5 9.5 21.2 12 14.5 14.5 12 21.2 9.5 14.5 2.8 12 9.5 9.5 12 2.8Z"/></svg></div><span class="welcome-eyebrow">PERSONAL AI · BETTER UNDERSTANDING</span></div>
+        <h1>A clearer way to <em>get things done.</em></h1>
+        <p>Start with what you have in mind. Your agent will help turn it into the right next step.</p>
         <div class="suggestions">
           <button onclick="useSuggestion('Help me organize my projects')">
-            <span>▦</span>
-            <strong>Organize my work</strong>
-            <small>Plan projects and tasks</small>
+            <span class="suggestion-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></svg></span>
+            <strong>Plan &amp; organize</strong>
+            <small>Turn loose ideas into a clear plan</small>
           </button>
           <button onclick="useSuggestion('Explain a difficult concept to me')">
-            <span>⌘</span>
-            <strong>Learn something</strong>
-            <small>Understand complex ideas</small>
+            <span class="suggestion-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg></span>
+            <strong>Learn &amp; understand</strong>
+            <small>Make a difficult topic feel clear</small>
           </button>
-          <button onclick="useSuggestion('Help me write a Python program')">
-            <span>⌨</span>
-            <strong>Write code</strong>
-            <small>Build and debug programs</small>
+          <button onclick="useSuggestion('Help me write a thoughtful email')">
+            <span class="suggestion-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span>
+            <strong>Write &amp; create</strong>
+            <small>Shape an email, note, or first draft</small>
           </button>
         </div>
       </div>
@@ -181,19 +181,19 @@
 
     <nav id="mobile-navigation" aria-label="Main navigation">
       <button type="button" data-page="chat" class="active" aria-label="Chat">
-        <span>💬</span><small>Chat</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.4-.75L4 20l1.75-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg></span><small>Chat</small>
       </button>
       <button type="button" id="open-history" aria-haspopup="dialog">
-        <span aria-hidden="true">◷</span><small>History</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg></span><small>History</small>
       </button>
       <button type="button" data-page="tools" aria-label="Tools">
-        <span>🧰</span><small>Tools</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17l3 3 5.3-5.3a4 4 0 0 0 5.3-5.3L15 12.1l-3.1-3.1 2.7-2.6Z"/></svg></span><small>Tools</small>
       </button>
       <button type="button" data-page="files" aria-label="Files">
-        <span>📁</span><small>Files</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5h6l2 2h9v9.7a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V6.5Z"/><path d="M3.5 9h17"/></svg></span><small>Files</small>
       </button>
       <button type="button" data-page="usage" aria-label="Usage">
-        <span>📊</span><small>Usage</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-7"/></svg></span><small>Usage</small>
       </button>
     </nav>
   </main>
@@ -301,7 +301,7 @@
     </header>
   </dialog>
 
-  <script src="/static/app.js?v=layout-previews"></script>
+  <script src="/static/app.js?v=premium-ui-20261206"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>

@@ -25,6 +25,57 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn(yaml_second, result)
         self.assertIn("[REDACTED_YAML_BLOCK]", result)
 
+    def test_redacts_yaml_numeric_indentation_and_chomping_indicators(self):
+        cases = [
+            ("AWS_SECRET_ACCESS_KEY: |2-", "yaml-secret-pipe-2-minus-123456"),
+            ("api_key: >4+", "yaml-secret-fold-4-plus-abcdef"),
+            ("refresh_token: |-2", "yaml-secret-pipe-minus-2-987654"),
+            ("client_secret: >+4", "yaml-secret-fold-plus-4-fedcba"),
+        ]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                result = _redact(
+                    "deployment architecture notes\n" + header +
+                    "\n    " + secret + "\n    second-line-secret-123456\n"
+                    "next unindented paragraph"
+                )
+                self.assertNotIn(secret, result)
+                self.assertNotIn("second-line-secret-123456", result)
+                self.assertIn("[REDACTED_YAML_BLOCK]", result)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_yaml_numeric_indicators_do_not_leak_into_final_memory_results(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            ("AWS_SECRET_ACCESS_KEY: |2-", "yaml-final-pipe-2-secret-123456"),
+            ("api_key: >4+", "yaml-final-fold-4-secret-abcdef"),
+            ("refresh_token: |-2", "yaml-final-pipe-minus-secret-987654"),
+            ("client_secret: >+4", "yaml-final-fold-plus-secret-fedcba"),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n" + header + "\n"
+                            "    " + secret + "\n"
+                            "    second-line-secret-987654\n"
+                            "Continuation of deployment architecture notes."
+                        ),
+                    }],
+                }
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("second-line-secret-987654", rendered)
+
     def test_redacts_aws_secret_access_key_assignments(self):
         aws_secret = "aws-secret-access-key-value-123456789"
         result = _redact("AWS_SECRET_ACCESS_KEY=" + aws_secret)

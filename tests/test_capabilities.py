@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -257,6 +258,16 @@ class CapabilityTests(unittest.TestCase):
                 "expiration_date": "2025-01-01",
             },
             {
+                "id": "provider/future-retirement",
+                "pricing": {"prompt": "0.1", "completion": "0.2"},
+                "architecture": {
+                    "input_modalities": ["text"],
+                    "output_modalities": ["text"],
+                },
+                "supported_parameters": ["tools"],
+                "expiration_date": (date.today() + timedelta(days=30)).isoformat(),
+            },
+            {
                 "id": "provider/image-generator",
                 "pricing": {"prompt": "0", "completion": "0"},
                 "architecture": {
@@ -283,7 +294,8 @@ class CapabilityTests(unittest.TestCase):
 
         by_id = {model["id"]: model for model in models}
         self.assertEqual(set(by_id), {
-            "provider/free-chat:free", "provider/paid-vision-chat"
+            "provider/free-chat:free", "provider/paid-vision-chat",
+            "provider/future-retirement",
         })
         self.assertTrue(by_id["provider/free-chat:free"]["free"])
         self.assertFalse(by_id["provider/paid-vision-chat"]["free"])

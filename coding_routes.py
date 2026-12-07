@@ -17,7 +17,7 @@ from runtime import RESOURCE_DIR
 from terminal_runner import CodingError, CodingCancelled
 from github_coding import connect_github, disconnect_github, github_status, fetch_issue as github_fetch_issue
 from workplace_memory import search_project_memory
-from github_coding import publish_snapshot, open_pull_request
+from github_coding import publish_snapshot, open_pull_request, list_branches as github_list_branches, read_pull_request as github_read_pull_request
 
 router = APIRouter()
 LOCK = threading.Lock()
@@ -198,6 +198,24 @@ def workplace_memory_search(request: Request, body: MemorySearchRequest):
     try:
         return search_project_memory(body.query, issue_number=body.issue)
     except (CodingError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/api/coding/github/branches")
+def github_branches(request: Request):
+    local_request(request)
+    try:
+        return {"branches": github_list_branches()}
+    except CodingError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/api/coding/github/pull-requests/{number}")
+def github_pull_request(request: Request, number: int):
+    local_request(request)
+    try:
+        return github_read_pull_request(number)
+    except CodingError as exc:
         raise HTTPException(422, str(exc)) from exc
 
 

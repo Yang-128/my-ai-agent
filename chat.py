@@ -608,7 +608,7 @@ def chat(request: ChatRequest):
         clarification_reply = intent_result["question"].strip()
         options = intent_result.get("options") or []
         if options:
-            clarification_reply += "\\nOptions: " + " / ".join(options)
+            clarification_reply += "\nOptions: " + " / ".join(options)
         save_message(
             request.conversation_id,
             "assistant",
@@ -624,8 +624,8 @@ def chat(request: ChatRequest):
         if original_request:
             message = (
                 original_request
-                + "\\n\\nClarification answers (preserve all constraints):\\n"
-                + "\\n".join(f"- {answer}" for answer in answers)
+                + "\n\nClarification answers (preserve all constraints):\n"
+                + "\n".join(f"- {answer}" for answer in answers)
             )
 
     updated = get_conversation(request.conversation_id)
@@ -1743,7 +1743,7 @@ def chat(request: ChatRequest):
                     event_count = len(calendar_proposal.get("pending_ids", []))
                     proposal_parts.append(
                         f"I've prepared {event_count} Google Calendar change(s). "
-                        "Review the details and approve or decline the batch below.\\n\\n"
+                        "Review the details and approve or decline the batch below.\n\n"
                         "<!--CALENDAR_APPROVAL:"
                         + json.dumps(calendar_proposal, ensure_ascii=False)
                         + "-->"
@@ -1770,13 +1770,13 @@ def chat(request: ChatRequest):
                 else:
                     proposal_parts.append(
                         "I've prepared an email. Review the recipient, subject, and message, "
-                        "then approve or decline sending it.\\n\\n"
+                        "then approve or decline sending it.\n\n"
                         "<!--GMAIL_APPROVAL:"
                         + json.dumps(gmail_proposal, ensure_ascii=False)
                         + "-->"
                     )
 
-            full_reply = "\\n\\n".join(proposal_parts) if proposal_parts else (result.content or "")
+            full_reply = "\n\n".join(proposal_parts) if proposal_parts else (result.content or "")
             if daily_digest is not None and not proposal_parts:
                 full_reply = ensure_digest_coverage(full_reply, daily_digest)
 

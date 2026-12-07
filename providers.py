@@ -447,6 +447,7 @@ def get_available_models(provider_name, *, strict=False):
 
                 if (
                     "generateContent" not in methods
+                    or model_id not in config["recommended"]
                     or not model_id.startswith("gemini-")
                     or any(model_id == blocked or model_id.startswith(blocked + "-")
                            for blocked in UNAVAILABLE_GEMINI_CHAT_MODELS)

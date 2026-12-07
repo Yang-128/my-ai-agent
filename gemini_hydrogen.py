@@ -142,6 +142,10 @@ class HydrogenBudget:
         self.reserved_input_tokens = 0
         return float(self.spent)
 
+    def release(self):
+        self.reserved = Decimal("0")
+        self.reserved_input_tokens = 0
+
     def settle_reserved_maximum(self):
         self.spent += self.reserved
         self.reserved = Decimal("0")

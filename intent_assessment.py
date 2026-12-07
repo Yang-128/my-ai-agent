@@ -38,10 +38,10 @@ _NEW_TASK_RE = re.compile(
     r"(?:explain|tell me|help me|find|search|recommend|suggest|write|make|create|build|"
     r"calculate|compare|book|schedule|translate|remind|set|draft|summarize)\b|"
     r"^(?:i need you to|i want you to|i'd like to|i would like to|set up|set a reminder|"
-    r"remind me to|look up|search for)\\b|"
+    r"remind me to|look up|search for)\b|"
     r"^(?:book|schedule|translate|calculate|find|search|recommend|suggest|write|make|create|"
-    r"build|draft|summarize|remind me|look up|search for)\\b|"
-    r"^help\\s+me\\s+(?:with|learn|understand|build|make|write|plan)\\b",
+    r"build|draft|summarize|remind me|look up|search for)\b|"
+    r"^help\s+me\s+(?:with|learn|understand|build|make|write|plan)\b",
     re.IGNORECASE,
 )
 _FORMAT_QUESTION_RE = re.compile(

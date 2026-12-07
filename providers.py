@@ -337,11 +337,17 @@ def openrouter_chat_models(catalog, *, free_only=False):
         ):
             continue
 
-        supports_image = "image" in inputs
-        supports_document = "file" in inputs or "pdf" in inputs
-        if free_only:
-            supports_image = supports_image and str(pricing.get("image", "0")) in zero_prices
-            supports_document = supports_document and str(pricing.get("file", "0")) in zero_prices
+        # A zero-priced text model may still charge separately for image/file
+        # input. Keep it as a free text model but do not advertise that modality
+        # as included in the free tier.
+        supports_image = (
+            "image" in inputs
+            and (not is_free or str(pricing.get("image", "0")) in zero_prices)
+        )
+        supports_document = (
+            ("file" in inputs or "pdf" in inputs)
+            and (not is_free or str(pricing.get("file", "0")) in zero_prices)
+        )
 
         models.append({
             "id": model["id"],

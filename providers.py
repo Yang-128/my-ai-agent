@@ -517,9 +517,15 @@ def get_available_models(provider_name, *, strict=False):
             # with the native catalogue so a native generateContent-only model
             # is not offered unless the actual app endpoint also exposes it.
             client = get_provider_client(provider_name)
+            compatible_page = client.models.list()
+            compatible_listing = (
+                compatible_page.auto_paging_iter()
+                if hasattr(compatible_page, "auto_paging_iter")
+                else compatible_page
+            )
             compatible_models = {
                 str(model.id).removeprefix("models/")
-                for model in client.models.list()
+                for model in compatible_listing
                 if getattr(model, "id", None)
             }
 

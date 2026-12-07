@@ -182,6 +182,7 @@ class CapabilityTests(unittest.TestCase):
             SimpleNamespace(id="openai/gpt-oss-120b", active=True, context_window=131072),
             SimpleNamespace(id="llama-3.3-70b-versatile", active=True, context_window=131072),
             SimpleNamespace(id="minimaxai/minimax-m2.7", active=True, context_window=196608),
+            SimpleNamespace(id="qwen/qwen3.6-27b", active=True, context_window=131072),
             SimpleNamespace(id="qwen/qwen3.8-27b", active=True, context_window=131072),
             SimpleNamespace(id="meta-models/muse-spark-open", active=True, context_window=131072),
             SimpleNamespace(id="whisper-large-v3", active=True, context_window=0),
@@ -202,10 +203,11 @@ class CapabilityTests(unittest.TestCase):
         by_id = {model["id"]: model for model in models}
         self.assertEqual(set(by_id), {
             "openai/gpt-oss-120b", "llama-3.3-70b-versatile",
-            "minimaxai/minimax-m2.7", "qwen/qwen3.8-27b",
-            "meta-models/muse-spark-open",
+            "minimaxai/minimax-m2.7", "qwen/qwen3.6-27b",
+            "qwen/qwen3.8-27b", "meta-models/muse-spark-open",
         })
         self.assertTrue(all(model["capabilities"]["tools"] for model in models))
+        self.assertTrue(by_id["qwen/qwen3.6-27b"]["capabilities"]["image"])
         self.assertTrue(by_id["qwen/qwen3.8-27b"]["capabilities"]["image"])
         self.assertTrue(by_id["meta-models/muse-spark-open"]["capabilities"]["image"])
 

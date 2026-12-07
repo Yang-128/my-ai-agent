@@ -157,14 +157,14 @@ def _is_binary_question(question: str) -> bool:
     normalized = question.strip()
     if not re.match(
         r"^(?:is|are|am|was|were|do|does|did|can|could|would|will|"
-        r"should|have|has|had)\\b",
+        r"should|have|has|had)\b",
         normalized,
         re.IGNORECASE,
     ):
         return False
 
     # A yes/no response cannot resolve an explicit either/or choice.
-    if re.search(r"\\b(?:or|either|versus|vs\\.?)\\b|/", normalized, re.IGNORECASE):
+    if re.search(r"\b(?:or|either|versus|vs\.?)\b|/", normalized, re.IGNORECASE):
         return False
     return True
 

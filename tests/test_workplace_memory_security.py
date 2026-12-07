@@ -2308,5 +2308,48 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
         self.assertIn("endpoint: keep-after-plain-scalar", rendered)
 
+
+    def test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor(self):
+        secret = "explicit-inline-anchor-shadow-secret-20261207"
+        source = (
+            "source_value: &credential " + secret + "\n"
+            "? api_key: |\n"
+            "    &credential literal block content not an anchor\n"
+            "refresh_token: *credential\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertNotIn("literal block content not an anchor", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-explicit-inline-anchor-shadow-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "source_value: &credential " + secret + "\n"
+                    "? api_key: |\n"
+                    "    &credential literal block content not an anchor\n"
+                    "refresh_token: *credential\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
 if __name__ == "__main__":
     unittest.main()

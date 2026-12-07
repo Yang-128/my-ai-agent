@@ -6,6 +6,9 @@
 2. Open its model selector and API-key guide.
 3. Obtain an API key from the provider.
 4. Enter the key and select Validate and connect.
+5. On macOS, optionally select “Remember this API key in macOS Keychain” before connecting.
+
+Keys entered in the form are temporary by default. See [Provider Configuration Management](PROVIDER_CONFIGURATION.md) for credential precedence and provider settings.
 
 ## Authentication
 
@@ -24,18 +27,21 @@ remaining quota or compatibility with a particular model.
 - Validation does not follow HTTP redirects.
 - Credentials are not included in status responses.
 - Failed validation does not replace existing credentials.
-- New credentials are stored in server memory.
-- Restarting the server clears session credentials.
-- Removing a session credential restores any existing .env key.
-- Existing environment credentials are not modified.
+- Credentials entered through the connection form are stored in server memory by default; restarting the server clears them.
+- On macOS, users may explicitly save a credential in native Keychain instead.
+- Credential lookup priority is session credential, saved macOS Keychain credential, then environment credential.
+- Credential status responses and provider-configuration exports do not include secret values.
+- Failed validation does not replace an existing credential.
+- Removing a session credential exposes the next available credential source; environment credentials are not modified.
 - Provider-side revocation must be performed with the provider.
 
 ## Limitations
 
-Persistent OS-backed credential storage is not implemented.
+Persistent native Keychain storage is supported on macOS only. Windows and Linux do not currently have an equivalent persistent credential backend; session credentials and environment configuration remain available.
 Live authentication and inference compatibility depend on each
-provider and account. Free-model discovery does not guarantee
-that inference will be free.
+provider and account. Authentication does not establish free-tier
+eligibility, remaining quota or model compatibility. Free-model
+discovery does not guarantee that inference will be free.
 
 ## Validation results — November 26, 2026
 

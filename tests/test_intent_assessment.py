@@ -234,7 +234,7 @@ class ModelAssessmentTests(unittest.TestCase):
         call = client.calls[0]
         self.assertEqual(call["model"], "selected-model")
         self.assertEqual(call["temperature"], 0)
-        self.assertEqual(call["max_tokens"], 180)
+        self.assertEqual(call["max_tokens"], 220)
         self.assertNotIn("tools", call)
         self.assertNotIn("stream", call)
 

@@ -455,9 +455,18 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                 totals["input"] += incoming
                 totals["output"] += outgoing
                 if budget_guard is not None:
+                    if reported is None or incoming <= 0 or outgoing <= 0:
+                        budget_guard.settle_reserved_maximum()
+                        reason = "Gemini 4 Hydrogen usage telemetry missing; conservatively charged the reserved maximum and stopped paid inference."
+                        emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                        break
                     budget_guard.settle(incoming, outgoing)
                     emit("status", {"message": "Gemini 4 Hydrogen paid usage accounted.",
                                     "paid_budget": budget_guard.report()})
+                    if budget_guard.overrun:
+                        reason = "Gemini 4 Hydrogen usage exceeded its preflight reservation; further paid requests were stopped."
+                        emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                        break
                 usage(incoming, outgoing)
                 emit("usage", dict(totals))
                 if stop.is_set():

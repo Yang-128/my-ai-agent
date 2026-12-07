@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from coding_agent import MODEL
 from coding_chain import catalog, run_chain, SUPPORTED, MAX_STAGES
@@ -60,7 +60,7 @@ class StartRequest(BaseModel):
 
 
 class GitHubConnectRequest(BaseModel):
-    token: str = Field(min_length=20, max_length=512)
+    token: SecretStr
 
 
 class PublishRequest(BaseModel):
@@ -192,8 +192,11 @@ def github_connection_status(request: Request):
 @router.post("/api/coding/github/connect")
 def github_connection_create(request: Request, body: GitHubConnectRequest):
     local_request(request)
+    token = body.token.get_secret_value()
+    if not 20 <= len(token) <= 512:
+        raise HTTPException(422, "GitHub token must be between 20 and 512 characters.")
     try:
-        return connect_github(body.token)
+        return connect_github(token)
     except CodingError as exc:
         raise HTTPException(422, str(exc)) from exc
 

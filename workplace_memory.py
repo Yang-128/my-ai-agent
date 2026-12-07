@@ -1003,7 +1003,39 @@ def _yaml_collect_credential_aliases(lines):
         if explicit.startswith("?") and (
             len(explicit) == 1 or explicit[1] in " \t"
         ):
-            pending_explicit_indent = parent_indent
+            inline = _yaml_parse_mapping_entry(explicit[1:])
+            if inline:
+                inline_value = inline[2]
+                inline_cleaned = _yaml_strip_comment(inline_value).strip(" \t")
+                inline_position = _yaml_skip_node_properties(inline_cleaned)
+                inline_candidate = inline_cleaned[inline_position:].strip(" \t")
+                if _yaml_is_block_scalar(inline_value):
+                    mask_block_body(
+                        line_index,
+                        parent_indent,
+                        _yaml_block_scalar_indent(inline_value),
+                    )
+                elif _yaml_empty_value(inline_value):
+                    continuation = _yaml_find_continuation_block_scalar(
+                        lines, line_index, parent_indent
+                    )
+                    if continuation is not None and continuation[0] == "block":
+                        mask_block_body(
+                            continuation[1],
+                            parent_indent,
+                            continuation[3],
+                        )
+                elif inline_candidate and not inline_candidate.startswith(
+                    ("[", "{", "'", '"', "|", ">", "*", "!")
+                ):
+                    scalar_end = _yaml_indented_subtree_end(
+                        lines, line_index + 1, parent_indent
+                    )
+                    scalar_text_lines.update(
+                        range(line_index + 1, min(scalar_end, len(lines)))
+                    )
+            else:
+                pending_explicit_indent = parent_indent
             continue
 
         entry = _yaml_parse_mapping_entry(rest)

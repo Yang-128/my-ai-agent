@@ -1,0 +1,196 @@
+import json
+import unittest
+from types import SimpleNamespace
+
+from intent_assessment import assess_intent, assess_intent_with_model
+
+
+def completion(content, usage=None):
+    return SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=content))],
+        usage=usage,
+    )
+
+
+class FakeClient:
+    def __init__(self, response):
+        self.response = response
+        self.calls = []
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(create=self.create)
+        )
+
+    def with_options(self, **kwargs):
+        self.options = kwargs
+        return self
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.response
+
+
+class IntentRecoveryTests(unittest.TestCase):
+    def test_no_pending_question_proceeds_without_classifying_new_intent(self):
+        history = [
+            {"role": "user", "content": "What is 15% of 80?"},
+            {"role": "assistant", "content": "12."},
+        ]
+        result = assess_intent("Thanks.", history)
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
+
+    def test_latest_single_assistant_question_recovers_original_request(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        result = assess_intent("Software engineering internship.", history)
+        context = result["clarification_context"]
+        self.assertEqual(result["intent_type"], "clarification_answer")
+        self.assertEqual(context["original_request"], "Help me prepare for an interview.")
+        self.assertEqual(context["clarification_question"], "What role is the interview for?")
+        self.assertEqual(context["answers"], ["Software engineering internship."])
+        self.assertEqual(context["answer"], "Software engineering internship.")
+
+    def test_multiple_clarifications_preserve_all_prior_answers(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+            {"role": "user", "content": "Software engineering."},
+            {"role": "assistant", "content": "What level is the position?"},
+            {"role": "user", "content": "Internship."},
+            {"role": "assistant", "content": "Which programming language should we focus on?"},
+        ]
+        result = assess_intent("Python.", history)
+        context = result["clarification_context"]
+        self.assertEqual(context["original_request"], "Help me prepare for an interview.")
+        self.assertEqual(
+            context["answers"],
+            ["Software engineering.", "Internship.", "Python."],
+        )
+        self.assertEqual(
+            context["clarification_questions"],
+            [
+                "What role is the interview for?",
+                "What level is the position?",
+                "Which programming language should we focus on?",
+            ],
+        )
+
+    def test_new_question_is_not_attached_to_pending_context(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        result = assess_intent("What is the capital of France?", history)
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
+
+    def test_cancellation_is_not_attached_to_pending_context(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        for message in ("Never mind.", "Cancel that", "Forget it"):
+            with self.subTest(message=message):
+                result = assess_intent(message, history)
+                self.assertEqual(result["intent_type"], "direct")
+                self.assertIsNone(result["clarification_context"])
+
+    def test_long_or_multi_question_assistant_message_is_not_pending(self):
+        history = [
+            {"role": "user", "content": "Help me prepare."},
+            {
+                "role": "assistant",
+                "content": "I can help with that. What role is it for? What level?",
+            },
+        ]
+        result = assess_intent("Software engineering.", history)
+        self.assertIsNone(result["clarification_context"])
+
+    def test_non_assistant_latest_message_is_not_pending(self):
+        history = [
+            {"role": "user", "content": "Help me prepare."},
+            {"role": "assistant", "content": "What role is it for?"},
+            {"role": "user", "content": "Software engineering."},
+        ]
+        result = assess_intent("Internship.", history)
+        self.assertIsNone(result["clarification_context"])
+
+
+class ModelAssessmentTests(unittest.TestCase):
+    def test_proceed_uses_selected_model_once_without_tools_or_streaming(self):
+        client = FakeClient(completion(
+            '{"decision":"proceed","confidence":"high"}',
+            SimpleNamespace(prompt_tokens=12, completion_tokens=3),
+        ))
+        result = assess_intent_with_model(
+            "What is 2 + 2?", [], client, "selected-model"
+        )
+        self.assertFalse(result["needs_clarification"])
+        self.assertEqual(result["_usage"], {"input_tokens": 12, "output_tokens": 3})
+        self.assertEqual(client.options, {"timeout": 4.0, "max_retries": 0})
+        self.assertEqual(len(client.calls), 1)
+        call = client.calls[0]
+        self.assertEqual(call["model"], "selected-model")
+        self.assertEqual(call["temperature"], 0)
+        self.assertEqual(call["max_tokens"], 180)
+        self.assertNotIn("tools", call)
+        self.assertNotIn("stream", call)
+
+    def test_clarification_has_one_question_and_bounded_options(self):
+        client = FakeClient(completion(
+            json.dumps({
+                "decision": "clarify",
+                "confidence": "high",
+                "question": "Would you like a full revision or targeted suggestions?",
+                "options": ["Full revision", "Targeted suggestions"],
+            })
+        ))
+        result = assess_intent_with_model(
+            "Correct my essay.", [], client, "selected-model"
+        )
+        self.assertTrue(result["needs_clarification"])
+        self.assertEqual(result["intent_type"], "semantic_clarification")
+        self.assertEqual(result["question"], "Would you like a full revision or targeted suggestions?")
+        self.assertEqual(result["options"], ["Full revision", "Targeted suggestions"])
+        self.assertIsNone(result["clarification_context"])
+
+    def test_missing_usage_metadata_does_not_fail_assessment(self):
+        client = FakeClient(completion(
+            '{"decision":"proceed","confidence":"medium"}'
+        ))
+        result = assess_intent_with_model(
+            "Summarize this.", [], client, "selected-model"
+        )
+        self.assertFalse(result["needs_clarification"])
+        self.assertNotIn("_usage", result)
+
+    def test_low_confidence_clarification_proceeds(self):
+        client = FakeClient(completion(
+            '{"decision":"clarify","confidence":"low","question":"Which one?"}'
+        ))
+        result = assess_intent_with_model(
+            "Do the task.", [], client, "selected-model"
+        )
+        self.assertFalse(result["needs_clarification"])
+
+    def test_malformed_response_raises_for_caller_fail_open_boundary(self):
+        client = FakeClient(completion("not json"))
+        with self.assertRaises(ValueError):
+            assess_intent_with_model("Do the task.", [], client, "selected-model")
+
+    def test_invalid_multiple_questions_are_rejected(self):
+        client = FakeClient(completion(
+            json.dumps({
+                "decision": "clarify",
+                "confidence": "high",
+                "question": "Which file should I review? What format?",
+            })
+        ))
+        with self.assertRaises(ValueError):
+            assess_intent_with_model("Review this.", [], client, "selected-model")
+
+
+if __name__ == "__main__":
+    unittest.main()

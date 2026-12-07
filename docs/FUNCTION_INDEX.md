@@ -138,17 +138,20 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 47 | function | `_result` |
-| 64 | function | `_message` |
-| 76 | function | `_pending_question_text` |
-| 84 | function | `_is_single_pending_question` |
-| 112 | function | `_is_new_task_or_cancel` |
-| 117 | function | `_pending_clarification` |
-| 177 | function | `assess_intent` |
-| 203 | function | `_assessment_history` |
-| 216 | function | `_parse_json_object` |
-| 229 | function | `_validated_options` |
-| 242 | function | `assess_intent_with_model` |
+| 72 | function | `_result` |
+| 89 | function | `_message` |
+| 101 | function | `_serialized_options` |
+| 116 | function | `_pending_question_text` |
+| 123 | function | `_is_single_pending_question` |
+| 148 | function | `_is_contextual_format_answer` |
+| 155 | function | `_clarification_answer_context` |
+| 163 | function | `_is_new_task_or_cancel` |
+| 173 | function | `_pending_clarification` |
+| 233 | function | `assess_intent` |
+| 258 | function | `_assessment_history` |
+| 271 | function | `_parse_json_object` |
+| 284 | function | `_validated_options` |
+| 310 | function | `assess_intent_with_model` |
 
 ### `google_integrations.py`
 

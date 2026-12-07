@@ -126,16 +126,16 @@
 
 ### Account-specific catalogs and compatible chat capabilities
 
-- **L769–L771** `static/app.js` refreshes provider status from `GET /api/providers`; **L354–L374** `populateModelSelector()` combines the authenticated model list with the separate free-model catalog.
-- **L548–L569** `app.py` returns provider configuration, default model, and account-visible model entries.
-- **L448** `providers.py` is the shared account-specific catalog entry point.
-- **L466–L492** `providers.py` enumerates active Groq Models API IDs. Chat-capable hosted models are retained without a stale short allowlist; tool and known image capabilities are attached separately.
-- **L504–L513** `providers.py` requests OpenRouter text-output models that advertise the `tools` parameter and returns both paid and zero-priced compatible chat models. **L304–L344** separates all chat models from the free-only variant; **L317–L330** excludes expired/deprecated entries but leaves future retirement dates available.
-- **L515–L562** `providers.py` intersects Google's paginated OpenAI-compatible model list (the endpoint this application uses) with the native paginated ListModels data, `generateContent`, and non-chat filters. It canonicalizes with `baseModelId` and preserves the two exact account-specific Gemini exclusions.
-- **L411–L428** `providers.py` centralizes provider-specific chat eligibility; **L431–L458** `discover_free_models()` applies it to free-model discovery.
-- **L430–L441** `app.py` exposes the separate free-model endpoint; **L81–L120** `provider_ranking.py` builds public free-provider recommendations.
-- **L12–L25** `coding_chain.py` uses free, tool-capable discoveries for the optional coding fallback catalog.
-- **L56** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and model variants; **L178** checks active Groq models; **L244 / L342** check paid/free OpenRouter chat retention and image pricing.
+- **L769–L782** `static/app.js` refreshes provider status from `GET /api/providers`; **L354–L374** `populateModelSelector()` combines the authenticated model list with the separate free-model catalog.
+- **L548–L569** `app.py` returns provider configuration, default model, and account-visible model entries; **L430–L441** exposes the independent free-model discovery endpoint.
+- **L468** `providers.py` is the shared account-specific model-discovery entry point.
+- **L488–L506** `providers.py` enumerates the authenticated Groq Models API list, retaining active general chat models rather than relying on a stale short allowlist. Tool-call support is enabled for hosted chat models; vision capability is tracked separately.
+- **L512–L520** `providers.py` requests OpenRouter's text-output models that advertise the `tools` parameter and returns both paid and zero-priced compatible chat models. **L310–L362** separates all chat models from the free-only variant; **L86 / L326–L329** excludes only expired or explicitly deprecated models, not future retirement dates.
+- **L521–L578** `providers.py` intersects Google's paginated OpenAI-compatible model list (the endpoint this application actually calls) with the native paginated ListModels data and `generateContent`. It canonicalizes through `baseModelId`; Gemini 3.8 Flash and 3.7 Flash remain exact account-specific exclusions.
+- **L69–L98 / L417–L428** `providers.py` filters task-specific endpoints using token-aware model-name checks, avoiding broad substring exclusions.
+- **L437–L464** `discover_free_models()` applies the same eligibility rules to the free-model picker; **L81–L115** `provider_ranking.py` assembles public free-provider recommendations.
+- **L12–L25** `coding_chain.py` uses only free, tool-capable discoveries for the optional coding fallback catalog.
+- **L58** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and model variants; **L181** checks active Groq models; **L247 / L345** check paid/free OpenRouter chat retention and image pricing.
 
 ## Conversation history and titles
 

@@ -80,6 +80,15 @@ class CapabilityTests(unittest.TestCase):
                      "inputTokenLimit": 256000,
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-3.8-flash",
+                     "baseModelId": "gemini-3.8-flash",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.8-flash-preview-04-01",
+                     "baseModelId": "gemini-3.8-flash",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.8-flash-lite",
+                     "baseModelId": "gemini-3.8-flash-lite",
+                     "displayName": "Gemini 3.8 Flash-Lite",
+                     "inputTokenLimit": 256000,
                      "supportedGenerationMethods": ["generateContent"]},
                     {"name": "models/gemini-3.7-flash",
                      "supportedGenerationMethods": ["generateContent"]},
@@ -105,7 +114,8 @@ class CapabilityTests(unittest.TestCase):
         by_id = {model["id"]: model for model in models}
         self.assertEqual(set(by_id), {
             "gemini-3.5-flash-lite", "gemini-3.6-flash",
-            "gemini-4-hydrogen", "gemma-4-26b-a4b-it",
+            "gemini-3.8-flash-lite", "gemini-4-hydrogen",
+            "gemma-4-26b-a4b-it",
         })
         self.assertEqual(by_id["gemini-4-hydrogen"]["context_length"], 1000000)
         self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["tools"])
@@ -120,13 +130,12 @@ class CapabilityTests(unittest.TestCase):
         )
         for model_id in (
             "gemini-3.5-flash-lite", "gemini-3.6-flash",
-            "gemini-4-hydrogen", "gemini-4-carbon",
+            "gemini-3.8-flash-lite", "gemini-4-hydrogen", "gemini-4-carbon",
             "gemini-3.1-pro-preview", "gemma-4-26b-a4b-it",
         ):
             self.assertTrue(is_supported_chat_model("gemini", model_id), model_id)
         for model_id in (
             "gemini-3.8-flash", "gemini-3.7-flash",
-            "gemini-3.8-flash-001", "gemini-3.7-flash-preview",
             "gemini-3.8-live", "gemini-3.1-flash-image",
             "gemini-embedding-001",
         ):
@@ -199,7 +208,8 @@ class CapabilityTests(unittest.TestCase):
         ids = {model["id"] for model in models}
         self.assertEqual(ids, {
             "gemini-3.5-flash-lite", "gemini-3.6-flash",
-            "gemini-4-hydrogen", "gemma-4-26b-a4b-it",
+            "gemini-3.8-flash-lite", "gemini-4-hydrogen",
+            "gemma-4-26b-a4b-it",
         })
         self.assertTrue(all(model["capabilities"]["tools"] for model in models))
 
@@ -235,6 +245,16 @@ class CapabilityTests(unittest.TestCase):
                     "output_modalities": ["text"],
                 },
                 "supported_parameters": ["temperature"],
+            },
+            {
+                "id": "provider/expired-chat",
+                "pricing": {"prompt": "0", "completion": "0"},
+                "architecture": {
+                    "input_modalities": ["text"],
+                    "output_modalities": ["text"],
+                },
+                "supported_parameters": ["tools"],
+                "expiration_date": "2025-01-01",
             },
             {
                 "id": "provider/image-generator",

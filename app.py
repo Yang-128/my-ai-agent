@@ -157,16 +157,18 @@ def resolve_browser_path(relative_path: str = "") -> Path:
 
 
 def resolve_documents_path(relative_path: str = "") -> Path:
-    target = (DOCUMENTS_ROOT / relative_path).resolve()
-    if not target.is_relative_to(DOCUMENTS_ROOT):
+    documents_root = Path(DOCUMENTS_ROOT).resolve()
+    target = (documents_root / relative_path).resolve()
+    if not target.is_relative_to(documents_root):
         raise HTTPException(status_code=403, detail="Access outside the documents folder is not allowed.")
-    if any(part.startswith(".") for part in target.relative_to(DOCUMENTS_ROOT).parts):
+    if any(part.startswith(".") for part in target.relative_to(documents_root).parts):
         raise HTTPException(status_code=403, detail="Hidden files are not available.")
     return target
 
 
 @app.get("/api/documents")
 def browse_documents(path: str = ""):
+    documents_root = Path(DOCUMENTS_ROOT).resolve()
     directory = resolve_documents_path(path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Path is not a directory.")
@@ -177,12 +179,12 @@ def browse_documents(path: str = ""):
             try:
                 if entry.is_symlink():
                     continue
-                item_path = resolve_documents_path(entry.name if directory == DOCUMENTS_ROOT else str(entry.relative_to(DOCUMENTS_ROOT)))
+                item_path = resolve_documents_path(entry.name if directory == documents_root else str(entry.relative_to(documents_root)))
                 if not item_path.exists() or not (item_path.is_dir() or item_path.is_file()):
                     continue
                 items.append({
                     "name": item_path.name,
-                    "path": item_path.relative_to(DOCUMENTS_ROOT).as_posix(),
+                    "path": item_path.relative_to(documents_root).as_posix(),
                     "type": "directory" if item_path.is_dir() else "file",
                     "size": None if item_path.is_dir() else item_path.stat().st_size,
                     "modified": item_path.stat().st_mtime,
@@ -193,7 +195,7 @@ def browse_documents(path: str = ""):
         raise HTTPException(status_code=400, detail=str(error))
 
     items.sort(key=lambda item: (item["type"] != "directory", item["name"].lower()))
-    parts = directory.relative_to(DOCUMENTS_ROOT).parts
+    parts = directory.relative_to(documents_root).parts
     return {
         "path": "/".join(parts),
         "parent": "/".join(parts[:-1]) if parts else None,
@@ -231,6 +233,7 @@ def read_document_content(path: str, layout: bool = False):
     from docx.opc.exceptions import PackageNotFoundError
     from pypdf.errors import PdfReadError
 
+    documents_root = Path(DOCUMENTS_ROOT).resolve()
     target = resolve_documents_path(path)
     if not target.is_file():
         raise HTTPException(status_code=404, detail="File not found.")
@@ -326,7 +329,7 @@ def read_document_content(path: str, layout: bool = False):
 
     return {
         "name": target.name,
-        "path": target.relative_to(DOCUMENTS_ROOT).as_posix(),
+        "path": target.relative_to(documents_root).as_posix(),
         "size": size,
         "content": content,
         **({"layout": preview} if layout else {}),

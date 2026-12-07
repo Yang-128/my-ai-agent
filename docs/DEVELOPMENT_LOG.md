@@ -128,3 +128,11 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Preserved the original six-argument worker call interface while keeping workplace memory and paid inference disabled by default.
 - The existing cancellation/checkpoint-recovery route regression passes after the change.
 - Full integration validation remains pending.
+
+
+## 2026-12-06 — Canonical document-root validation
+
+- Normalized the configured document root before resolving and checking document paths, including browser listings and preview-relative paths.
+- Normalized the configured Mac home root before validating generated-document destinations.
+- Preserved containment checks for traversal and symlink escapes; no additional filesystem locations were allowed.
+- All 8 document-generation regression tests passed, including temporary-root previews, downloads, PDF creation and failure preservation.

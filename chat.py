@@ -44,6 +44,23 @@ from gmail_digest import (
 
 router = APIRouter()
 
+PAID_CODING_ONLY_MODELS = frozenset({"gemini-4-hydrogen"})
+
+
+def _is_paid_coding_only_model(provider, model):
+    """Return whether a model is reserved for explicitly budgeted coding runs."""
+    normalized = str(model or "").strip().lower().removeprefix("models/")
+    return provider == "gemini" and normalized in PAID_CODING_ONLY_MODELS
+
+
+def _reject_paid_coding_model(provider, model):
+    if _is_paid_coding_only_model(provider, model):
+        raise HTTPException(
+            status_code=403,
+            detail="This paid model is available only through the explicitly approved, budgeted coding workflow.",
+        )
+
+
 
 def _build_execution_messages(conversation):
     """Build provider history while restoring private per-message attachments."""
@@ -529,6 +546,7 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
     try:
         model = request.model or get_provider_model(request.provider)
+        _reject_paid_coding_model(request.provider, model)
         available = get_all_tool_definitions()
         conversation = (
             get_conversation(request.conversation_id)
@@ -538,6 +556,8 @@ def decide_extensions(request: ExtensionDecisionRequest):
         return ai_decide_extensions(
             message, request.provider, model, available, history
         )
+    except HTTPException:
+        raise
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
     except Exception as error:
@@ -587,8 +607,9 @@ def chat(request: ChatRequest):
             )
 
     try:
-        client = get_provider_client(request.provider)
         selected_model = request.model or get_provider_model(request.provider)
+        _reject_paid_coding_model(request.provider, selected_model)
+        client = get_provider_client(request.provider)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 

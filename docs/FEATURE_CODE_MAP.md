@@ -18,72 +18,72 @@
 
 ### Page structure — `static/index.html`
 
-- **L82** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
-- **L90** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
-- **L94** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
-- **L99** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
-- **L103** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
+- **L83** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
+- **L91** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
+- **L95** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
+- **L100** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
+- **L104** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
 
 ### Frontend behavior — `static/app.js`
 
-- **L2066** Page navigation: `async function showUsage() {`
-- **L2081** Return navigation: `function showChat() {`
-- **L2096** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2140** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2149** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2158** Usage API request: `const response = await fetch("/api/usage");`
-- **L2210** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2223** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2330** Quota formatting: `function quotaText(used, limit) {`
-- **L2445** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2469** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2162** Page navigation: `async function showUsage() {`
+- **L2177** Return navigation: `function showChat() {`
+- **L2192** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2236** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2245** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2254** Usage API request: `const response = await fetch("/api/usage");`
+- **L2306** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2319** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2426** Quota formatting: `function quotaText(used, limit) {`
+- **L2541** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2565** Refresh event: `.addEventListener("click", refreshUsage);`
 
 ### Backend API and refresh — `app.py`
 
-- **L556** Usage route: `@app.get("/api/usage")`
-- **L557** Usage API handler: `def daily_usage():`
-- **L559** Storage interaction: `"daily": get_daily_usage(),`
-- **L560** Storage interaction: `"turns": get_turn_usage()`
-- **L563** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L576** Usage route: `@app.post("/api/usage/refresh")`
-- **L577** Provider refresh handler: `def refresh_usage():`
-- **L592** Storage interaction: `record_usage(`
-- **L616** Storage interaction: `record_usage(`
-- **L633** Storage interaction: `"usage": get_daily_usage(),`
-- **L634** Storage interaction: `"turns": get_turn_usage()`
-- **L638** Provider header parser: `def _int_header(headers, name):`
+- **L622** Usage route: `@app.get("/api/usage")`
+- **L623** Usage API handler: `def daily_usage():`
+- **L625** Storage interaction: `"daily": get_daily_usage(),`
+- **L626** Storage interaction: `"turns": get_turn_usage()`
+- **L629** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L642** Usage route: `@app.post("/api/usage/refresh")`
+- **L643** Provider refresh handler: `def refresh_usage():`
+- **L658** Storage interaction: `record_usage(`
+- **L682** Storage interaction: `record_usage(`
+- **L699** Storage interaction: `"usage": get_daily_usage(),`
+- **L700** Storage interaction: `"turns": get_turn_usage()`
+- **L704** Provider header parser: `def _int_header(headers, name):`
 
 ### Usage persistence and aggregation — `storage.py`
 
-- **L99** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L113** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
-- **L124** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
-- **L133** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
-- **L134** Rolling usage event table/query: `ON usage_events(created_at);`
-- **L136** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
-- **L137** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L290** Daily quota persistence: `def record_usage(`
-- **L312** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L324** Daily quota table/query: `usage_daily.requests_limit`
-- **L328** Daily quota table/query: `usage_daily.requests_remaining`
-- **L332** Daily quota table/query: `usage_daily.requests_reset`
-- **L336** Daily quota table/query: `usage_daily.tokens_limit`
-- **L338** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L342** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L353** Rolling request event persistence: `def record_provider_request(`
-- **L367** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L387** Daily quota table/query: `FROM usage_daily`
-- **L397** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L416** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L441** Daily quota table/query: `FROM usage_daily AS u`
-- **L459** Rolling usage event table/query: `FROM usage_events`
-- **L466** Rolling usage event table/query: `FROM usage_events`
-- **L478** Rolling usage event table/query: `FROM usage_events`
-- **L656** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L662** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L673** Turn statistics aggregation: `def get_turn_usage():`
-- **L694** Rolling usage event table/query: `FROM usage_events`
-- **L709** Turn statistics table/query: `FROM usage_turns AS t`
+- **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
+- **L114** Turn usage table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L125** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
+- **L134** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
+- **L135** Rolling usage event table/query: `ON usage_events(created_at);`
+- **L137** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
+- **L138** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+- **L392** Daily quota persistence: `def record_usage(`
+- **L414** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L426** Daily quota table/query: `usage_daily.requests_limit`
+- **L430** Daily quota table/query: `usage_daily.requests_remaining`
+- **L434** Daily quota table/query: `usage_daily.requests_reset`
+- **L438** Daily quota table/query: `usage_daily.tokens_limit`
+- **L440** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L444** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L455** Rolling request event persistence: `def record_provider_request(`
+- **L469** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L489** Daily quota table/query: `FROM usage_daily`
+- **L499** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L518** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L543** Daily quota table/query: `FROM usage_daily AS u`
+- **L561** Rolling usage event table/query: `FROM usage_events`
+- **L568** Rolling usage event table/query: `FROM usage_events`
+- **L580** Rolling usage event table/query: `FROM usage_events`
+- **L758** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L764** Turn usage table/query: `INSERT INTO usage_turns (`
+- **L775** Turn statistics aggregation: `def get_turn_usage():`
+- **L796** Rolling usage event table/query: `FROM usage_events`
+- **L811** Turn usage table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
@@ -107,22 +107,52 @@
 - **L1538** Responsive breakpoint: `@media (max-width: 600px) {`
 - **L1683** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L1924** Responsive breakpoint: `@media (max-width: 380px) {`
+- **L2288** Page layout: `.usage-page, .tools-page, .files-page {`
+- **L2292** Page heading: `.usage-heading, .tools-heading, .files-heading { max-width: 1160px; margin: 0 auto 28px; }`
+- **L2293** Page heading: `.usage-heading h1, .tools-heading h1, .files-heading h1 {`
+- **L2297** Page heading: `.usage-heading p, .tools-heading p, .files-heading p { max-width: 650px; margin: 0; color: #91a0b4; font-size: 13px; line-height: 1.7; }`
+- **L2298** Summary grid: `.usage-summary, .provider-status-grid, .usage-section, .tools-summary, .tools-section, .files-browser { max-width: 1160px; margin-left: auto; margin-right: auto; }`
+- **L2299** Summary grid: `.usage-summary { gap: 12px; margin-top: 26px; margin-bottom: 35px; }`
+- **L2300** Summary cards: `.usage-card {`
+- **L2305** Summary cards: `.usage-card span { color: #8fa0b5; font-size: 10px; font-weight: 570; letter-spacing: .025em; }`
+- **L2306** Summary cards: `.usage-card strong { display: block; margin-top: 9px; color: #edf1fa; font-size: 27px; font-weight: 640; letter-spacing: -.04em; }`
+- **L2307** Section layout: `.usage-section h2, .tools-section h2 { margin: 32px 0 15px; color: #e7ecf6; font-size: 15px; font-weight: 640; letter-spacing: -.02em; }`
+- **L2440** Responsive breakpoint: `@media (max-width: 1050px) {`
+- **L2445** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L2509** Responsive breakpoint: `@media (max-width: 390px) {`
+- **L2515** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
+
+## Conversation history and titles
+
+### Draft creation, summaries, and cleanup
+
+- **L1883** `static/app.js` resets the composer to a client-side draft without creating a history record.
+- **L2135** `static/app.js` loads history on startup without creating an empty conversation.
+- **L2013** `static/app.js` creates the server-side conversation only after the first message is validated.
+- **L33** `chat.py` imports the intent assessment and summary generator.
+- **L553** `chat.py` handles `POST /api/chat`.
+- **L601 / L603** `chat.py` assesses the turn and generates an updated short title using the selected model.
+- **L328** `storage.py` persists message content and compact summary metadata.
+- **L216** `storage.py` migrates legacy prompt-based titles to short labels.
+- **L270** `storage.py` removes only untouched empty placeholder conversations.
+- **L21 / L502** `intent_assessment.py` specifies and validates the 3–6 word title summary.
+- **L200** `tests/test_chat_intent_assessment.py` covers title propagation from assessment to persistence.
+- **L407** `tests/test_intent_assessment.py` covers valid and invalid summary metadata.
+- **L50 / L62** `tests/test_storage.py` covers summary updates and safe placeholder cleanup.
 
 ## Purposeful clarification (#149)
 
 ### Request assessment and clarification recovery
 
 - **L33** `chat.py` imports the provider-agnostic assessment functions.
-- **L531** `chat.py` handles `POST /api/chat`.
-- **L575–596** `chat.py` runs deterministic recovery against the pre-turn transcript, then makes one bounded assessment request with the already-selected provider client/model; failures fail open.
-- **L638–659** `chat.py` persists a clarification as an ordinary assistant message, records its usage, and returns without creating an execution run.
-- **L661–670** `chat.py` reconstructs the effective request from the original request and accumulated clarification answers.
-- **L74–155** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
-- **L157** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
-- **L222** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
-- **L7–87** `tests/test_chat_intent_assessment.py` covers route-level persistence, no-run clarification, usage accounting, and fail-open behavior.
-- **L32–128** `tests/test_intent_assessment.py` covers pending-turn recovery, new-request/cancellation rejection, and accumulated answers.
-- **L130–201** `tests/test_intent_assessment.py` covers bounded selected-model assessment and malformed-response handling.
+- **L553** `chat.py` handles `POST /api/chat`.
+- **L601 / L603** `chat.py` performs deterministic recovery and then a bounded assessment with the selected provider/model; assessment errors fail open.
+- **L662–L685** `chat.py` persists clarification turns as assistant messages and reconstructs the original request with accumulated answers.
+- **L270** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
+- **L330** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
+- **L413** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
+- **L31–L185** `tests/test_chat_intent_assessment.py` covers clarification persistence, usage accounting, and fail-open behavior.
+- **L33–L222** `tests/test_intent_assessment.py` covers pending-turn recovery and selected-model assessment behavior.
 
 ## Current redesign targets
 

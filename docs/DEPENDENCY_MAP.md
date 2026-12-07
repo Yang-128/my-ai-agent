@@ -12,6 +12,7 @@
 
 - `calendar_approval`
 - `chat`
+- `coding_routes`
 - `gmail_approval`
 - `google_integrations`
 - `provider_configuration`
@@ -40,10 +41,10 @@
 ### `chat.py`
 
 - `app`
-- `intent_assessment`
 - `calendar_approval`
 - `gmail_approval`
 - `gmail_digest`
+- `intent_assessment`
 - `providers`
 - `school_timetable`
 - `storage`
@@ -51,9 +52,62 @@
 - `tool_loading`
 - `tools`
 
-### `intent_assessment.py`
+### `coding_agent.py`
+
+- `github_coding`
+- `providers`
+- `storage`
+- `terminal_runner`
+
+### `coding_chain.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `gemini_hydrogen`
+- `github_coding`
+- `providers`
+- `storage`
+- `terminal_runner`
+- `workplace_memory`
+
+### `coding_checkpoints.py`
+
+- `terminal_runner`
+
+### `coding_routes.py`
+
+- `coding_agent`
+- `coding_chain`
+- `coding_checkpoints`
+- `external_development`
+- `github_coding`
+- `providers`
+- `runtime`
+- `terminal_runner`
+- `workplace_memory`
+
+### `coding_sandbox/policy.py`
 
 - No imports of other local Python modules detected.
+
+### `coding_sandbox/worker.py`
+
+- `policy`
+
+### `external_development.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `terminal_runner`
+
+### `gemini_hydrogen.py`
+
+- No imports of other local Python modules detected.
+
+### `github_coding.py`
+
+- `provider_keychain`
+- `terminal_runner`
 
 ### `gmail_approval.py`
 
@@ -66,6 +120,10 @@
 ### `google_integrations.py`
 
 - `runtime`
+
+### `intent_assessment.py`
+
+- No imports of other local Python modules detected.
 
 ### `mcp_client.py`
 
@@ -109,6 +167,10 @@
 
 - No imports of other local Python modules detected.
 
+### `scripts/build_coding_image.py`
+
+- No imports of other local Python modules detected.
+
 ### `scripts/check.py`
 
 - No imports of other local Python modules detected.
@@ -116,6 +178,10 @@
 ### `scripts/generate_code_map.py`
 
 - No imports of other local Python modules detected.
+
+### `scripts/smoke_coding_sandbox.py`
+
+- `terminal_runner`
 
 ### `storage.py`
 
@@ -126,17 +192,13 @@
 - `google_integrations`
 - `runtime`
 
+### `terminal_runner.py`
+
+- No imports of other local Python modules detected.
+
 ### `test_mcp.py`
 
 - `mcp_client`
-
-### `tests/test_chat_intent_assessment.py`
-
-- `chat`
-
-### `tests/test_intent_assessment.py`
-
-- `intent_assessment`
 
 ### `tests/test_calculations.py`
 
@@ -155,11 +217,68 @@
 - `providers`
 - `storage`
 
+### `tests/test_chat_intent_assessment.py`
+
+- `chat`
+
+### `tests/test_chat_paid_model_boundary.py`
+
+- `chat`
+
+### `tests/test_coding_agent.py`
+
+- `coding_agent`
+- `terminal_runner`
+
+### `tests/test_coding_chain.py`
+
+- `coding_chain`
+- `coding_checkpoints`
+- `terminal_runner`
+
+### `tests/test_coding_external.py`
+
+- `coding_checkpoints`
+- `external_development`
+- `terminal_runner`
+
+### `tests/test_coding_hydrogen_selection.py`
+
+- `coding_chain`
+- `coding_routes`
+- `terminal_runner`
+
+### `tests/test_coding_routes.py`
+
+- `coding_routes`
+- `terminal_runner`
+
 ### `tests/test_document_generation.py`
 
 - `app`
 - `mcp_client`
 - `mcp_server`
+
+### `tests/test_execution_status.py`
+
+- `storage`
+
+### `tests/test_gemini_hydrogen.py`
+
+- `gemini_hydrogen`
+
+### `tests/test_gemini_hydrogen_provider.py`
+
+- `providers`
+
+### `tests/test_github_coding.py`
+
+- `github_coding`
+- `terminal_runner`
+
+### `tests/test_github_credential_validation.py`
+
+- `coding_routes`
 
 ### `tests/test_gmail_digest.py`
 
@@ -170,6 +289,19 @@
 - `app`
 - `calendar_approval`
 - `task_approval`
+
+### `tests/test_intent_assessment.py`
+
+- `intent_assessment`
+
+### `tests/test_intent_recovery_review_regressions.py`
+
+- `chat`
+- `intent_assessment`
+
+### `tests/test_project_memory_ui.py`
+
+- No imports of other local Python modules detected.
 
 ### `tests/test_provider_compatibility.py`
 
@@ -202,6 +334,14 @@
 
 - `storage`
 
+### `tests/test_storage_project_memory.py`
+
+- `storage`
+
+### `tests/test_terminal_runner.py`
+
+- `terminal_runner`
+
 ### `tests/test_tool_loading.py`
 
 - `tool_loading`
@@ -209,6 +349,14 @@
 ### `tests/test_tool_routing.py`
 
 - `chat`
+
+### `tests/test_workplace_memory.py`
+
+- `workplace_memory`
+
+### `tests/test_workplace_memory_security.py`
+
+- `workplace_memory`
 
 ### `tool_loading.py`
 
@@ -222,11 +370,20 @@
 
 - No imports of other local Python modules detected.
 
+### `workplace_memory.py`
+
+- `storage`
+
 ## JavaScript imports
 
 ### `static/app.js`
 
 - No static ES module imports or CommonJS `require()` calls detected.
+
+### `static/coding.js`
+
+- `).addEventListener(`
+- `, `
 
 ### `static/service-worker.js`
 

@@ -115,12 +115,12 @@
 - **L33** `chat.py` imports the provider-agnostic assessment functions.
 - **L531** `chat.py` handles `POST /api/chat`.
 - **L575–596** `chat.py` runs deterministic recovery against the pre-turn transcript, then makes one bounded assessment request with the already-selected provider client/model; failures fail open.
-- **L607–618** `chat.py` persists a clarification as an ordinary assistant message and returns without creating an execution run.
-- **L620–629** `chat.py` reconstructs the effective request from the original request and accumulated clarification answers.
+- **L638–659** `chat.py` persists a clarification as an ordinary assistant message, records its usage, and returns without creating an execution run.
+- **L661–670** `chat.py` reconstructs the effective request from the original request and accumulated clarification answers.
 - **L74–155** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
 - **L157** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
 - **L222** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
-- **L7** `tests/test_chat_intent_assessment.py` covers route-level persistence, no-run clarification, and fail-open behavior.
+- **L7–87** `tests/test_chat_intent_assessment.py` covers route-level persistence, no-run clarification, usage accounting, and fail-open behavior.
 - **L32–128** `tests/test_intent_assessment.py` covers pending-turn recovery, new-request/cancellation rejection, and accumulated answers.
 - **L130–201** `tests/test_intent_assessment.py` covers bounded selected-model assessment and malformed-response handling.
 

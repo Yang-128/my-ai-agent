@@ -383,7 +383,15 @@ def discover_free_models(provider="openrouter"):
             if available is not None and model_id not in available:
                 continue
             model = available[model_id].copy() if available is not None else {
-                "id": model_id, "name": model_display_name(model_id), "capabilities": {"text": True}}
+                "id": model_id,
+                "name": model_display_name(model_id),
+                "capabilities": {
+                    "text": True,
+                    "tools": True,
+                    "image": provider == "gemini" or model_id in GROQ_VISION_MODELS,
+                    "document": provider == "gemini",
+                },
+            }
             model["free_tier"] = True
             models.append(model)
     return rank_models(models, provider)

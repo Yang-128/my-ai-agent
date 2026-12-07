@@ -80,7 +80,12 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;resize:ver
 <details id="external-details" hidden><summary>Development report and test results</summary><pre id="external-summary"></pre><pre id="external-checks" hidden></pre></details>
 </div>
 
-<div id="review" class="panel" hidden><h2>Review proposed changes</h2><p id="result"></p><p id="commit"></p><details><summary>View full patch</summary><pre id="patch"></pre></details><button id="download">Download patch</button><p><small>Check the original commit, review the diff and run your own tests before applying it. No changes have been applied to the live checkout.</small></p></div>
+<div id="review" class="panel" hidden><h2>Review proposed changes</h2><p id="result"></p><p id="commit"></p><details><summary>View full patch</summary><pre id="patch"></pre></details><button id="download">Download patch</button>
+<label><input type="checkbox" id="publish-approved"> I approve publishing this checkpoint as a new GitHub branch and commit.</label>
+<button id="publish-github" type="button">Publish reviewed checkpoint to GitHub</button>
+<label><input type="checkbox" id="pr-approved"> I separately approve opening a draft pull request for the published branch.</label>
+<button id="open-github-pr" type="button">Open draft pull request</button>
+<p id="github-publish-status" role="status"></p><p><small>Check the original commit, review the diff and run your own tests before applying it. No changes have been applied to the live checkout.</small></p></div>
 <details class="panel" id="api-development"><summary><strong>Advanced: autonomous API development</strong></summary>
 <p><small>Experimental. Free API models may exhaust quota or struggle with complex issues. External web development is the recommended workflow for now. Check account billing before enabling an API run. Default: Gemini 3.5 Flash-Lite.</small></p>
 <button id="discover">Load API models and saved sessions</button>

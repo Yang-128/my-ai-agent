@@ -35,7 +35,7 @@ The normal server is not restarted by this workflow. The coding listener uses th
 
 `coding_routes.py` (local token, explicit scope, single active run) → `coding_agent.py` (fixed public GitHub issue API, committed context, selected model, tools, usage) → `terminal_runner.py` (Git object snapshot and isolated Docker controller) → trusted read-only `coding_sandbox/worker.py` (source inspection/edit) or bounded commands → model iteration → host-side diff and final checks → user review.
 
-The GitHub issue body, source and tool output are data, not authorization. Model tools never execute host commands. The trusted host starts the worker with no host mounts, no external network, non-root user, dropped capabilities, no-new-privileges, read-only root, temporary workspace and bounded CPU/memory/processes. The local Docker image must be built explicitly; the runner will not pull it automatically. Credentials are used by the selected host-side provider client, not passed to the worker. Do not configure a remote or untrusted Docker engine.
+The GitHub issue body, source and tool output are data, not authorization. Model tools never execute host commands. The trusted host starts the worker with no host mounts, no external network, non-root user, dropped capabilities, no-new-privileges, read-only root, temporary workspace and bounded CPU/memory/processes. The local Docker image must be built explicitly; the runner will not pull it automatically. Credentials are used by the selected host-side provider client, not passed to the worker. Do not configure a remote or untrusted Docker engine. Host subprocess cancellation and timeout terminate the complete process group so child processes cannot outlive the supervised command or keep its output pipes open. A cancelled/failed run returns the latest checkpoint identifier when a saved checkpoint exists, so the UI can reload the work.
 
 ## Free-model continuation and saved sessions
 
@@ -68,11 +68,11 @@ On resume, the runner executes up to three changed test files first, carries for
 
 ## Validation
 
-Run `.venv/bin/python -m unittest discover -s tests -p 'test_coding_agent.py' -v` and `.venv/bin/python scripts/check.py`. The offline tests mock providers and the workspace; they verify the issue-to-patch orchestration, source policy, protected action and host diff, not real model behavior or Docker isolation.
+Run `.venv/bin/python -m unittest discover -s tests -p 'test_coding_agent.py' -v`, `.venv/bin/python -m unittest discover -s tests -p 'test_terminal_runner.py' -v`, `.venv/bin/python -m unittest discover -s tests -p 'test_coding_routes.py' -v`, and `.venv/bin/python scripts/check.py`. The offline tests mock providers and the workspace; they verify issue-to-patch orchestration, source policy, protected actions, host diffs, process-group cancellation and checkpoint references after cancellation. They do not prove real model behavior or Docker isolation.
 
 Also run `.venv/bin/python -m unittest discover -s tests -p 'test_coding_chain.py' -v` to verify cross-provider handoffs and checkpoint restoration. A real cross-provider run still requires testing.
 
-Before closing #135, test the actual local worker with a small open issue, record actual Gemini request/token counts, targeted/full test results and the reviewed patch. Independently verify filesystem/network isolation, cancellation and cleanup on macOS. Check remaining issue #135 acceptance criteria before marking complete.
+Before closing #135, build the image and run `.venv/bin/python scripts/smoke_coding_sandbox.py`. This opt-in test checks non-root execution, absence of host credentials/mounts, network isolation, symlink rejection, nonzero command exits, cancellation and container cleanup. Then test the actual local worker with a small open issue, record actual Gemini request/token counts, targeted/full test results and the reviewed patch. Independently verify filesystem/network isolation, cancellation and cleanup on macOS. Check remaining issue #135 acceptance criteria before marking complete.
 
 
 ## Manual external web development

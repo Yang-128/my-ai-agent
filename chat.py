@@ -6,6 +6,7 @@ import traceback
 import uuid
 from pathlib import Path
 from datetime import datetime, time, timedelta
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
@@ -29,7 +30,7 @@ from tool_loading import (
     select_initial_tools,
     expand_tool_groups,
 )
-from providers import get_provider_client, get_provider_model
+from providers import get_provider_client, get_provider_model, is_paid_coding_only_model
 from intent_assessment import assess_intent, assess_intent_with_model
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
@@ -44,13 +45,9 @@ from gmail_digest import (
 
 router = APIRouter()
 
-PAID_CODING_ONLY_MODELS = frozenset({"gemini-4-hydrogen"})
-
-
 def _is_paid_coding_only_model(provider, model):
-    """Return whether a model is reserved for explicitly budgeted coding runs."""
-    normalized = str(model or "").strip().lower().removeprefix("models/")
-    return provider == "gemini" and normalized in PAID_CODING_ONLY_MODELS
+    """Check paid-only identity independently of the selected provider."""
+    return is_paid_coding_only_model(model)
 
 
 def _reject_paid_coding_model(provider, model):
@@ -192,6 +189,7 @@ class ChatRequest(BaseModel):
     images: list[str] = []
     retry_without_saving: bool = False
     document_path: str | None = None
+    project_key: Literal["my-ai-agent"] | None = None
 
 
 def validate_images(images):
@@ -677,6 +675,7 @@ def chat(request: ChatRequest):
             message,
             images=images,
             document=document,
+            project_key=request.project_key,
         )
 
     if intent_result.get("needs_clarification"):
@@ -688,6 +687,7 @@ def chat(request: ChatRequest):
             request.conversation_id,
             "assistant",
             clarification_reply,
+            project_key=request.project_key,
         )
         # Clarification is a normal persisted assistant turn, not an execution.
         if isinstance(assessment_usage, dict):
@@ -1875,6 +1875,7 @@ def chat(request: ChatRequest):
                     request.conversation_id,
                     "assistant",
                     full_reply,
+                    project_key=request.project_key,
                 )
                 assistant_saved = True
 
@@ -1918,6 +1919,7 @@ def chat(request: ChatRequest):
                         request.conversation_id,
                         "assistant",
                         persisted_reply,
+                        project_key=request.project_key,
                     )
                     assistant_saved = True
                 except Exception as save_error:

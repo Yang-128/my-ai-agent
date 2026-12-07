@@ -97,9 +97,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         for header, secret, second_line in cases:
             with self.subTest(header=header):
                 result = _redact(
-                    "Deployment architecture notes\\n" + header + "\\n"
-                    "  " + secret + "\\n"
-                    "  " + second_line + "\\n"
+                    "Deployment architecture notes\n" + header + "\n"
+                    "  " + secret + "\n"
+                    "  " + second_line + "\n"
                     "following unindented paragraph"
                 )
                 self.assertNotIn(secret, result)
@@ -163,9 +163,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                         "role": "user",
                         "project_key": "my-ai-agent",
                         "content": (
-                            "Deployment architecture notes\\n" + header + "\\n"
-                            "  " + secret + "\\n"
-                            "  second-line-secret-123456\\n"
+                            "Deployment architecture notes\n" + header + "\n"
+                            "  " + secret + "\n"
+                            "  second-line-secret-123456\n"
                             "Further deployment architecture details."
                         ),
                     }],

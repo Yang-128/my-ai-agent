@@ -8,7 +8,7 @@ from coding_routes import GitHubConnectRequest, github_connection_create
 
 class GitHubCredentialValidationTests(unittest.TestCase):
     def test_invalid_token_is_not_echoed_by_connect_endpoint(self):
-        submitted = "recognizable-invalid-github-token"
+        submitted = "short-secret"
         body = GitHubConnectRequest(token=submitted)
         with patch("coding_routes.local_request"), patch("coding_routes.connect_github") as connect:
             with self.assertRaises(HTTPException) as caught:

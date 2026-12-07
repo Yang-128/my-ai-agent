@@ -21,6 +21,7 @@ function busy(value) {
   for (const id of ["external-sessions", "external-export", "external-import", "external-files", "external-focus", "external-profile", "external-scope", "external-manual", "external-provider", "external-response", "external-export-approved", "external-import-approved"]) byId(id).disabled = value;
   byId("stop").disabled = !value;
   byId("token").disabled = value;
+  for (const id of ["github-token", "github-connect", "github-disconnect", "use-github-source", "include-workplace-memory"]) byId(id).disabled = value;
   byId("issue").disabled = value;
   byId("approved").disabled = value;
   for (const id of ["discover", "checkpoint", "model-1", "model-2", "model-3"]) byId(id).disabled = value;
@@ -83,6 +84,28 @@ byId("delete-checkpoint").addEventListener("click", async () => {
 for (const id of ["model-1", "model-2", "model-3"]) byId(id).addEventListener("change", () => {
   byId("approved").checked = false;
 });
+async function refreshGitHubStatus() {
+  try {
+    const result = await api("/api/coding/github/status");
+    byId("github-status").textContent = result.configured ? "Connected · " + result.repository + " · " + result.default_branch + " · " + result.storage : (result.message || "Not connected");
+  } catch (error) { byId("github-status").textContent = error.message; }
+}
+byId("github-connect").addEventListener("click", async () => {
+  activeToken = byId("token").value.trim();
+  const token = byId("github-token").value.trim();
+  if (!token) { byId("github-status").textContent = "Enter a fine-grained GitHub token."; return; }
+  try {
+    const result = await api("/api/coding/github/connect", "POST", {token});
+    byId("github-token").value = "";
+    byId("github-status").textContent = "Connected · " + result.repository + " · " + result.default_branch + " · " + result.storage;
+  } catch (error) { byId("github-status").textContent = error.message; }
+});
+byId("github-disconnect").addEventListener("click", async () => {
+  activeToken = byId("token").value.trim();
+  try { await api("/api/coding/github/connect", "DELETE"); await refreshGitHubStatus(); }
+  catch (error) { byId("github-status").textContent = error.message; }
+});
+byId("token").addEventListener("change", refreshGitHubStatus);
 async function poll() {
   try {
     const run = await api("/api/coding/" + encodeURIComponent(runId));
@@ -138,7 +161,9 @@ byId("start").addEventListener("click", async () => {
     if (new Set(keys).size !== keys.length) throw new Error("Choose distinct models.");
     const run = await api("/api/coding/start", "POST", {
       issue, approved: true, models: models.map(({provider, model}) => ({provider, model})),
-      checkpoint_id: byId("checkpoint").value || null
+      checkpoint_id: byId("checkpoint").value || null,
+      use_github_source: byId("use-github-source").checked,
+      include_workplace_memory: byId("include-workplace-memory").checked
     });
     runId = run.run_id;
     poll();
@@ -381,3 +406,5 @@ byId("external-import").addEventListener("click", async () => {
     lockExternal(false);
   }
 });
+
+refreshGitHubStatus();

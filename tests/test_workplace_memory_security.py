@@ -86,6 +86,26 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn("yaml-secret-without-numeric-indent-123456", result)
         self.assertNotIn("second-line-secret-123456", result)
 
+    def test_redacts_quoted_yaml_keys_and_scalar_node_properties(self):
+        cases = [
+            ('"api_key": |', "quoted-yaml-key-secret-123456", "quoted-yaml-second-line-123456"),
+            ("api_key: &secret |", "anchored-yaml-secret-123456", "anchored-yaml-second-line-123456"),
+            ("api_key: !!str |", "tagged-yaml-secret-123456", "tagged-yaml-second-line-123456"),
+            ("refresh_token: &secret !!str >2-", "anchor-tag-yaml-secret-123456", "anchor-tag-yaml-second-line-123456"),
+            ("client_secret: !!str &secret |-2", "tag-anchor-yaml-secret-123456", "tag-anchor-yaml-second-line-123456"),
+        ]
+        for header, secret, second_line in cases:
+            with self.subTest(header=header):
+                result = _redact(
+                    "Deployment architecture notes\\n" + header + "\\n"
+                    "  " + secret + "\\n"
+                    "  " + second_line + "\\n"
+                    "following unindented paragraph"
+                )
+                self.assertNotIn(secret, result)
+                self.assertNotIn(second_line, result)
+                self.assertIn("[REDACTED_YAML_BLOCK]", result)
+
     def test_redacts_aws_secret_access_key_assignments(self):
         aws_secret = "aws-secret-access-key-value-123456789"
         result = _redact("AWS_SECRET_ACCESS_KEY=" + aws_secret)
@@ -120,6 +140,40 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn("complete-secret-material", result)
         self.assertNotIn("unterminated-private-key-material", result)
         self.assertEqual(result.count("[REDACTED_PRIVATE_KEY]"), 2)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            ('"api_key": |', "final-quoted-yaml-secret-123456"),
+            ("api_key: &secret |", "final-anchored-yaml-secret-123456"),
+            ("api_key: !!str |", "final-tagged-yaml-secret-123456"),
+            ("refresh_token: &secret !!str >2-", "final-anchor-tag-secret-123456"),
+            ("client_secret: !!str &secret |-2", "final-tag-anchor-secret-123456"),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture notes\\n" + header + "\\n"
+                            "  " + secret + "\\n"
+                            "  second-line-secret-123456\\n"
+                            "Further deployment architecture details."
+                        ),
+                    }],
+                }
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("second-line-secret-123456", rendered)
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")

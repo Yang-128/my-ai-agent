@@ -2,7 +2,7 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from intent_assessment import assess_intent, assess_intent_with_model
+from intent_assessment import assess_intent, assess_intent_with_model, _validated_options
 
 
 def completion(content, usage=None):
@@ -228,6 +228,18 @@ class ModelAssessmentTests(unittest.TestCase):
         )
         self.assertTrue(result["needs_clarification"])
         self.assertEqual(result["_usage"], {"input_tokens": 0, "output_tokens": 0})
+
+    def test_options_require_two_to_four_distinct_serializable_choices(self):
+        self.assertEqual(_validated_options(["Memo", "Email"]), ["Memo", "Email"])
+        for options in (
+            ["Memo"],
+            ["Memo", "Memo"],
+            ["Memo / Email", "Report"],
+            ["One", "Two", "Three", "Four", "Five"],
+        ):
+            with self.subTest(options=options):
+                with self.assertRaises(ValueError):
+                    _validated_options(options)
 
     def test_low_confidence_clarification_proceeds(self):
         client = FakeClient(completion(

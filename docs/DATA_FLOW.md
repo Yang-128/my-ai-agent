@@ -71,7 +71,7 @@ Configured scopes include Calendar events, read-only Tasks and Gmail send. Avail
 ## Persistence
 
 - Conversations, messages and usage: `storage.py`; per-message project association is stored in messages.project_key and never inferred from titles or message text.
-- Workplace-memory retrieval and full-field credential redaction: workplace_memory.py; YAML block scalar numeric indentation and chomping indicators are consumed before generic assignment patterns.
+- Workplace-memory retrieval and full-field credential redaction: workplace_memory.py; YAML block scalars for quoted credential keys and anchor/tag properties (in either property order), including numeric indentation and chomping indicators, are consumed before generic assignment patterns.
 - GitHub connection requests: coding_routes.py parses and validates token JSON inside the endpoint and returns generic errors without serializing malformed credential input.
 - Pending Calendar actions: `calendar_approval.py`.
 - Pending Gmail messages: `gmail_approval.py`.

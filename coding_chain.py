@@ -28,6 +28,26 @@ def free_candidates(provider):
     ]
 
 
+def paid_candidates():
+    """Return only the explicitly supported paid Hydrogen coding route."""
+    from providers import get_available_models, provider_enabled, provider_key
+    if not provider_enabled("gemini") or not provider_key("gemini"):
+        return []
+    try:
+        available = {m["id"]: m for m in get_available_models("gemini", strict=True)}
+    except Exception:
+        return []
+    model = available.get("gemini-4-hydrogen")
+    if (not model or not model.get("capabilities", {}).get("tools")
+            or (model.get("context_length") or 0) < 65536):
+        return []
+    return [{"provider": "gemini", "model": "gemini-4-hydrogen",
+             "name": model.get("name", "Gemini 4 Hydrogen"),
+             "context_length": model.get("context_length", 0),
+             "paid": True, "input_usd_per_million": 1.50,
+             "output_usd_per_million": 7.50}]
+
+
 def catalog():
     models, unavailable = [], []
     for provider in SUPPORTED:
@@ -35,12 +55,21 @@ def catalog():
             models.extend(free_candidates(provider))
         except Exception:
             unavailable.append(provider)
-    return {"models": models, "unavailable": unavailable}
+    try:
+        paid = paid_candidates()
+    except Exception:
+        paid = []
+        unavailable.append("gemini-paid")
+    return {"models": models, "paid_models": paid, "unavailable": unavailable}
 
 
-def authorize(selection):
+def authorize(selection, *, allow_paid=False):
     """Revalidate exact provider/model immediately before each dispatch."""
     provider, model = selection["provider"], selection["model"]
+    if provider == "gemini" and model == "gemini-4-hydrogen" and allow_paid:
+        if not paid_candidates():
+            raise CodingError("Gemini 4 Hydrogen is not currently available with verified tool support.")
+        return
     if not any(m["model"] == model for m in free_candidates(provider)):
         raise CodingError("Selected model is not currently verified as free, available and tool-capable.")
 
@@ -58,7 +87,9 @@ def model_interval(provider, model):
     if provider == "gemini":
         limits = get_gemini_limits(model)
         if limits and limits.get("rpm"):
-            return max(5.5, 65 / limits["rpm"])
+            # Hydrogen uses a CountTokens preflight plus the inference request.
+            floor = 26.0 if model == "gemini-4-hydrogen" else 5.5
+            return max(floor, (130 if model == "gemini-4-hydrogen" else 65) / limits["rpm"])
     return 13.0
 
 
@@ -71,7 +102,8 @@ def client_for(provider):
 def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
               store=None, source=None, stage=run_issue,
               validate=authorize, interval_for=model_interval, client=client_for,
-              use_github_source=True, include_workplace_memory=False):
+              use_github_source=True, include_workplace_memory=False,
+              paid_approved=False, paid_budget_usd=0):
     """Each stage starts fresh model context, but restores the same verified source."""
     store = store if store is not None else CheckpointStore()
     if source is None:
@@ -79,6 +111,18 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
     if use_github_source and not github_connected():
         emit("status", {"message": "GitHub is not connected; using the local committed source snapshot."})
     selections = selections or [{"provider": PROVIDER, "model": MODEL}]
+    hydrogen_selected = any(s.get("provider") == "gemini" and s.get("model") == "gemini-4-hydrogen"
+                            for s in selections)
+    hydrogen_budget = None
+    if hydrogen_selected:
+        if not paid_approved or not 0 < float(paid_budget_usd) <= 25:
+            raise CodingError("Gemini 4 Hydrogen requires explicit paid-use approval and a per-run budget between $0.01 and $25.")
+        from providers import provider_key
+        from gemini_hydrogen import HydrogenBudget, HydrogenBudgetError
+        try:
+            hydrogen_budget = HydrogenBudget(provider_key("gemini"), paid_budget_usd)
+        except HydrogenBudgetError as exc:
+            raise CodingError(str(exc)) from exc
     if len(selections) > MAX_STAGES or len({(s["provider"], s["model"]) for s in selections}) != len(selections):
         raise CodingError("Select up to three distinct coding models.")
     if any(s["provider"] not in SUPPORTED for s in selections):
@@ -109,7 +153,10 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
         provider, model = selection["provider"], selection["model"]
         try:
             # Recheck the current published free listing, even for the default.
-            validate(selection)
+            if provider == "gemini" and model == "gemini-4-hydrogen":
+                authorize(selection, allow_paid=paid_approved)
+            else:
+                validate(selection)
             interval = interval_for(provider, model)
         except Exception as error:
             emit("status", {"message": f"Skipping {provider}/{model}: free eligibility or quota could not be confirmed.",
@@ -132,8 +179,11 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
                        initial=current if history else None, handoff=history[-3:] if history else None,
                        provider=provider, model=model, interval=interval,
                        client_factory=lambda: client(provider), checkpoint=save_stage,
-                       additional_context=additional_context)
+                       additional_context=additional_context,
+                       budget_guard=hydrogen_budget if model == "gemini-4-hydrogen" else None)
         last = result
+        if hydrogen_budget:
+            result["paid_budget"] = hydrogen_budget.report()
         if result["status"] == "review":
             break
         emit("status", {"message": "Stage incomplete; retaining checkpoint for the next authorized model."})

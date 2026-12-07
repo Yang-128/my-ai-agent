@@ -304,32 +304,33 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 5 | function | `model_display_name` |
-| 44 | constant | `UNAVAILABLE_GEMINI_CHAT_MODELS` |
+| 6 | function | `model_display_name` |
+| 45 | constant | `UNAVAILABLE_GEMINI_CHAT_MODELS` |
 | 49 | constant | `NON_CHAT_MODEL_TERMS` |
-| 57 | constant | `GROQ_VISION_MODELS` |
-| 67 | function | `is_non_chat_model` |
-| 79 | constant | `PROVIDERS` |
-| 124 | constant | `EXTERNAL_CONNECTIONS` |
-| 144 | constant | `SESSION_PROVIDER_KEYS` |
-| 145 | constant | `SESSION_PROVIDER_VALIDATION` |
-| 149 | function | `credential_status` |
-| 198 | function | `provider_key` |
-| 216 | function | `is_listed_free_chat` |
-| 227 | function | `external_free_models` |
-| 239 | function | `provider_preference` |
-| 243 | function | `provider_enabled` |
-| 247 | function | `get_provider_client` |
-| 274 | function | `get_provider_model` |
-| 290 | function | `free_chat_models` |
-| 329 | constant | `FREE_TIER_PAGES` |
-| 336 | function | `public_catalog` |
-| 342 | function | `free_plan_ids` |
-| 367 | function | `rank_models` |
-| 370 | function | `rank_models.order` |
-| 379 | function | `is_supported_chat_model` |
-| 402 | function | `discover_free_models` |
-| 433 | function | `get_available_models` |
+| 58 | constant | `GROQ_VISION_MODELS` |
+| 69 | function | `is_non_chat_model` |
+| 86 | function | `is_expired_model` |
+| 98 | constant | `PROVIDERS` |
+| 143 | constant | `EXTERNAL_CONNECTIONS` |
+| 163 | constant | `SESSION_PROVIDER_KEYS` |
+| 164 | constant | `SESSION_PROVIDER_VALIDATION` |
+| 168 | function | `credential_status` |
+| 217 | function | `provider_key` |
+| 235 | function | `is_listed_free_chat` |
+| 247 | function | `external_free_models` |
+| 259 | function | `provider_preference` |
+| 263 | function | `provider_enabled` |
+| 267 | function | `get_provider_client` |
+| 294 | function | `get_provider_model` |
+| 310 | function | `openrouter_chat_models` |
+| 362 | function | `free_chat_models` |
+| 367 | constant | `FREE_TIER_PAGES` |
+| 374 | function | `public_catalog` |
+| 380 | function | `free_plan_ids` |
+| 405 | function | `rank_models` |
+| 417 | function | `is_supported_chat_model` |
+| 437 | function | `discover_free_models` |
+| 468 | function | `get_available_models` |
 
 ### `runtime.py`
 
@@ -459,27 +460,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 17 | class | `CapabilityTests` |
-| 18 | function | `CapabilityTests.test_openrouter_catalog_retains_free_text_and_vision_chat_models` |
-| 49 | function | `CapabilityTests.test_gemini_requires_both_free_input_and_output` |
-| 54 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models` |
-| 55 | class | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.Response` |
-| 56 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.Response.raise_for_status` |
-| 59 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.Response.json` |
-| 115 | function | `CapabilityTests.test_provider_filter_keeps_dynamic_general_models_and_hides_specialists` |
-| 142 | function | `CapabilityTests.test_groq_catalog_includes_all_active_chat_models` |
-| 176 | function | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models` |
-| 189 | class | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models.Page` |
-| 205 | function | `CapabilityTests.test_openrouter_requests_chat_models_with_tool_support` |
-| 206 | class | `CapabilityTests.test_openrouter_requests_chat_models_with_tool_support.Response` |
-| 207 | function | `CapabilityTests.test_openrouter_requests_chat_models_with_tool_support.Response.raise_for_status` |
-| 210 | function | `CapabilityTests.test_openrouter_requests_chat_models_with_tool_support.Response.json` |
-| 226 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
-| 230 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
-| 235 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
-| 247 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
-| 253 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
-| 260 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
+| 19 | class | `CapabilityTests` |
+| 20 | function | `CapabilityTests.test_openrouter_catalog_retains_free_text_and_vision_chat_models` |
+| 53 | function | `CapabilityTests.test_gemini_requires_both_free_input_and_output` |
+| 58 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models` |
+| 154 | function | `CapabilityTests.test_provider_filter_keeps_dynamic_general_models_and_hides_specialists` |
+| 181 | function | `CapabilityTests.test_groq_catalog_includes_all_active_chat_models` |
+| 217 | function | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models` |
+| 247 | function | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models` |
+| 345 | function | `CapabilityTests.test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat` |
+| 360 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
+| 364 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
+| 369 | function | `CapabilityTests.test_provider_score_balances_features_and_the_tighter_daily_limit` |
+| 381 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
+| 387 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
+| 394 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
 
 ### `tests/test_document_generation.py`
 

@@ -112,6 +112,10 @@ class HydrogenBudget:
         self.limit = Decimal(str(limit_usd))
         self.spent = Decimal("0")
         self.reserved = Decimal("0")
+        self.reserved_input_tokens = 0
+        self.overrun = False
+        if not isinstance(api_key, str) or not api_key.strip():
+            raise HydrogenBudgetError("Configure a Gemini API key before selecting Gemini 4 Hydrogen.")
         if not self.limit.is_finite() or self.limit <= 0:
             raise HydrogenBudgetError("A positive paid-use budget is required.")
 
@@ -123,15 +127,26 @@ class HydrogenBudget:
     def reserve(self, messages, tools):
         input_tokens = count_request_tokens(self.api_key, messages, tools)
         estimate = self._cost(input_tokens, MAX_OUTPUT_TOKENS)
-        if self.spent + estimate > self.limit:
+        if self.overrun or self.reserved or self.spent + estimate > self.limit:
             return False
         self.reserved = estimate
+        self.reserved_input_tokens = input_tokens
         return True
 
     def settle(self, input_tokens, output_tokens):
         actual = self._cost(input_tokens, output_tokens)
         self.spent += actual
+        self.overrun = (input_tokens > self.reserved_input_tokens
+                        or output_tokens > MAX_OUTPUT_TOKENS or self.spent > self.limit)
         self.reserved = Decimal("0")
+        self.reserved_input_tokens = 0
+        return float(self.spent)
+
+    def settle_reserved_maximum(self):
+        self.spent += self.reserved
+        self.reserved = Decimal("0")
+        self.reserved_input_tokens = 0
+        self.overrun = True
         return float(self.spent)
 
     def report(self):

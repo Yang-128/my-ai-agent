@@ -21,7 +21,7 @@ function busy(value) {
   for (const id of ["external-sessions", "external-export", "external-import", "external-files", "external-focus", "external-profile", "external-scope", "external-manual", "external-provider", "external-response", "external-export-approved", "external-import-approved"]) byId(id).disabled = value;
   byId("stop").disabled = !value;
   byId("token").disabled = value;
-  for (const id of ["github-token", "github-connect", "github-disconnect", "use-github-source", "include-workplace-memory", "publish-approved", "publish-github", "pr-approved", "open-github-pr"]) byId(id).disabled = value;
+  for (const id of ["github-token", "github-connect", "github-disconnect", "use-github-source", "include-workplace-memory", "publish-approved", "publish-github", "pr-approved", "open-github-pr", "paid-approved", "paid-budget-usd"]) byId(id).disabled = value;
   byId("issue").disabled = value;
   byId("approved").disabled = value;
   for (const id of ["discover", "checkpoint", "model-1", "model-2", "model-3"]) byId(id).disabled = value;
@@ -60,15 +60,15 @@ byId("discover").addEventListener("click", async () => {
   try {
     await refreshCheckpoints();
     const result = await api("/api/coding/catalog");
-    catalogModels = result.models || [];
+    catalogModels = [...(result.models || []), ...(result.paid_models || [])];
     for (const id of ["model-1", "model-2", "model-3"]) {
       const select = byId(id);
       select.replaceChildren(new Option(id === "model-1" ? "Default (Gemini Flash-Lite)" : "None", ""));
-      catalogModels.forEach((m, i) => select.add(new Option(m.provider + " / " + m.name + " (" + m.model + ")", String(i))));
+      catalogModels.forEach((m, i) => select.add(new Option(m.provider + " / " + m.name + (m.paid ? " — PAID" : " — free-listed") + " (" + m.model + ")", String(i))));
     }
     byId("models").hidden = false;
     byId("approved").checked = false;
-    byId("status").textContent = "Loaded " + catalogModels.length + " free-listed coding models. " +
+    byId("status").textContent = "Loaded " + (result.models || []).length + " free-listed and " + (result.paid_models || []).length + " explicitly paid coding models. " +
       ((result.unavailable || []).length ? "Discovery unavailable: " + result.unavailable.join(", ") + "." : "");
   } catch (error) { byId("status").textContent = error.message; }
   finally { byId("discover").disabled = false; }
@@ -163,7 +163,9 @@ byId("start").addEventListener("click", async () => {
       issue, approved: true, models: models.map(({provider, model}) => ({provider, model})),
       checkpoint_id: byId("checkpoint").value || null,
       use_github_source: byId("use-github-source").checked,
-      include_workplace_memory: byId("include-workplace-memory").checked
+      include_workplace_memory: byId("include-workplace-memory").checked,
+      paid_approved: byId("paid-approved").checked,
+      paid_budget_usd: Number(byId("paid-budget-usd").value || 0)
     });
     runId = run.run_id;
     poll();

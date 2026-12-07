@@ -301,7 +301,7 @@ def start(request: Request, body: StartRequest):
     if any(m["provider"] not in SUPPORTED for m in models):
         raise HTTPException(422, "Unsupported coding provider.")
     hydrogen_selected = any(m["provider"] == "gemini" and m["model"] == "gemini-4-hydrogen" for m in models)
-    if hydrogen_selected and (not body.paid_approved or not 0 < body.paid_budget_usd <= 25):
+    if hydrogen_selected and (not body.paid_approved or not 0.01 <= body.paid_budget_usd <= 25):
         raise HTTPException(422, "Gemini 4 Hydrogen requires explicit paid-use approval and a per-run budget between $0.01 and $25.")
     if len({(m["provider"], m["model"]) for m in models}) != len(models):
         raise HTTPException(422, "Choose distinct models.")

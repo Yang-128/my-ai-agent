@@ -52,6 +52,14 @@ NON_CHAT_MODEL_TERMS = (
 )
 
 
+GROQ_VISION_MODELS = {
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "meta-llama/llama-3.2-11b-vision-preview",
+    "meta-llama/llama-3.2-90b-vision-preview",
+}
+
+
 def is_non_chat_model(model_id):
     normalized = str(model_id or "").lower()
     return any(term in normalized for term in NON_CHAT_MODEL_TERMS)
@@ -344,6 +352,23 @@ def rank_models(models, provider):
     return sorted(models, key=order)
 
 
+def is_supported_chat_model(provider, model_id):
+    """Return whether this model belongs in the app's agent-capable chat picker."""
+    if not model_id or is_non_chat_model(model_id):
+        return False
+    if provider == "gemini":
+        return (
+            model_id in PROVIDERS["gemini"]["recommended"]
+            and not any(
+                model_id == blocked or model_id.startswith(blocked + "-")
+                for blocked in UNAVAILABLE_GEMINI_CHAT_MODELS
+            )
+        )
+    if provider == "groq":
+        return model_id in PROVIDERS["groq"]["recommended"] or model_id in GROQ_VISION_MODELS
+    return True
+
+
 def discover_free_models(provider="openrouter"):
     if provider in EXTERNAL_CONNECTIONS:
         models = external_free_models(provider)
@@ -351,6 +376,7 @@ def discover_free_models(provider="openrouter"):
         models = free_chat_models(public_catalog("https://openrouter.ai/api/v1/models").json()["data"])
     else:
         ids = free_plan_ids(provider, public_catalog(FREE_TIER_PAGES[provider]).text)
+        ids = [model_id for model_id in ids if is_supported_chat_model(provider, model_id)]
         available = {m["id"]: m for m in get_available_models(provider, strict=True)} if provider_key(provider) else None
         models = []
         for model_id in ids:
@@ -387,22 +413,9 @@ def get_available_models(provider_name, *, strict=False):
 
             for model in available.data:
                 model_id = model.id
-                if (is_non_chat_model(model_id) or "orpheus" in model_id.lower()
-                        or (model_id not in config["recommended"] and model_id not in {
-                            "meta-llama/llama-4-scout-17b-16e-instruct",
-                            "meta-llama/llama-4-maverick-17b-128e-instruct",
-                            "meta-llama/llama-3.2-11b-vision-preview",
-                            "meta-llama/llama-3.2-90b-vision-preview",
-                        })):
+                if not is_supported_chat_model("groq", model_id) or "orpheus" in model_id.lower():
                     continue
-                model_lower = model_id.lower()
-                groq_vision_models = {
-                    "meta-llama/llama-4-scout-17b-16e-instruct",
-                    "meta-llama/llama-4-maverick-17b-128e-instruct",
-                    "meta-llama/llama-3.2-11b-vision-preview",
-                    "meta-llama/llama-3.2-90b-vision-preview",
-                }
-                supports_image = model_lower in groq_vision_models
+                supports_image = model_id in GROQ_VISION_MODELS
                 models.append({
                     "id": model_id,
                     "name": model_display_name(model_id),
@@ -447,11 +460,8 @@ def get_available_models(provider_name, *, strict=False):
 
                 if (
                     "generateContent" not in methods
-                    or model_id not in config["recommended"]
+                    or not is_supported_chat_model("gemini", model_id)
                     or not model_id.startswith("gemini-")
-                    or any(model_id == blocked or model_id.startswith(blocked + "-")
-                           for blocked in UNAVAILABLE_GEMINI_CHAT_MODELS)
-                    or is_non_chat_model(model_id)
                 ):
                     continue
 

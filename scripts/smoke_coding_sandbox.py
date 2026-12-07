@@ -18,6 +18,7 @@ def main():
         worker = DockerWorkspace(fixture, stop)
         name = worker.name
         with worker:
+            docker_endpoint = worker.base[-1]
             assert worker.snapshot() == fixture
             assert "error" in worker.action("read_file", path="../.env")
             check = worker.command(["python", "-c", (
@@ -67,7 +68,7 @@ def main():
             assert cancelled, "worker command did not respond to cancellation"
 
         # __exit__ must have removed the container, not merely stopped its main process.
-        code, stdout, stderr, truncated = process(worker.base + ["inspect", name], timeout=10, cap=2000)
+        code, stdout, stderr, truncated = process(["docker", "--host", docker_endpoint, "inspect", name], timeout=10, cap=2000)
         assert code != 0, (stdout, stderr, truncated)
     print("PASS: Docker fixture inspection, path/symlink policy, no host secrets or mounts, network isolation, process exit, cancellation and container cleanup.")
 

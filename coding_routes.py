@@ -55,6 +55,8 @@ class StartRequest(BaseModel):
     checkpoint_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     use_github_source: bool = True
     include_workplace_memory: bool = False
+    paid_approved: bool = False
+    paid_budget_usd: float = Field(default=0, ge=0, le=25)
 
 
 class GitHubConnectRequest(BaseModel):
@@ -131,7 +133,7 @@ def coding_page(request: Request):
     })
 
 
-def run_worker(run_id, number, stop, models, checkpoint_id, use_github_source, include_workplace_memory):
+def run_worker(run_id, number, stop, models, checkpoint_id, use_github_source, include_workplace_memory, paid_approved, paid_budget_usd):
     def emit(kind, payload):
         with LOCK:
             run = RUNS[run_id]
@@ -142,7 +144,8 @@ def run_worker(run_id, number, stop, models, checkpoint_id, use_github_source, i
     try:
         result = run_chain(number, stop, emit, selections=models, checkpoint_id=checkpoint_id,
                            use_github_source=use_github_source,
-                           include_workplace_memory=include_workplace_memory)
+                           include_workplace_memory=include_workplace_memory,
+                           paid_approved=paid_approved, paid_budget_usd=paid_budget_usd)
     except CodingCancelled:
         result = {"status": "cancelled", "message": "Coding run cancelled; no patch applied."}
     except CodingError as exc:
@@ -297,6 +300,9 @@ def start(request: Request, body: StartRequest):
     models = [m.model_dump() for m in body.models]
     if any(m["provider"] not in SUPPORTED for m in models):
         raise HTTPException(422, "Unsupported coding provider.")
+    hydrogen_selected = any(m["provider"] == "gemini" and m["model"] == "gemini-4-hydrogen" for m in models)
+    if hydrogen_selected and (not body.paid_approved or not 0 < body.paid_budget_usd <= 25):
+        raise HTTPException(422, "Gemini 4 Hydrogen requires explicit paid-use approval and a per-run budget between $0.01 and $25.")
     if len({(m["provider"], m["model"]) for m in models}) != len(models):
         raise HTTPException(422, "Choose distinct models.")
     with LOCK:
@@ -309,7 +315,7 @@ def start(request: Request, body: StartRequest):
         RUNS[run_id] = {"status": "running", "issue": body.issue, "events": [],
                         "stop": stop, "result": None}
         threading.Thread(target=run_worker, args=(run_id, body.issue, stop, models, body.checkpoint_id,
-            body.use_github_source, body.include_workplace_memory), daemon=True).start()
+            body.use_github_source, body.include_workplace_memory, body.paid_approved, body.paid_budget_usd), daemon=True).start()
     return {"run_id": run_id, "model": models[0]["model"] if models else MODEL}
 
 

@@ -138,7 +138,10 @@ PLAN_TOOL = {"type": "function", "function": {
 
 
 def fetch_issue(number):
-    """Fixed public endpoint, no GitHub credentials, no redirects."""
+    """Use authenticated GitHub access when connected; retain public read fallback."""
+    from github_coding import github_connected, fetch_issue as authenticated_fetch
+    if github_connected():
+        return authenticated_fetch(number)
     import httpx
 
     if type(number) is not int or not 1 <= number <= 1_000_000:

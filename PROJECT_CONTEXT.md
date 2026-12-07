@@ -80,9 +80,9 @@ Keep the everyday agent working and preserve approvals. Prioritize accurate capa
 Current built-in providers include Google Gemini, Groq and OpenRouter; external provider configuration is supported. Account access, live model lists, prices, rate limits and benchmark results change. Discover and validate rather than assume.
 
 Illustrative task policy for future #133:
-- Ordinary conversation: retain the economical default (e.g. Gemini 3.5 Flash-Lite).
-- Terminal coding: recommend a model with verified terminal/tool use, sufficient context, and enough remaining quota for multiple calls; Gemini 4 Hydrogen is an example candidate, not a hardcoded winner.
-- If a free model is exhausted, offer an eligible alternative and explain the trade-off. Optional paid models such as GPT-6 Luna are user-configured; never silently spend money.
+- Ordinary conversation: retain the configured economical default, subject to the user's provider settings and current eligibility.
+- Coding tasks: recommend an eligible model only after verifying its relevant tool-use capabilities, context capacity, and available quota for the expected work.
+- If the selected model is unavailable or its quota is exhausted, offer an eligible alternative and explain the capability, cost, and quota trade-offs. Use paid models only when explicitly configured and authorized; never silently incur charges.
 - Measure actual completed issues, retries, test pass rate, latency and billable usage; use dated evidence with exact model variants and benchmark versions.
 
 The app's historical Gemini allowance table lives in `storage.py`; use live provider information when available. Distinguish task complexity, context size, input/output tokens and requests. Do not infer total tokens from a subscription usage percentage.

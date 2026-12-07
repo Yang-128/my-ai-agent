@@ -275,7 +275,7 @@ The pilot succeeds only if the recovering agent identifies the real remaining wo
 
 - #25 — Phase 6: Documentation, Testing & Long-Term Maintenance.
 - #99 / PR #134 — Portable project context.
-- PR #150 — AI coding-agent handoff and Copilot instructions.
+- PR #150 — AI coding-agent handoff and Copilot instructions (closed as superseded by the consolidated documentation in PR #153; its concise Copilot-specific guidance is retained there).
 - #109 — Runtime multi-agent collaboration/delegation (separate product scope).
 - #135 — Controlled terminal-coding workspace.
 - #149 — Purposeful clarification prototype (candidate pilot).

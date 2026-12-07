@@ -169,3 +169,138 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Expanded credential-key block-scalar redaction to quoted YAML mapping keys and value-node anchor/tag properties, including either anchor/tag ordering.
 - Added direct-redaction and final workplace-memory-result regressions for quoted keys, anchors, tags, and combined anchor/tag headers.
 - GitHub Actions Project checks run #737 (run ID `47897173752`) passed the complete 274-test suite on PR head `32133c4ccd9af0ce40d118ce44fdd4b3ea7e76cd`; the updated source and regression tests were committed in `738b68ddf1ac1664f5e902e9ecfddd328c6e29cc`. No local Mac or browser automation was run.
+
+
+## 2026-12-07 — PR #155 YAML credential redaction and GitHub documentation correction
+
+- Replaced the restricted YAML block-scalar regular expression with a bounded,
+  indentation-aware line scanner for credential mapping keys.
+- Added support for quoted keys, key-node tags and anchors in either order,
+  explicit mapping keys, sequence mappings, value-node properties, literal and
+  folded block styles, indentation/chomping indicator orderings, and header comments.
+- Scalar termination now uses explicit or inferred content indentation and stops
+  before the first outdented nonblank sibling mapping entry.
+- Credential scalar values are replaced with a quoted redaction marker before
+  generic credential patterns, excerpt offset calculation, and excerpt clipping.
+- Added direct-redaction and complete workplace-memory retrieval regressions for
+  the four confirmed bypasses, the original quoted/anchor/tag cases, sequence
+  mappings, CRLF, blank lines, tabs in scalar content, multiple nested scalars,
+  and preservation of unrelated sibling fields.
+- Corrected coding-mode and data-flow documentation for optional Keychain-backed
+  GitHub authentication, pinned remote snapshots, local committed-source fallback,
+  worker credential isolation, separate publish/PR approvals, and no automatic merge.
+- Validation: workplace-memory security suite — 23 passed; workplace-memory integration — 2 passed; storage regressions — 5 passed; complete project check (`.venv/bin/python scripts/check.py`) — 283 passed. `git diff --check` passed. Repository indexes regenerated successfully; all 135 tracked files have purpose descriptions.
+
+## 2026-12-07 — PR #155 continuation-line YAML block-scalar redaction
+
+- Confirmed a credential-redaction bypass where an empty credential mapping
+  value was followed by an indented literal or folded block-scalar header.
+  The previous scanner redacted the mapping line but left both the first
+  scalar line and continuation lines visible.
+- Extended the bounded line scanner to recognize continuation-line block
+  scalar nodes after empty credential values, including valid anchor and tag
+  properties and literal (`|`) and folded (`>`) styles.
+- Explicit scalar indentation is now calculated relative to the actual
+  continuation header. Scalar bodies, including blank lines, are consumed
+  without crossing the first outdented nonblank sibling. The replacement is
+  a quoted YAML redaction marker, and the scanner still runs before generic
+  credential patterns.
+- Added four security regression methods covering the exact reported example,
+  folded style, explicit mapping keys, nested credentials, tag/anchor
+  properties, `|2-` and `>+2` header-relative indentation, CRLF and blank
+  lines, sibling preservation, and complete workplace-memory retrieval.
+- Ruby Psych validated the original continuation-header fixtures and the
+  redacted output fixtures, including LF and CRLF cases. PyYAML was not
+  installed in the project virtual environment.
+- Validation results: workplace-memory security suite — 27 tests passed;
+  complete project check (`.venv/bin/python scripts/check.py`) — 287 tests
+  passed; `git diff --check` passed. Repository indexes regenerated
+  successfully, and the generated function index includes both new helpers.
+- No commit, push, rebase, or merge was performed.
+
+## 2026-12-07 — PR #155 B2-01 minimum-indentation continuation correction
+
+- Corrected continuation block-scalar boundary calculation to use the
+  credential mapping's indentation as the scalar parent. The continuation
+  header's indentation is used only to locate the header; explicit indentation
+  indicators are relative to the mapping parent.
+- Added fail-closed handling for malformed indented continuation headers
+  beginning with a block-scalar indicator, redacting the ambiguous indented
+  subtree without consuming outdented sibling mappings.
+- Added direct and complete-retrieval regressions for minimum-indentation
+  literal/folded scalars, nested mappings, explicit indicators, properties,
+  sequence mappings, explicit mapping keys, CRLF, blank lines, malformed
+  indicators, and preservation of sibling fields.
+- Extended explicit mapping-key handling to support an empty `:` value followed by a continuation block scalar, with direct-redaction, complete retrieval, and Ruby Psych regressions.
+- Validation: workplace-memory security suite — 33 passed; complete project check — 293 passed; Ruby Psych — 9 original/redacted fixture pairs parsed successfully, including the explicit-key continuation form; `git diff --check` passed; repository indexes regenerated successfully.
+
+## 2026-12-07 — PR #155 B2-01 property-only continuation and explicit-key follow-up
+
+- Extended continuation block-scalar recognition to handle YAML anchor/tag properties occupying separate continuation lines before the literal or folded block indicator. The shared redactor removes these properties and the scalar body for ordinary mappings, sequence mappings, and explicit mapping keys.
+- Added fail-closed handling for malformed continuation headers containing unterminated YAML verbatim-tag prefixes followed by a block indicator.
+- Corrected explicit mapping-key handling when the `:` value consists only of anchor/tag properties. The scanner now routes this form through the shared continuation redactor instead of leaving the block-scalar body exposed.
+- Added three security regression tests covering property-only continuation lines, malformed verbatim-tag continuation headers, and complete workplace-memory retrieval for ordinary and explicit-key cases.
+- Ruby Psych 3.1.0 successfully parsed all four original/redacted fixture pairs. The redacted outputs contained no fixture secret markers.
+- Validation: complete project check (`.venv/bin/python scripts/check.py`) — 296 tests passed; `git diff --check` passed; repository indexes regenerated successfully (135 inventory entries).
+- No commit, push, rebase, or merge was performed.
+
+## 2026-12-07 — PR #155 B2-01 multiline YAML values, flow collections, and aliases
+
+- Extended credential-value boundary detection to cover multiline plain and
+  quoted scalars, flow sequences and mappings, including closing delimiters
+  outdented relative to the credential key.
+- Extended alias analysis to find credential aliases nested in flow collections,
+  mappings, sequences, and multiline values. Anchor definitions referenced by
+  credential values are redacted so the secret cannot remain exposed elsewhere
+  in the retrieved memory.
+- Added fail-closed handling for property-only continuation values, multiline
+  explicit mapping keys, malformed anchor/tag combinations, and tab-indented
+  continuation headers. Quoted and commented alias-like text remains unchanged.
+- Added direct-redaction and complete-retrieval regressions for the reported
+  cases, including outdented flow delimiters and aliases nested inside flow
+  collections. The workplace-memory security suite now contains 50 tests.
+- Ruby Psych validation: all eight continuation/flow/tab fixtures produced
+  parseable redacted YAML with no surviving fixture secrets. The six valid
+  original fixtures also parsed; the two deliberately malformed tab-indented
+  originals were rejected while their redacted outputs parsed successfully.
+  The additional eight flow/alias fixtures also passed original and redacted
+  YAML parsing.
+- Validation: workplace-memory security suite — 50 passed; complete project
+  check (`.venv/bin/python scripts/check.py`) — 310 passed; Python compilation
+  and `git diff --check` passed. Repository indexes are regenerated below.
+- No commit, push, rebase, or merge was performed.
+
+## 2026-12-07 — PR #155 B2-01 F6–F8 adversarial redaction fixes
+
+- Corrected flow-collection boundary scanning to preserve single- and
+  double-quoted scalar state across physical lines, including escaped double
+  quotes and doubled single quotes. Delimiters inside multiline quoted
+  scalars no longer terminate credential redaction.
+- Replaced untyped flow-depth counting with a typed closing-delimiter stack.
+  Mismatched or unterminated flow collections now fail closed through the
+  end of the input instead of exposing ambiguous continuation content.
+- Unified YAML and generic credential-key recognition for compound provider
+  and header-prefixed names, including openai_api_key, google_api_key,
+  provider_api_key, x-api-key, and x-auth-token. YAML block values are
+  replaced as complete nodes rather than partially matching a header suffix.
+- Updated anchor/alias indicator scanning to preserve quote and comment
+  state across physical lines, preventing multiline quoted alias-like text
+  from being treated as a real alias.
+- Added seven security regressions covering direct redaction and complete
+  retrieval for multiline quoted flow values, mismatched delimiters,
+  prefixed credential fields, and preservation of unrelated anchor definitions.
+- Validation: workplace-memory security suite — 57 passed; complete project
+  check (scripts/check.py) — 317 passed. Ruby Psych parsed all three F6–F8
+  redacted outputs; the malformed F7 original was rejected and its redacted
+  output parsed. Six additional adversarial multiline quote, nested delimiter,
+  alias, and comment fixtures passed redacted parsing. Five generic prefixed
+  assignment probes passed. Python compilation passed.
+- No commit, push, rebase, or merge was performed.
+
+## 2026-12-07 — PR #155 B2-01 explicit-key and anchor-scope hardening
+
+- Made unexpected closing delimiters in credential values fail closed through end of input, including closers encountered before any flow collection opener.
+- Extended explicit-key recognition across folded and backslash-continued quoted key lines, and resolve scalar aliases used as explicit credential keys.
+- Changed credential alias analysis to target the exact preceding anchor definition in the same YAML document. Repeated anchor names now resolve to the latest preceding definition without redacting an unrelated definition in another document or an earlier shadowed definition.
+- Added direct-redaction and complete retrieval regressions for unexpected closers, multiline quoted explicit credential keys, alias-based explicit credential keys, document-scoped/redefined anchors, and multiline quoted alias lookalikes.
+- Validation pending on the updated PR branch; no source snapshot changes outside the ten reviewed PR #155 files.

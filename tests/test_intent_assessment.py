@@ -2,7 +2,7 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from intent_assessment import assess_intent, assess_intent_with_model, _validated_options
+from intent_assessment import assess_intent, assess_intent_with_model, _validated_options, _is_single_pending_question
 
 
 def completion(content, usage=None):
@@ -113,6 +113,9 @@ class IntentRecoveryTests(unittest.TestCase):
             "Calculate the monthly payment.",
             "Find a nearby pharmacy.",
             "Remind me to call Sam tomorrow.",
+            "Need to book a flight to Paris.",
+            "I'd love to book a flight to Paris.",
+            "Arrange a taxi for tomorrow.",
         ):
             with self.subTest(message=message):
                 result = assess_intent(message, history)
@@ -133,7 +136,11 @@ class IntentRecoveryTests(unittest.TestCase):
             {"role": "user", "content": "Help me prepare for an interview."},
             {"role": "assistant", "content": "What role is the interview for?"},
         ]
-        for message in ("Never mind.", "Cancel that", "Forget it"):
+        for message in (
+            "Never mind.", "Cancel that", "Forget it",
+            "Stop working on that.", "I don't need this anymore.",
+            "I no longer need that.", "Drop this.",
+        ):
             with self.subTest(message=message):
                 result = assess_intent(message, history)
                 self.assertEqual(result["intent_type"], "direct")
@@ -149,6 +156,26 @@ class IntentRecoveryTests(unittest.TestCase):
         ]
         result = assess_intent("Software engineering.", history)
         self.assertIsNone(result["clarification_context"])
+
+    def test_memo_format_answer_does_not_match_unrelated_report_question(self):
+        history = [
+            {"role": "user", "content": "Help me identify the document."},
+            {"role": "assistant", "content": "Which report are you referring to?"},
+        ]
+        result = assess_intent("Please write it as a short memo.", history)
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
+
+    def test_broader_cancellation_phrases_do_not_continue_pending_task(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        for message in ("Stop working on that.", "I don't need this anymore."):
+            with self.subTest(message=message):
+                result = assess_intent(message, history)
+                self.assertEqual(result["intent_type"], "direct")
+                self.assertIsNone(result["clarification_context"])
 
     def test_generic_assistant_closing_question_is_not_pending(self):
         history = [
@@ -240,6 +267,45 @@ class ModelAssessmentTests(unittest.TestCase):
             with self.subTest(options=options):
                 with self.assertRaises(ValueError):
                     _validated_options(options)
+
+    def test_options_validator_enforces_persisted_aggregate_length(self):
+        valid = ["A" * 40, "B" * 40, "C" * 40, "D" * 40]
+        self.assertEqual(_validated_options(valid), valid)
+        too_long = ["A" * 60, "B" * 60, "C" * 60, "D" * 60]
+        with self.assertRaises(ValueError):
+            _validated_options(too_long)
+        serialized = "Options: " + " / ".join(valid)
+        self.assertLessEqual(len(serialized), 180)
+        self.assertTrue(_is_single_pending_question(
+            "Which approach should I use?\\n" + serialized
+        ))
+
+    def test_model_can_confirm_pending_clarification_answer(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        client = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        result = assess_intent_with_model(
+            "Software engineering internship.", history, client, "selected-model"
+        )
+        self.assertEqual(result["intent_type"], "clarification_answer")
+        self.assertEqual(
+            result["clarification_context"]["answers"],
+            ["Software engineering internship."],
+        )
+
+    def test_model_answer_decision_without_pending_question_proceeds(self):
+        client = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        result = assess_intent_with_model(
+            "Software engineering internship.", [], client, "selected-model"
+        )
+        self.assertEqual(result["intent_type"], "direct")
+        self.assertIsNone(result["clarification_context"])
 
     def test_low_confidence_clarification_proceeds(self):
         client = FakeClient(completion(

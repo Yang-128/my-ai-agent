@@ -189,5 +189,31 @@ class IntentAssessmentTests(unittest.TestCase):
         self.assertFalse(result["needs_clarification"])
 
 
+    def test_supported_cancellation_phrases_do_not_continue_pending_clarification(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": marked("What role is it for?")},
+        ]
+        for message in (
+            "Actually, cancel the request.",
+            "Forget the previous request.",
+            "Skip that.",
+            "Not anymore.",
+        ):
+            with self.subTest(message=message):
+                result = assess_intent(message, history)
+                self.assertIsNone(result["clarification_context"])
+
+    def test_uppercase_historical_new_task_does_not_leave_clarification_pending(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": marked("What role is it for?")},
+            {"role": "user", "content": "WHAT IS THE CAPITAL OF FRANCE?"},
+        ]
+        result = assess_intent("Software engineering internship.", history)
+        self.assertIsNone(result["clarification_context"])
+
+
+
 if __name__ == "__main__":
     unittest.main()

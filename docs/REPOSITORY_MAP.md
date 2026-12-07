@@ -37,7 +37,7 @@ Inventory entries: **101** (tracked and visible untracked files).
 | `gmail_approval.py` | Python | Pending Gmail messages and attachment approval handling. | tracked |
 | `gmail_digest.py` | Python | Gmail digest. | tracked |
 | `google_integrations.py` | Python | Google OAuth, Calendar, Tasks, and Gmail API operations. | tracked |
-| `intent_assessment.py` | Python | Model-backed request assessment and pending clarification context recovery. | untracked |
+| `intent_assessment.py` | Python | Model-backed request assessment and pending clarification context recovery. | tracked |
 | `mcp_client.py` | Python | MCP client connection and tool invocation. | tracked |
 | `mcp_server.py` | Python | MCP server and local integration tool definitions. | tracked |
 | `package-lock.json` | Configuration | Locked Node dependency tree. | tracked |
@@ -90,12 +90,12 @@ Inventory entries: **101** (tracked and visible untracked files).
 | `tests/test_calculations.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_calendar_approval.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_capabilities.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_chat_intent_assessment.py` | Python | Automated regression or integration test. | untracked |
+| `tests/test_chat_intent_assessment.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_document_generation.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_execution_status.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_gmail_digest.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_google_approvals.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_intent_assessment.py` | Python | Automated regression or integration test. | untracked |
+| `tests/test_intent_assessment.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_compatibility.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_configuration.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_credentials.py` | Python | Automated regression or integration test. | tracked |

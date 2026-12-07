@@ -576,6 +576,8 @@ def chat(request: ChatRequest):
 
     clarification_context = None
     assessment_usage = None
+    assessment_input_tokens = 0
+    assessment_output_tokens = 0
     user_message_saved = False
 
     if not request.retry_without_saving:
@@ -637,8 +639,6 @@ def chat(request: ChatRequest):
             clarification_context = None
             assessment_usage = None
 
-        assessment_input_tokens = 0
-        assessment_output_tokens = 0
         if assessment_usage is not None:
             assessment_input_tokens = int(assessment_usage.get("input_tokens") or 0)
             assessment_output_tokens = int(assessment_usage.get("output_tokens") or 0)

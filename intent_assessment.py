@@ -178,20 +178,16 @@ def _pending_clarification(history):
 
 
 def _is_cancellation(text: str) -> bool:
-    """Recognize standalone cancellation phrases, including combined wording."""
+    """Recognize the supported cancellation phrases, including combined wording."""
     normalized = _normalized(text)
-    return bool(re.fullmatch(
-        r"(?:never mind(?:,?\s+forget that)?|nevermind(?:,?\s+forget that)?|"
-        r"forget that|cancel(?: it| that)?|stop|leave it|"
-        r"that's all|that is all)[.!?]*",
-        normalized,
-    ))
+    return any(re.search(pattern, normalized) for pattern in _CANCEL_PATTERNS)
 
 
 def _is_new_task(text: str) -> bool:
-    if any(re.search(pattern, text) for pattern in _NEW_TASK_PATTERNS):
+    normalized = _normalized(text)
+    if any(re.search(pattern, normalized) for pattern in _NEW_TASK_PATTERNS):
         return True
-    return any(re.search(pattern, text) for pattern in (
+    return any(re.search(pattern, normalized) for pattern in (
         r"^(?:any|do you have)\s+(?:suggestions?|recommendations?)\b",
         r"^(?:tell me about|explain)\b",
     ))

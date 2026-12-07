@@ -190,12 +190,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `_extract_options` |
 | 111 | function | `_pending_clarification` |
 | 180 | function | `_is_cancellation` |
-| 191 | function | `_is_new_task` |
-| 200 | function | `_is_clarification_answer` |
-| 266 | function | `assess_intent` |
-| 286 | constant | `ASSESSMENT_SYSTEM_PROMPT` |
-| 304 | function | `_assessment_history` |
-| 316 | function | `assess_intent_with_model` |
+| 186 | function | `_is_new_task` |
+| 196 | function | `_is_clarification_answer` |
+| 262 | function | `assess_intent` |
+| 282 | constant | `ASSESSMENT_SYSTEM_PROMPT` |
+| 300 | function | `_assessment_history` |
+| 312 | function | `assess_intent_with_model` |
 
 ### `mcp_client.py`
 
@@ -478,6 +478,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 105 | function | `ChatIntentIntegrationTests.test_clarification_answer_reaches_provider_without_marker` |
 | 142 | function | `ChatIntentIntegrationTests.test_assessment_failure_fails_open_to_normal_chat` |
 | 165 | function | `ChatIntentIntegrationTests.test_document_content_survives_clarification_and_continuation` |
+| 217 | function | `ChatIntentIntegrationTests.test_retry_without_saving_executes_without_duplicate_user_message` |
 
 ### `tests/test_document_generation.py`
 
@@ -553,6 +554,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 108 | function | `IntentAssessmentTests.test_assessor_proceeds_on_valid_proceed_response` |
 | 136 | function | `IntentAssessmentTests.test_assessor_returns_one_material_clarification` |
 | 165 | function | `IntentAssessmentTests.test_low_confidence_clarification_fails_open_to_proceed` |
+| 192 | function | `IntentAssessmentTests.test_supported_cancellation_phrases_do_not_continue_pending_clarification` |
+| 207 | function | `IntentAssessmentTests.test_uppercase_historical_new_task_does_not_leave_clarification_pending` |
 
 ### `tests/test_provider_compatibility.py`
 

@@ -27,8 +27,8 @@
 ### Intent assessment — `intent_assessment.py`
 
 - **L111** Marked clarification recovery from history: `def _pending_clarification(history):`
-- **L266** Pending clarification and continuation assessment: `def assess_intent(message, history=None):`
-- **L316** Provider-backed new-request assessment: `def assess_intent_with_model(`
+- **L262** Pending clarification and continuation assessment: `def assess_intent(message, history=None):`
+- **L312** Provider-backed new-request assessment: `def assess_intent_with_model(`
 
 ### Chat integration — `chat.py`
 
@@ -49,6 +49,8 @@
 - **L108** Behavior regression case: `def test_assessor_proceeds_on_valid_proceed_response(self):`
 - **L136** Behavior regression case: `def test_assessor_returns_one_material_clarification(self):`
 - **L165** Behavior regression case: `def test_low_confidence_clarification_fails_open_to_proceed(self):`
+- **L192** Behavior regression case: `def test_supported_cancellation_phrases_do_not_continue_pending_clarification(self):`
+- **L207** Behavior regression case: `def test_uppercase_historical_new_task_does_not_leave_clarification_pending(self):`
 
 ### Chat integration tests — `tests/test_chat_intent_assessment.py`
 
@@ -57,6 +59,7 @@
 - **L105** Route and provider integration case: `def test_clarification_answer_reaches_provider_without_marker(self):`
 - **L142** Route and provider integration case: `def test_assessment_failure_fails_open_to_normal_chat(self):`
 - **L165** Route and provider integration case: `def test_document_content_survives_clarification_and_continuation(self):`
+- **L217** Route and provider integration case: `def test_retry_without_saving_executes_without_duplicate_user_message(self):`
 
 ### Page structure — `static/index.html`
 

@@ -214,5 +214,40 @@ class ChatIntentIntegrationTests(unittest.TestCase):
         self.assertNotIn(INTENT_CLARIFICATION_MARKER, combined)
 
 
+    def test_retry_without_saving_executes_without_duplicate_user_message(self):
+        message = "What is 15% of 80?"
+        storage.save_message(self.conversation_id, "user", message)
+        client = make_client(response("The answer is 12."))
+
+        with (
+            patch.object(chat, "get_provider_client", return_value=client),
+            patch.object(chat, "get_all_tool_definitions", return_value=[]),
+            patch.object(chat, "select_initial_tools", return_value=([], "none")),
+            patch.object(chat, "execute_tool", return_value="No tool result"),
+            patch.object(chat, "is_daily_digest", return_value=False),
+            patch.object(chat, "save_provider_headers"),
+            patch.object(chat, "record_provider_request"),
+        ):
+            result = chat.chat(chat.ChatRequest(
+                conversation_id=self.conversation_id,
+                message=message,
+                retry_without_saving=True,
+            ))
+            body = asyncio.run(collect_body(result))
+
+        self.assertIn("X-Run-ID", result.headers)
+        self.assertIn("12", body)
+        client.create_mock.assert_called_once()
+
+        messages = storage.get_conversation(self.conversation_id)["messages"]
+        matching_user_messages = [
+            item for item in messages
+            if item["role"] == "user" and item["content"] == message
+        ]
+        self.assertEqual(len(matching_user_messages), 1)
+        self.assertIsNotNone(storage.get_latest_execution(self.conversation_id))
+
+
+
 if __name__ == "__main__":
     unittest.main()

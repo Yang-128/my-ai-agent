@@ -58,3 +58,10 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Added mock-based assessment and chat integration regression coverage. No live-provider behavior is claimed as verified.
 - Updated feature and data-flow documentation and regenerated repository, function, feature-code, and dependency maps.
 - Verification: 15 focused intent-assessment tests passed; full `scripts/check.py` passed with 141 tests. Python compilation and JavaScript syntax checks passed. `git diff --check` was clean.
+
+## 2026-12-06 — Issue #149 regression hardening
+
+- Initialized assessment token counters for retry-without-saving requests so the normal response stream can complete without an unbound local.
+- Applied the shared cancellation phrase patterns to pending-clarification detection and normalized historical user text before new-task classification.
+- Added regression coverage for retry handling, supported cancellation wording, and uppercase historical requests.
+- Full repository validation: 144 tests passed; Python compilation and JavaScript syntax checks passed; `git diff --check` clean.

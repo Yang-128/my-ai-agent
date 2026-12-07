@@ -311,6 +311,8 @@ def openrouter_chat_models(catalog, *, free_only=False):
             or outputs != ["text"]
             or "tools" not in (model.get("supported_parameters") or [])
             or is_non_chat_model(model.get("id"), "openrouter")
+            or model.get("status") == "deprecated"
+            or model.get("expiration_date")
             or (free_only and not is_free)
         ):
             continue
@@ -399,10 +401,7 @@ def is_supported_chat_model(provider, model_id):
     normalized = str(model_id).lower()
     if provider == "gemini":
         # Gemini 3.8/3.7 Flash are intentionally disabled for this account.
-        unavailable = any(
-            normalized == blocked or normalized.startswith(blocked + "-")
-            for blocked in UNAVAILABLE_GEMINI_CHAT_MODELS
-        )
+        unavailable = normalized in UNAVAILABLE_GEMINI_CHAT_MODELS
         if unavailable:
             return False
         # Gemma 4 has documented native function calling through the Gemini API.

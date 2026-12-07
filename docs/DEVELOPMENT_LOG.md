@@ -29,7 +29,8 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Clarification-only turns are persisted as ordinary assistant messages and bypass execution-run creation; assessment failures fail open to the existing chat path.
 - Successful assessment token usage is included in provider request, daily token, and turn usage records when the selected provider returns usage metadata.
 - Added focused module and route integration tests, including a regression for generic assistant closing questions.
-- Remote CI verification is pending; no local Mac tests or filesystem operations were performed.
+- The initial remote CI run passed 143 tests; follow-up review identified options-bearing recovery, new-task isolation, document continuation, and malformed optional-usage edge cases.
+- No local Mac tests or filesystem operations were performed.
 
 ## Updating this log
 

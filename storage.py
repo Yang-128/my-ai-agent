@@ -210,7 +210,7 @@ def init_db():
                         continue
                     old_title = candidates.pop(cid)
                     if len(title) > 45 and title[:45] == old_title:
-                        title = re.split(r"(?<=[.!?])\\s+", title, maxsplit=1)[0]
+                        title = re.split(r"(?<=[.!?])\s+", title, maxsplit=1)[0]
                         if len(title) > 60:
                             title = title[:57].rstrip() + "…"
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
@@ -331,10 +331,10 @@ def save_message(
             candidate = " ".join(title.split()) if isinstance(title, str) else ""
             if not candidate and conversation and conversation["title"] == "New conversation":
                 candidate = " ".join(str(content or "").split())
-                candidate = re.split(r"(?<=[.!?])\\s+", candidate, maxsplit=1)[0]
+                candidate = re.split(r"(?<=[.!?])\s+", candidate, maxsplit=1)[0]
                 if len(candidate) > 60:
                     candidate = candidate[:57].rstrip() + "…"
-            if candidate and len(candidate) <= 64 and "\\n" not in candidate:
+            if candidate and len(candidate) <= 64 and "\n" not in candidate:
                 db.execute(
                     "UPDATE conversations SET title = ? WHERE id = ?",
                     (candidate, conversation_id)

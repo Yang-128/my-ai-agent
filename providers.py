@@ -46,8 +46,8 @@ UNAVAILABLE_GEMINI_CHAT_MODELS = {"gemini-3.8-flash", "gemini-3.7-flash"}
 # Exclude endpoint families that are not ordinary assistant chat models.
 NON_CHAT_MODEL_TERMS = (
     "embedding", "whisper", "transcribe", "tts", "speech-generation",
-    "audio-generation", "rerank", "moderation", "guard", "image-generation",
-    "imagen-", "veo-", "lyria", "robotics", "computer-use",
+    "audio-generation", "rerank", "moderation", "guard", "image",
+    "imagen-", "veo-", "lyria", "robotics", "computer-use", "live",
     "deep-research", "customtools", "antigravity",
 )
 
@@ -201,6 +201,7 @@ def is_listed_free_chat(model):
             and cost.get("input") == cost.get("output") == 0
             and "text" in modalities.get("input", []) and "text" in modalities.get("output", [])
             and model.get("status") != "deprecated"
+            and bool(model.get("tool_call"))
             and not is_non_chat_model(model.get("id")))
 
 
@@ -275,7 +276,9 @@ def free_chat_models(catalog):
         inputs = architecture.get("input_modalities") or []
         outputs = architecture.get("output_modalities") or []
         pricing = model.get("pricing") or {}
-        if (not model.get("id") or "text" not in inputs or outputs != ["text"] or is_non_chat_model(model.get("id"))
+        if (not model.get("id") or "text" not in inputs or outputs != ["text"]
+                or "tools" not in (model.get("supported_parameters") or [])
+                or is_non_chat_model(model.get("id"))
                 or not {"prompt", "completion"} <= pricing.keys()
                 or any(str(price) not in {"0", "0.0", "0.00"} for price in pricing.values())):
             continue
@@ -384,7 +387,13 @@ def get_available_models(provider_name, *, strict=False):
 
             for model in available.data:
                 model_id = model.id
-                if is_non_chat_model(model_id) or "orpheus" in model_id.lower():
+                if (is_non_chat_model(model_id) or "orpheus" in model_id.lower()
+                        or (model_id not in config["recommended"] and model_id not in {
+                            "meta-llama/llama-4-scout-17b-16e-instruct",
+                            "meta-llama/llama-4-maverick-17b-128e-instruct",
+                            "meta-llama/llama-3.2-11b-vision-preview",
+                            "meta-llama/llama-3.2-90b-vision-preview",
+                        })):
                     continue
                 model_lower = model_id.lower()
                 groq_vision_models = {
@@ -439,7 +448,8 @@ def get_available_models(provider_name, *, strict=False):
                 if (
                     "generateContent" not in methods
                     or not model_id.startswith("gemini-")
-                    or model_id in UNAVAILABLE_GEMINI_CHAT_MODELS
+                    or any(model_id == blocked or model_id.startswith(blocked + "-")
+                           for blocked in UNAVAILABLE_GEMINI_CHAT_MODELS)
                     or is_non_chat_model(model_id)
                 ):
                     continue

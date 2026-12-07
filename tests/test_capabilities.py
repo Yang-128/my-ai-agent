@@ -8,7 +8,7 @@ from fastapi import HTTPException
 import app
 import storage
 from provider_ranking import evaluate, groq_limits, router_limit
-from providers import free_chat_models, free_plan_ids, rank_models
+from providers import free_chat_models, free_plan_ids, get_available_models, is_non_chat_model, rank_models
 
 
 class CapabilityTests(unittest.TestCase):
@@ -28,6 +28,50 @@ class CapabilityTests(unittest.TestCase):
         section = "## Example\n*[`gemini-example`](/model)*\n* Free Tier\n* Input price\n* Free of charge\n* Output price\n* Free of charge\n"
         paid = section.replace("gemini-example", "paid").replace("Output price\n* Free of charge", "Output price\n* Not available")
         self.assertEqual(free_plan_ids("gemini", paid + section), ["gemini-example"])
+
+    def test_gemini_catalog_hides_unavailable_and_non_chat_models(self):
+        class Response:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"models": [
+                    {"name": "models/gemini-3.5-flash-lite",
+                     "displayName": "Gemini 3.5 Flash-Lite",
+                     "inputTokenLimit": 100000,
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.6-flash",
+                     "displayName": "Gemini 3.6 Flash",
+                     "inputTokenLimit": 100000,
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.8-flash",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.7-flash",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-embedding-001",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-3.8-flash-tts",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemma-4-26b-it",
+                     "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-2.5-flash",
+                     "supportedGenerationMethods": ["countTokens"]},
+                ]}
+
+        with patch("providers.provider_enabled", return_value=True), \\
+             patch("providers.provider_key", return_value="test-key"), \\
+             patch("providers.httpx.get", return_value=Response()):
+            models = get_available_models("gemini")
+
+        ids = [model["id"] for model in models]
+        self.assertEqual(ids, [
+            "gemini-3.5-flash-lite", "gemini-3.6-flash"
+        ])
+        self.assertTrue(models[0]["capabilities"]["text"])
+        self.assertTrue(models[0]["capabilities"]["tools"])
+        self.assertTrue(models[0]["capabilities"]["image"])
+        self.assertTrue(is_non_chat_model("gemini-3.8-flash-tts"))
+        self.assertTrue(is_non_chat_model("text-embedding-model"))
 
     def test_groq_uses_free_limits_table_and_excludes_audio(self):
         page = "<table><tr><th>Free Plan Limits</th></tr></table><table><tr><td>chat</td></tr><tr><td>whisper-large</td></tr></table><table><tr><td>paid</td></tr></table>"

@@ -695,6 +695,13 @@ def chat(request: ChatRequest):
     # Load private attachment metadata only for execution. The public
     # conversation endpoint deliberately omits document contents.
     updated = get_conversation(request.conversation_id, include_documents=True)
+    if document and request.retry_without_saving:
+        last_user_message = next(
+            (item for item in reversed(updated["messages"]) if item["role"] == "user"),
+            None,
+        )
+        if last_user_message and not last_user_message.get("document"):
+            last_user_message["document"] = document
     messages = _build_execution_messages(updated)
 
     run_id = str(uuid.uuid4())

@@ -1,5 +1,7 @@
 """Tests for the paid-model boundary in coding model selection."""
 import unittest
+
+from fastapi import HTTPException
 from unittest.mock import patch
 
 from coding_chain import authorize, free_candidates, paid_candidates, run_chain
@@ -52,7 +54,6 @@ class GeminiHydrogenSelectionTests(unittest.TestCase):
             }, allow_paid=True)
 
     def test_run_chain_rejects_hydrogen_alias_before_source_or_validation(self):
-        source = patch("builtins.print")
         with self.assertRaisesRegex(CodingError, "only through the dedicated Gemini"):
             run_chain(
                 1,
@@ -82,7 +83,7 @@ class GeminiHydrogenSelectionTests(unittest.TestCase):
             patch("coding_routes.local_request"),
             patch("coding_routes.threading.Thread") as worker,
         ):
-            with self.assertRaisesRegex(Exception, "only through the dedicated Gemini"):
+            with self.assertRaisesRegex(HTTPException, "only through the dedicated Gemini"):
                 coding_start(object(), body)
         worker.assert_not_called()
 

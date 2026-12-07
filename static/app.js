@@ -2606,19 +2606,22 @@ async function refreshTools() {
         source.textContent = tool.source;
         header.append(name, source);
 
-        const description = document.createElement("p");
-        description.className = "tool-description";
-        description.textContent = tool.description || "No description provided.";
-
         const properties = tool.parameters?.properties || {};
         const required = tool.parameters?.required || [];
         const parameterArea = document.createElement("div");
         parameterArea.className = "tool-parameters";
 
-        const title = document.createElement("span");
-        title.className = "tool-parameters-title";
-        title.textContent = Object.keys(properties).length ? "Test parameters" : "No parameters required";
-        parameterArea.appendChild(title);
+        if (Object.keys(properties).length) {
+          const title = document.createElement("span");
+          title.className = "tool-parameters-title";
+          title.textContent = "Inputs";
+          parameterArea.appendChild(title);
+        } else {
+          const empty = document.createElement("span");
+          empty.className = "tool-parameters-title";
+          empty.textContent = "No inputs";
+          parameterArea.appendChild(empty);
+        }
 
         const controls = {};
 
@@ -2730,13 +2733,7 @@ async function refreshTools() {
           }
         });
 
-        const schemaDetails = document.createElement("details");
-        const schemaLabel = document.createElement("summary");
-        schemaLabel.textContent = "Parameter schema";
-        const schema = document.createElement("pre");
-        schema.textContent = JSON.stringify(tool.parameters || {}, null, 2);
-        schemaDetails.append(schemaLabel, schema);
-        card.append(header, description, parameterArea, schemaDetails, runButton, result);
+        card.append(header, parameterArea, runButton, result);
         section.appendChild(card);
       });
     }

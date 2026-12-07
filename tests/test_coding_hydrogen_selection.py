@@ -20,6 +20,7 @@ class GeminiHydrogenSelectionTests(unittest.TestCase):
     @patch("providers.provider_enabled", return_value=True)
     def test_hydrogen_is_a_paid_candidate_not_a_free_candidate(self, enabled, key, available):
         self.assertEqual(paid_candidates()[0]["model"], "gemini-4-hydrogen")
+        available.assert_called_once_with("gemini", strict=True, include_paid_hydrogen=True)
         with patch("providers.discover_free_models", return_value=[{
             **HYDROGEN, "free": False, "capabilities": {"tools": True}
         }]):

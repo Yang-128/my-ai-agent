@@ -92,6 +92,7 @@ def init_db():
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 document TEXT NOT NULL DEFAULT 'null',
+                project_key TEXT,
                 FOREIGN KEY (conversation_id)
                     REFERENCES conversations(id)
                     ON DELETE CASCADE
@@ -188,6 +189,8 @@ def init_db():
             db.execute(
                 "ALTER TABLE messages ADD COLUMN document TEXT NOT NULL DEFAULT 'null'"
             )
+        if "project_key" not in columns:
+            db.execute("ALTER TABLE messages ADD COLUMN project_key TEXT")
 
         if db.execute("PRAGMA user_version").fetchone()[0] == 0:
             # Reconstruct only titles that match the old automatic 45-character prefix.
@@ -212,6 +215,8 @@ def init_db():
                     if len(title) > 45 and title[:45] == old_title:
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
             db.execute("PRAGMA user_version = 1")
+
+        db.execute("PRAGMA user_version = 2")
 
         # A process restart cannot resume an in-flight HTTP generation. Preserve
         # its history but make the interruption explicit instead of showing
@@ -259,7 +264,7 @@ def get_conversation(conversation_id, *, include_documents=False):
         if not conversation:
             return None
 
-        message_columns = "role, content, images"
+        message_columns = "role, content, images, project_key"
         if include_documents:
             message_columns += ", document"
         messages = db.execute(
@@ -285,20 +290,23 @@ def get_conversation(conversation_id, *, include_documents=False):
     return result
 
 
-def save_message(conversation_id, role, content, images=None, document=None):
+def save_message(conversation_id, role, content, images=None, document=None, project_key=None):
+    if project_key not in (None, "my-ai-agent"):
+        raise ValueError("Unsupported message project association.")
     timestamp = now()
 
     with connect() as db:
         db.execute(
             """INSERT INTO messages
-               (conversation_id, role, content, images, document, created_at)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+               (conversation_id, role, content, images, document, project_key, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
                 conversation_id,
                 role,
                 content,
                 json.dumps(images or [], ensure_ascii=False),
                 json.dumps(document, ensure_ascii=False) if document is not None else "null",
+                project_key,
                 timestamp,
             )
         )

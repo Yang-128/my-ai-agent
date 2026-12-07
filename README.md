@@ -116,7 +116,7 @@ Each provider card names a representative free model, its practical strengths, a
 
 **Default (best available)** automatically resolves to the highest-ranked free model on the selected connected provider. The practical ranking favors tool calling, image input, project recommendations, then context length up to 131,072 tokens and recency where available. Manual selection overrides the default for the session.
 
-Open **Connect an API key** for official provider links and the matching environment variable. Save your key in the server’s local `.env` file and restart the app. Packaged installations use the app’s data directory for this file.
+Open **Connect an API key** for official provider links and the matching environment variable. The in-app connection form keeps a key temporary by default; on macOS, select **Remember this API key in macOS Keychain** to persist it. Alternatively, save the key in the server’s local `.env` file and restart the app. Packaged installations use the app’s data directory for this file.
 
 ## Experimental GitHub issue coding (local development only)
 

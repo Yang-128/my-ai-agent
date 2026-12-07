@@ -156,7 +156,7 @@ def _is_binary_question(question: str) -> bool:
     """Recognize questions whose grammatical form permits a yes/no answer."""
     return bool(re.match(
         r"^(?:is|are|am|was|were|do|does|did|can|could|would|will|"
-        r"should|have|has|had)\\b",
+        r"should|have|has|had)\b",
         question.strip(),
         re.IGNORECASE,
     ))
@@ -171,7 +171,7 @@ def _is_question_compatible_single_token(message: str, question: str) -> bool:
     token = message.casefold().replace("-", "").replace("_", "")
     normalized_question = question.casefold()
 
-    if re.search(r"\\b(?:role|position|job|occupation|career)\\b", normalized_question):
+    if re.search(r"\b(?:role|position|job|occupation|career)\b", normalized_question):
         return token in {
             "internship", "intern", "engineer", "developer", "analyst", "designer",
             "manager", "researcher", "consultant", "accountant", "nurse", "teacher",
@@ -180,14 +180,14 @@ def _is_question_compatible_single_token(message: str, question: str) -> bool:
             "operations", "support",
         }
 
-    if re.search(r"\\b(?:level|seniority)\\b", normalized_question):
+    if re.search(r"\b(?:level|seniority)\b", normalized_question):
         return token in {
             "internship", "intern", "entry", "entrylevel", "junior", "mid",
             "middle", "senior", "staff", "principal", "lead", "manager",
             "director", "executive",
         }
 
-    if re.search(r"\\b(?:programming\\s+language|coding\\s+language)\\b", normalized_question):
+    if re.search(r"\b(?:programming\s+language|coding\s+language)\b", normalized_question):
         return token in {
             "python", "javascript", "typescript", "java", "c", "cpp", "csharp",
             "go", "rust", "ruby", "php", "swift", "kotlin", "scala", "sql",

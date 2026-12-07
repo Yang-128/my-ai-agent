@@ -95,7 +95,7 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;resize:ver
 <label>Fallback model<select id="model-2"></select></label>
 <label>Final fallback model<select id="model-3"></select></label>
 </div>
-<label><input id="approved" type="checkbox"> I authorize sending the selected issue and relevant committed project source to the selected providers, including each chosen fallback, running code in the local isolated Docker worker, and saving private local source checkpoints. I have confirmed the selected accounts' billing/free-tier settings. No patch will be automatically applied or pushed.</label>
+<label><input id="approved" type="checkbox"> I authorize sending the selected issue and relevant committed project source to the selected providers, including each chosen fallback, running code in the local isolated Docker worker, and saving private local source checkpoints. I have confirmed the selected accounts' billing/free-tier settings and any paid-use budget. No patch will be automatically applied or pushed.</label>
 <small>Only selected committed text source is copied. Local edits, credentials and runtime files are excluded by design; inspect committed content for sensitive information before starting. The first version is local-only and caps inference attempts at 32 per model stage, with at most three stages. Public free listings cannot verify your account's billing settings.</small>
 <div><label><input type="checkbox" id="use-github-source" checked> Use authenticated GitHub source snapshot when connected</label>
 <label><input type="checkbox" id="include-workplace-memory"> Include relevant My AI Agent workplace conversation memory in this run</label>

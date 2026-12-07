@@ -16,7 +16,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
     def test_redacts_quoted_json_and_yaml_credentials(self):
         api_secret = "json-secret-value-123456"
         refresh_secret = "yaml-refresh-secret-123456"
-        source = ('{"api_key": "' + api_secret + '"}\\nrefresh_token: ' + refresh_secret)
+        source = ('{"api_key": "' + api_secret + '"}\nrefresh_token: ' + refresh_secret)
         result = _redact(source)
         self.assertNotIn(api_secret, result)
         self.assertNotIn(refresh_secret, result)

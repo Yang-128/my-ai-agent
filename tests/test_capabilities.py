@@ -94,10 +94,10 @@ class CapabilityTests(unittest.TestCase):
         self.assertFalse(is_supported_chat_model("groq", "meta-llama/llama-3.3-70b-versatile"))
 
     def test_unconfigured_gemini_free_discovery_uses_reviewed_models_only(self):
-        page = "\\n".join(
-            f"## {model}\\n*[" + chr(96) + model + chr(96) + "](/model)*\\n* Free Tier\\n"
-            "* Input price\\n* Free of charge\\n"
-            "* Output price\\n* Free of charge"
+        page = "\n".join(
+            f"## {model}\n*[" + chr(96) + model + chr(96) + "](/model)*\n* Free Tier\n"
+            "* Input price\n* Free of charge\n"
+            "* Output price\n* Free of charge"
             for model in (
                 "gemini-3.5-flash-lite", "gemini-3.6-flash",
                 "gemini-3.8-flash", "gemini-3.7-flash",

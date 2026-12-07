@@ -258,6 +258,17 @@ class CapabilityTests(unittest.TestCase):
                 "context_length": 128000,
             },
             {
+                "id": "provider/free-text-paid-image:free",
+                "name": "Free text, paid image input",
+                "pricing": {"prompt": "0", "completion": "0", "image": "0.002"},
+                "architecture": {
+                    "input_modalities": ["text", "image"],
+                    "output_modalities": ["text"],
+                },
+                "supported_parameters": ["tools"],
+                "context_length": 64000,
+            },
+            {
                 "id": "provider/paid-vision-chat",
                 "name": "Paid Vision Chat",
                 "pricing": {"prompt": "0.15", "completion": "0.60", "image": "0.003"},
@@ -324,10 +335,12 @@ class CapabilityTests(unittest.TestCase):
 
         by_id = {model["id"]: model for model in models}
         self.assertEqual(set(by_id), {
-            "provider/free-chat:free", "provider/paid-vision-chat",
-            "provider/future-retirement",
+            "provider/free-chat:free", "provider/free-text-paid-image:free",
+            "provider/paid-vision-chat", "provider/future-retirement",
         })
         self.assertTrue(by_id["provider/free-chat:free"]["free"])
+        self.assertTrue(by_id["provider/free-text-paid-image:free"]["free"])
+        self.assertFalse(by_id["provider/free-text-paid-image:free"]["capabilities"]["image"])
         self.assertFalse(by_id["provider/paid-vision-chat"]["free"])
         self.assertTrue(by_id["provider/paid-vision-chat"]["capabilities"]["image"])
         self.assertEqual(by_id["provider/paid-vision-chat"]["context_length"], 256000)

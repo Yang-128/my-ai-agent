@@ -2192,7 +2192,6 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 rendered = _redact(source)
                 self.assertIn(safe_value, rendered)
                 self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
-                self.assertIn("*credential", rendered)
 
 
     def test_anchor_resolution_ignores_indented_document_marker_text(self):

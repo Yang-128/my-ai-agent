@@ -39,10 +39,12 @@ class CapabilityTests(unittest.TestCase):
             {**base, "id": "no-tools:free", "supported_parameters": []},
             {**base, "id": "image-output:free",
              "architecture": {"input_modalities": ["text"], "output_modalities": ["image"]}},
+            {**base, "id": "text-image-output:free",
+             "architecture": {"input_modalities": ["text", "image"], "output_modalities": ["text", "image"]}},
         ])
 
         by_id = {model["id"]: model for model in results}
-        self.assertEqual(set(by_id), {"example:free", "image-priced:free"})
+        self.assertEqual(set(by_id), {"example:free", "image-priced:free", "text-image-output:free"})
         self.assertTrue(by_id["example:free"]["capabilities"]["tools"])
         self.assertTrue(by_id["example:free"]["capabilities"]["image"])
         self.assertFalse(by_id["image-priced:free"]["capabilities"]["image"])
@@ -174,6 +176,7 @@ class CapabilityTests(unittest.TestCase):
             self.assertTrue(is_supported_chat_model("groq", model_id), model_id)
         for model_id in ("whisper-large-v3", "canopylabs/orpheus-v1-english", "llama-guard-3-8b"):
             self.assertFalse(is_supported_chat_model("groq", model_id), model_id)
+        self.assertTrue(is_supported_chat_model("groq", "acme/livecode-instruct"))
 
     def test_groq_catalog_includes_all_active_chat_models(self):
         from types import SimpleNamespace

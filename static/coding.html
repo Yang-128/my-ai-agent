@@ -19,6 +19,14 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;resize:ver
 <a href="/">← Back to chat</a>
 <h1>GitHub issue coding</h1>
 <p>Repository: Yang-128/my-ai-agent. Develop with external web models, then review and test proposed changes locally.</p>
+<div class="panel" id="github-connection">
+<h2>GitHub connection</h2>
+<p>Connect a fine-grained personal access token scoped to <code>Yang-128/my-ai-agent</code>. The token is stored in macOS Keychain.</p>
+<label>GitHub fine-grained token<input id="github-token" type="password" autocomplete="off" spellcheck="false"></label>
+<button id="github-connect">Connect GitHub</button> <button id="github-disconnect" type="button">Disconnect</button>
+<p id="github-status" role="status">Checking connection…</p>
+<p><small>Recommended permissions: Contents read/write, Issues read, Pull requests read/write, Metadata read. No Actions, administration, secrets or organization permissions are needed.</small></p>
+</div>
 <div class="panel">
 <label>Local coding session token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
 <label>Open GitHub issue number<input id="issue" type="number" min="1" max="1000000" inputmode="numeric"></label>
@@ -84,7 +92,9 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;resize:ver
 </div>
 <label><input id="approved" type="checkbox"> I authorize sending the selected issue and relevant committed project source to the selected providers, including each chosen fallback, running code in the local isolated Docker worker, and saving private local source checkpoints. I have confirmed the selected accounts' billing/free-tier settings. No patch will be automatically applied or pushed.</label>
 <small>Only selected committed text source is copied. Local edits, credentials and runtime files are excluded by design; inspect committed content for sensitive information before starting. The first version is local-only and caps inference attempts at 32 per model stage, with at most three stages. Public free listings cannot verify your account's billing settings.</small>
-<div><button id="start">Fix or resume issue</button><button id="stop" disabled>Stop</button></div>
+<div><label><input type="checkbox" id="use-github-source" checked> Use authenticated GitHub source snapshot when connected</label>
+<label><input type="checkbox" id="include-workplace-memory"> Include relevant My AI Agent workplace conversation memory in this run</label>
+<button id="start">Fix or resume issue</button><button id="stop" disabled>Stop</button></div>
 <p id="status" role="status">Ready. Start the dedicated local coding server and build the worker image first.</p>
 <h3>API activity</h3><pre id="activity" aria-live="polite"></pre>
 </details>

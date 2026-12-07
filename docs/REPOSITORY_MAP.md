@@ -87,7 +87,7 @@ Inventory entries: **100** (tracked and visible untracked files).
 | `storage.py` | Python | SQLite persistence for conversations, messages, and usage. | tracked |
 | `task_approval.py` | Python | Google Tasks proposal and approval handling. | tracked |
 | `test_mcp.py` | Python | MCP client/server smoke-test script. | tracked |
-| `tests/test_chat_intent_assessment.py` | Python | Chat-route clarification and fail-open integration tests. | tracked |
+| `tests/test_chat_intent_assessment.py` | Python | Chat-route clarification, usage, and fail-open integration tests. | tracked |
 | `tests/test_intent_assessment.py` | Python | Intent assessment and clarification recovery unit tests. | tracked |
 | `tests/test_calculations.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_calendar_approval.py` | Python | Automated regression or integration test. | tracked |

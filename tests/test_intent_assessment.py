@@ -404,5 +404,27 @@ class ModelAssessmentTests(unittest.TestCase):
             assess_intent_with_model("Review this.", [], client, "selected-model")
 
 
+    def test_model_assessment_returns_concise_conversation_title(self):
+        client = FakeClient(completion(json.dumps({
+            "decision": "proceed",
+            "confidence": "high",
+            "title": "Plan a weekly study routine",
+        })))
+        result = assess_intent_with_model(
+            "Help me plan my week.", [], client, "selected-model"
+        )
+        self.assertEqual(result["title"], "Plan a weekly study routine")
+
+    def test_invalid_model_title_is_ignored_without_failing_assessment(self):
+        client = FakeClient(completion(json.dumps({
+            "decision": "proceed",
+            "confidence": "high",
+            "title": "x" * 65,
+        })))
+        result = assess_intent_with_model(
+            "Help me plan my week.", [], client, "selected-model"
+        )
+        self.assertNotIn("title", result)
+
 if __name__ == "__main__":
     unittest.main()

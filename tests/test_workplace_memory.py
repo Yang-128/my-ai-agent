@@ -11,7 +11,7 @@ class WorkplaceMemoryTests(unittest.TestCase):
         list_conversations.return_value = [{"id": "project"}, {"id": "private"}]
         get_conversation.side_effect = [
             {"title": "My AI Agent GitHub coding", "updated_at": "2026-12-01",
-             "messages": [{"role": "user", "content":
+             "messages": [{"role": "user", "project_key": "my-ai-agent", "content":
                  "My AI Agent coding issue #154 needs a GitHub integration. Token: github_pat_abcdefghijklmno1234567890. Keep writes on branches."}]},
             {"title": "Personal planning", "updated_at": "2026-12-02",
              "messages": [{"role": "user", "content":

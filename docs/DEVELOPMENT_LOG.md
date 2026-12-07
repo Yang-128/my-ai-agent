@@ -42,4 +42,4 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Replaced phrase-only task detection with context-sensitive handling for common new-task openings and imperative format/style answers that directly answer the pending question.
 - Tightened persisted options parsing to require two to four distinct, non-empty slash-separated choices within the emitted length bounds.
 - Added regressions for reminder creation, alternate booking phrasing, imperative memo-format answers, malformed options suffixes, and unsaved document retry restoration.
-- Remote CI is pending; no local Mac tests or filesystem operations were performed.
+- GitHub Actions Project checks run #387 passed all 156 tests on commit `7ffde9238544d8a36e537ea24d790305ef2b622d`; no local Mac tests or filesystem operations were performed.

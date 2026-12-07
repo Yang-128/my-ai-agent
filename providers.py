@@ -60,6 +60,7 @@ GROQ_VISION_MODELS = {
     "meta-llama/llama-4-maverick-17b-128e-instruct",
     "meta-llama/llama-3.2-11b-vision-preview",
     "meta-llama/llama-3.2-90b-vision-preview",
+    "qwen/qwen3.6-27b",
     "qwen/qwen3.8-27b",
     "meta-models/muse-spark-open",
 }

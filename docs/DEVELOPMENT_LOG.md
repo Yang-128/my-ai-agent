@@ -161,4 +161,4 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Consumed the one-turn project-memory checkbox before provider and image validation, preventing early returns from leaving an association armed for a later turn. Added frontend source-order regression tests for the reported early-return paths.
 - Applied canonical Hydrogen identity checks to coding-route selection, free-model discovery, coding-chain authorization and pre-dispatch validation. Only the exact Gemini Hydrogen paid route is permitted; provider-qualified aliases are excluded from free candidates.
 - Added a populated legacy SQLite migration test verifying existing message content, images and documents survive the additive project-key migration.
-- GitHub Actions validation is pending for this revision. No local Mac, paid inference, live GitHub, or browser automation test was performed.
+- GitHub Actions Project checks run #676 passed the complete 272-test unittest suite on source/test commit `e11cfeee6f68d2acaf9b4f7e048cf566957bf773`. No local Mac, live paid inference, real GitHub-token connection, or browser automation test was performed.

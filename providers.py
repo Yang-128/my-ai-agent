@@ -44,14 +44,14 @@ load_dotenv(ENV_FILE, override=True)
 # These catalog IDs have been reported unusable for this application account.
 UNAVAILABLE_GEMINI_CHAT_MODELS = {"gemini-3.8-flash", "gemini-3.7-flash"}
 
-# Exclude purpose-built non-chat endpoints, not general multimodal models.
-# In particular, "image" is deliberately not a global exclusion: vision models
-# are valid chat models when they also support text and function calls.
+# Purpose-built non-chat endpoint markers. Match whole normalized tokens or
+# compound endpoint names so incidental substrings do not hide general chat.
 NON_CHAT_MODEL_TERMS = (
-    "embedding", "whisper", "transcribe", "tts", "speech-generation",
-    "audio-generation", "rerank", "moderation", "guard", "safeguard",
-    "imagen-", "veo-", "lyria", "robotics", "computer-use", "live",
-    "deep-research", "customtools", "antigravity", "orpheus",
+    "embedding", "whisper", "transcribe", "transcription", "tts",
+    "rerank", "moderation", "guard", "safeguard", "lyria", "robotics",
+    "live", "antigravity", "orpheus", "speech-generation",
+    "text-to-speech", "audio-generation", "imagen", "veo",
+    "computer-use", "deep-research", "customtools", "image-generation",
 )
 
 
@@ -67,15 +67,20 @@ GROQ_VISION_MODELS = {
 
 
 def is_non_chat_model(model_id, provider=None):
-    normalized = str(model_id or "").lower()
-    if any(term in normalized for term in NON_CHAT_MODEL_TERMS):
-        return True
-    # Gemini's image-generation products are not text-first chat models.
-    if provider == "gemini" and (
-        "image" in normalized or "nano-banana" in normalized
+    normalized = re.sub(r"[^a-z0-9]+", "-", str(model_id or "").lower()).strip("-")
+    if any(
+        normalized == term or normalized.startswith(term + "-")
+        or ("-" + term + "-") in ("-" + normalized + "-")
+        for term in NON_CHAT_MODEL_TERMS
     ):
         return True
-    return False
+    # Gemini image-generation names are not text-first chat models. This exact
+    # token check intentionally preserves general vision-chat models.
+    return provider == "gemini" and (
+        normalized.startswith("nano-banana-")
+        or "-image-" in ("-" + normalized + "-")
+        or normalized.endswith("-image")
+    )
 
 
 def is_expired_model(model):
@@ -234,6 +239,7 @@ def is_listed_free_chat(model):
             and cost.get("input") == cost.get("output") == 0
             and "text" in modalities.get("input", []) and "text" in modalities.get("output", [])
             and model.get("status") != "deprecated"
+            and not is_expired_model(model)
             and bool(model.get("tool_call"))
             and not is_non_chat_model(model.get("id")))
 
@@ -322,7 +328,7 @@ def openrouter_chat_models(catalog, *, free_only=False):
         if (
             not model.get("id")
             or "text" not in inputs
-            or outputs != ["text"]
+            or "text" not in outputs
             or "tools" not in (model.get("supported_parameters") or [])
             or is_non_chat_model(model.get("id"), "openrouter")
             or model.get("status") == "deprecated"

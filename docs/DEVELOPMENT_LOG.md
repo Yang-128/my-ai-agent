@@ -136,3 +136,12 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Normalized the configured Mac home root before validating generated-document destinations.
 - Preserved containment checks for traversal and symlink escapes; no additional filesystem locations were allowed.
 - All 8 document-generation regression tests passed, including temporary-root previews, downloads, PDF creation and failure preservation.
+
+
+## 2026-12-07 — PR #155 security remediation
+
+- Restricted Gemini 4 Hydrogen at the ordinary chat and extension-assessment API boundaries; the dedicated coding route retains its explicit approval and per-run budget checks.
+- Expanded workplace-memory redaction for authorization headers, structured credential assignments, common provider keys, JWT-like values and PEM private-key blocks.
+- Changed project-memory eligibility from conversation-title heuristics to explicit per-message project markers, preventing unrelated messages in mixed-topic conversations from inheriting project eligibility from their title.
+- Changed GitHub token input to a secret type and moved length validation into the endpoint so invalid-length credentials receive a fixed error without echoing the submitted value.
+- Added targeted regression tests for the paid-model boundary, memory redaction and per-message project scope, and GitHub credential validation. Remote CI and full-suite validation are pending; no local Mac tests were run.

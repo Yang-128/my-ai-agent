@@ -33,23 +33,23 @@ _CANCEL_RE = re.compile(
     re.IGNORECASE,
 )
 _NEW_TASK_RE = re.compile(
-    r"^(?:what|who|where|when|why|how|which)\\b|"
-    r"^(?:(?:can|could|would|will)\\s+you|please)\\s+"
+    r"^(?:what|who|where|when|why|how|which)\b|"
+    r"^(?:(?:can|could|would|will)\s+you|please)\s+"
     r"(?:explain|tell me|help me|find|search|recommend|suggest|write|make|create|build|"
-    r"calculate|compare|book|schedule|translate|remind|set|draft|summarize)\\b|"
+    r"calculate|compare|book|schedule|translate|remind|set|draft|summarize)\b|"
     r"^(?:i need you to|i want you to|i'd like to|i would like to|set up|set a reminder|"
-    r"remind me to|look up|search for)\\b|"
-    r"^help\\s+me\\s+(?:with|learn|understand|build|make|write|plan)\\b",
+    r"remind me to|look up|search for)\b|"
+    r"^help\s+me\s+(?:with|learn|understand|build|make|write|plan)\b",
     re.IGNORECASE,
 )
 _FORMAT_QUESTION_RE = re.compile(
-    r"\\b(?:format|style|tone|length|structure|memo|email|report|bullet points?)\\b|"
-    r"\\bhow (?:should|would) (?:i|you) (?:write|format|present)\\b",
+    r"\b(?:format|style|tone|length|structure|memo|email|report|bullet points?)\b|"
+    r"\bhow (?:should|would) (?:i|you) (?:write|format|present)\b",
     re.IGNORECASE,
 )
 _FORMAT_ANSWER_RE = re.compile(
-    r"\\b(?:memo|email|report|bullet points?|bullets|outline|table|paragraph|"
-    r"short|concise|brief|detailed|formal|casual|professional|academic)\\b",
+    r"\b(?:memo|email|report|bullet points?|bullets|outline|table|paragraph|"
+    r"short|concise|brief|detailed|formal|casual|professional|academic)\b",
     re.IGNORECASE,
 )
 
@@ -85,7 +85,7 @@ def _message(item: Any) -> tuple[str | None, str]:
 
 def _serialized_options(line: str) -> list[str] | None:
     """Parse only the exact bounded slash-separated options format we emit."""
-    match = re.fullmatch(r"Options:\\s*(.{1,180})", line, re.IGNORECASE)
+    match = re.fullmatch(r"Options:\s*(.{1,180})", line, re.IGNORECASE)
     if not match:
         return None
     choices = [choice.strip() for choice in match.group(1).split(" / ")]

@@ -77,7 +77,7 @@ def _is_single_pending_question(content: str) -> bool:
     if re.fullmatch(
         r"(?:anything else|is there anything else|what else can i help(?: you)? with|"
         r"can i help(?: you)? with anything else|would you like anything else|"
-        r"would you like me to (?:explain|elaborate|help further))\\??",
+        r"would you like me to (?:explain|elaborate|help further))\??",
         text,
         re.IGNORECASE,
     ):
@@ -87,7 +87,7 @@ def _is_single_pending_question(content: str) -> bool:
         and len(text) <= 300
         and text.endswith("?")
         and text.count("?") == 1
-        and "\\n" not in text
+        and "\n" not in text
     )
 
 

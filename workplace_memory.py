@@ -2,19 +2,48 @@
 import re
 from storage import get_conversation, list_conversations
 
-TITLE_MARKERS = ("my ai agent", "my-ai-agent", "yang-128/my-ai-agent")
-MESSAGE_MARKERS = ("my-ai-agent", "yang-128/my-ai-agent", "my ai agent project", "my ai agent coding")
+# A message must identify the project itself; a conversation title alone is
+# deliberately insufficient because conversations can change topics.
+MESSAGE_MARKERS = (
+    "my-ai-agent", "yang-128/my-ai-agent",
+    "my ai agent project", "my ai agent coding",
+)
+
+_CREDENTIAL_NAMES = (
+    r"api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
+    r"private[_-]?key|password|passwd|authorization|auth[_-]?token|"
+    r"secret[_-]?key|session[_-]?token|id[_-]?token"
+)
 SECRET_PATTERNS = (
+    # Structured and header formats must run before generic assignments.
+    (re.compile(r"(?is)-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----.*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
+     "[REDACTED_PRIVATE_KEY]"),
+    (re.compile(r"(?i)\b(authorization\s*[:=]\s*)(?:bearer|basic)\s+[^\s,;]+"),
+     r"\1[REDACTED_AUTH_CREDENTIAL]"),
+    (re.compile(r"(?i)\b(?:bearer|basic)\s+[A-Za-z0-9._~+/-]{12,}={0,2}"),
+     "[REDACTED_AUTH_CREDENTIAL]"),
+    (re.compile(r"(?i)([\"'](?:" + _CREDENTIAL_NAMES + r")[\"']\s*:\s*)(?:\"[^\"]*\"|'[^']*'|[^,}\s]+)"),
+     r'\1"[REDACTED]"'),
+    (re.compile(r"(?i)\b(" + _CREDENTIAL_NAMES + r")\s*[:=]\s*(?:\"[^\"]*\"|'[^']*'|[^\s,;}\]]+)"),
+     r"\1=[REDACTED]"),
+    # Common provider formats, including credentials without descriptive labels.
     (re.compile(r"(?i)\bgithub_pat_[A-Za-z0-9_]{12,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),
-    (re.compile(r"(?i)\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_API_KEY]"),
+    (re.compile(r"(?i)\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_GOOGLE_KEY]"),
+    (re.compile(r"(?i)\bGOCSPX-[A-Za-z0-9_-]{12,}\b"), "[REDACTED_GOOGLE_SECRET]"),
+    (re.compile(r"(?i)\bsk-(?:live|test)-[A-Za-z0-9_-]{12,}\b"), "[REDACTED_SECRET_KEY]"),
     (re.compile(r"(?i)\bsk-[A-Za-z0-9_-]{20,}\b"), "[REDACTED_API_KEY]"),
-    (re.compile(r"(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|authorization)\s*[:=]\s*[^\s,;]+"),
-     r"\1=[REDACTED]"),
+    (re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"), "[REDACTED_AWS_ACCESS_KEY]"),
+    (re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"), "[REDACTED_SLACK_TOKEN]"),
+    # JWTs are redacted independently of field names.
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+     "[REDACTED_JWT]"),
 )
 
 
 def _redact(value):
+    """Conservatively redact common credential formats before model context use."""
+    value = str(value)
     for pattern, replacement in SECRET_PATTERNS:
         value = pattern.sub(replacement, value)
     return value
@@ -51,15 +80,14 @@ def search_project_memory(query, *, issue_number=None, limit=5):
         if not data:
             continue
         title = str(data.get("title", ""))
-        title_is_project = any(marker in title.casefold() for marker in TITLE_MARKERS)
-        candidates, score = [], sum(term in title.casefold() for term in terms) * 5
+        candidates, score = [], 0
         for message in data.get("messages", []):
             if message.get("role") not in {"user", "assistant"}:
                 continue
             content = str(message.get("content") or "")
             lowered = content.casefold()
             explicitly_project = any(marker in lowered for marker in MESSAGE_MARKERS)
-            if not title_is_project and not explicitly_project:
+            if not explicitly_project:
                 continue
             overlap = sum(term in lowered for term in terms)
             if not overlap:

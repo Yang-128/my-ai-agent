@@ -43,3 +43,14 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Tightened persisted options parsing to require two to four distinct, non-empty slash-separated choices within the emitted length bounds.
 - Added regressions for reminder creation, alternate booking phrasing, imperative memo-format answers, malformed options suffixes, and unsaved document retry restoration.
 - GitHub Actions Project checks run #387 passed all 156 tests on commit `7ffde9238544d8a36e537ea24d790305ef2b622d`; no local Mac tests or filesystem operations were performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 3
+
+- Started isolated branch `agent-b/issue-149-recovery-v3` from the reviewed recovery revision 2 head.
+- Tightened deterministic recovery: only short answer-like fragments and explicit format answers are attached immediately. Longer or uncertain declarative turns fall through to the already-selected model assessment instead of being silently appended to stale context.
+- Extended the bounded model assessment contract with an `answer` decision. The selected model may confirm a direct answer only when the transcript contains a recoverable pending clarification; otherwise the turn proceeds normally.
+- Restricted format-answer matching to explicit format/style/tone/length/structure questions, avoiding incidental matches such as “Which report are you referring to?”
+- Aligned model option validation with the persisted 180-character `Options:` suffix limit.
+- Expanded cancellation recognition for “Stop working on that” and “I don't need this anymore”.
+- Added regression tests for the reported new-task variants, unrelated memo/report case, cancellation, model-confirmed clarification answers, and aggregate options length.
+- Remote CI pending; no local Mac tests or filesystem operations performed.

@@ -77,6 +77,48 @@ class IntentRecoveryTests(unittest.TestCase):
             ],
         )
 
+    def test_options_bearing_question_recovers_answer(self):
+        history = [
+            {"role": "user", "content": "Correct my essay."},
+            {
+                "role": "assistant",
+                "content": "Would you like a full revision or targeted suggestions?\\n"
+                           "Options: Full revision / Targeted suggestions",
+            },
+        ]
+        result = assess_intent("Targeted suggestions", history)
+        self.assertEqual(result["intent_type"], "clarification_answer")
+        self.assertEqual(
+            result["clarification_context"]["original_request"],
+            "Correct my essay.",
+        )
+        self.assertEqual(
+            result["clarification_context"]["clarification_question"],
+            "Would you like a full revision or targeted suggestions?",
+        )
+        self.assertEqual(
+            result["clarification_context"]["answers"],
+            ["Targeted suggestions"],
+        )
+
+    def test_new_imperative_requests_are_not_attached_to_pending_context(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        for message in (
+            "Book a flight to Paris.",
+            "Schedule a dentist appointment.",
+            "Translate this paragraph into French.",
+            "Calculate the monthly payment.",
+            "Find a nearby pharmacy.",
+            "Remind me to call Sam tomorrow.",
+        ):
+            with self.subTest(message=message):
+                result = assess_intent(message, history)
+                self.assertEqual(result["intent_type"], "direct")
+                self.assertIsNone(result["clarification_context"])
+
     def test_new_question_is_not_attached_to_pending_context(self):
         history = [
             {"role": "user", "content": "Help me prepare for an interview."},
@@ -174,6 +216,18 @@ class ModelAssessmentTests(unittest.TestCase):
         )
         self.assertFalse(result["needs_clarification"])
         self.assertNotIn("_usage", result)
+
+    def test_malformed_optional_usage_is_best_effort(self):
+        client = FakeClient(completion(
+            '{"decision":"clarify","confidence":"high",'
+            '"question":"Which section should I focus on?"}',
+            SimpleNamespace(prompt_tokens="not-a-number", completion_tokens=-4),
+        ))
+        result = assess_intent_with_model(
+            "Correct my essay.", [], client, "selected-model"
+        )
+        self.assertTrue(result["needs_clarification"])
+        self.assertEqual(result["_usage"], {"input_tokens": 0, "output_tokens": 0})
 
     def test_low_confidence_clarification_proceeds(self):
         client = FakeClient(completion(

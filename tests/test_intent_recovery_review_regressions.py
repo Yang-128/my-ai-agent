@@ -66,6 +66,41 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
         )
 
 
+
+    def test_unrelated_single_token_and_yes_no_do_not_attach_to_open_question(self):
+        history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        for message in ("Weather", "No", "Yes"):
+            with self.subTest(message=message):
+                result = assess_intent(message, history)
+                self.assertEqual(result["intent_type"], "direct")
+                self.assertIsNone(result["clarification_context"])
+
+    def test_question_compatible_single_token_and_binary_answers_stay_deterministic(self):
+        role_history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "What role is the interview for?"},
+        ]
+        result = assess_intent("Internship.", role_history)
+        self.assertEqual(result["intent_type"], "clarification_answer")
+        self.assertEqual(result["clarification_context"]["answers"], ["Internship."])
+
+        language_history = [
+            {"role": "user", "content": "Help me prepare for an interview."},
+            {"role": "assistant", "content": "Which programming language should we focus on?"},
+        ]
+        result = assess_intent("Python.", language_history)
+        self.assertEqual(result["intent_type"], "clarification_answer")
+
+        binary_history = [
+            {"role": "user", "content": "Prepare a draft."},
+            {"role": "assistant", "content": "Would you like me to proceed?"},
+        ]
+        result = assess_intent("Yes", binary_history)
+        self.assertEqual(result["intent_type"], "clarification_answer")
+
 class DocumentRetryRegressionTests(unittest.TestCase):
     def test_unsaved_retry_document_is_attached_to_execution_history(self):
         document = {

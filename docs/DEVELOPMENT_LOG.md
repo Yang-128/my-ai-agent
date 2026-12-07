@@ -62,3 +62,11 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Multiword free-form replies now fall through to the already-selected model for question-aware classification; this prevents short elliptical requests such as “A flight to Paris, please” from being silently attached to stale clarification context.
 - Added regressions for short independent flight/hotel requests, model-confirmed answers with accumulated prior answers, and exact 180/181-character options serialization boundaries.
 - Remote CI verification pending; no local Mac tests or filesystem operations performed.
+
+## 2026-12-07 — Issue #149 clarification recovery revision 5
+
+- Started isolated branch `agent-b/issue-149-recovery-v5` from the independently reviewed revision 4 head.
+- Made deterministic single-token recovery question-aware: only recognized values for explicit role, seniority, and programming-language slots remain on the fast path; uncertain values fall through to the selected model.
+- Restricted deterministic yes/no recovery to grammatically binary pending questions. Exact persisted options and contextual format answers remain supported.
+- Added regressions for unrelated `Weather`, `No`, and `Yes` replies after an open-ended role question, plus valid `Internship`, `Python`, and binary-question answers.
+- Remote CI verification pending; no local Mac tests or filesystem operations performed.

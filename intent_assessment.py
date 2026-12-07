@@ -152,18 +152,65 @@ def _is_contextual_format_answer(message: str, question: str | None) -> bool:
     return bool(_FORMAT_ANSWER_RE.search(message))
 
 
-def _is_unambiguous_answer_fragment(message: str, pending_content: str) -> bool:
-    """Accept only answer forms safe to attach without model assessment.
+def _is_binary_question(question: str) -> bool:
+    """Recognize questions whose grammatical form permits a yes/no answer."""
+    return bool(re.match(
+        r"^(?:is|are|am|was|were|do|does|did|can|could|would|will|"
+        r"should|have|has|had)\\b",
+        question.strip(),
+        re.IGNORECASE,
+    ))
 
-    Multiword free-form replies are ambiguous without understanding the pending
-    question. Exact emitted choices and single-token fragments are safe fast
-    path cases; everything else is sent to the selected model.
+
+def _is_question_compatible_single_token(message: str, question: str) -> bool:
+    """Allow only known single-token values for narrowly recognized question slots.
+
+    Unknown values are deliberately sent to the selected model rather than
+    attached to stale context based only on their token count.
+    """
+    token = message.casefold().replace("-", "").replace("_", "")
+    normalized_question = question.casefold()
+
+    if re.search(r"\\b(?:role|position|job|occupation|career)\\b", normalized_question):
+        return token in {
+            "internship", "intern", "engineer", "developer", "analyst", "designer",
+            "manager", "researcher", "consultant", "accountant", "nurse", "teacher",
+            "technician", "administrator", "architect", "coordinator", "director",
+            "specialist", "scientist", "assistant", "sales", "marketing", "product",
+            "operations", "support",
+        }
+
+    if re.search(r"\\b(?:level|seniority)\\b", normalized_question):
+        return token in {
+            "internship", "intern", "entry", "entrylevel", "junior", "mid",
+            "middle", "senior", "staff", "principal", "lead", "manager",
+            "director", "executive",
+        }
+
+    if re.search(r"\\b(?:programming\\s+language|coding\\s+language)\\b", normalized_question):
+        return token in {
+            "python", "javascript", "typescript", "java", "c", "cpp", "csharp",
+            "go", "rust", "ruby", "php", "swift", "kotlin", "scala", "sql",
+            "html", "css", "r", "perl", "dart", "elixir", "haskell",
+        }
+
+    return False
+
+
+def _is_unambiguous_answer_fragment(message: str, pending_content: str) -> bool:
+    """Accept only answer forms demonstrably compatible with the pending question.
+
+    Exact emitted choices remain deterministic. Yes/no requires a binary
+    question, and other single-token values require a recognized question slot.
+    All uncertain fragments are sent to the selected model.
     """
     normalized = " ".join(message.casefold().split()).strip(" .,!;:")
     if not normalized:
         return False
-    if normalized in {"yes", "no", "yes please", "no thanks", "either", "both", "neither"}:
-        return True
+
+    question = _pending_question_text(pending_content)
+    if normalized in {"yes", "no", "yes please", "no thanks"}:
+        return _is_binary_question(question)
 
     lines = pending_content.strip().splitlines()
     if len(lines) == 2:
@@ -171,9 +218,9 @@ def _is_unambiguous_answer_fragment(message: str, pending_content: str) -> bool:
         if choices and normalized in {choice.casefold() for choice in choices}:
             return True
 
-    # Single-token fragments (for example, "Paris" or "Internship") are
-    # answer-like. Multiword phrases and sentences require question-aware review.
-    return len(re.findall(r"[\w'-]+", normalized)) == 1
+    if len(re.findall(r"[\w'-]+", normalized)) != 1:
+        return False
+    return _is_question_compatible_single_token(normalized, question)
 
 
 def _clarification_answer_context(pending: dict[str, Any], message: str) -> dict[str, Any]:

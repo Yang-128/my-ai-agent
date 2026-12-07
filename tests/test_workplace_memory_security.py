@@ -2243,5 +2243,53 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertTrue(result["results"])
         self.assertIn("preserve-indented-marker-text", rendered)
 
+
+    def test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor(self):
+        secret = "block-scalar-anchor-shadow-secret-20261207"
+        source = (
+            "source_value: &credential " + secret + "\n"
+            "notes: |\n"
+            "  &credential fake-anchor-text\n"
+            "  *credential fake-alias-text\n"
+            "api_key: *credential\n"
+            "endpoint: keep-after-scalar\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("&credential fake-anchor-text", rendered)
+        self.assertIn("*credential fake-alias-text", rendered)
+        self.assertIn("endpoint: keep-after-scalar", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-block-scalar-anchor-shadow-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "source_value: &credential " + secret + "\n"
+                    "notes: |\n"
+                    "  &credential fake-anchor-text\n"
+                    "  *credential fake-alias-text\n"
+                    "api_key: *credential\n"
+                    "notes2: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("&credential fake-anchor-text", rendered)
+
 if __name__ == "__main__":
     unittest.main()

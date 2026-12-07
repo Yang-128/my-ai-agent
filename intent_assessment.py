@@ -14,9 +14,14 @@ _SYSTEM_PROMPT = """You are a conservative intent assessor for an everyday assis
 Decide whether the user's latest request can be usefully acted on now.
 
 Return exactly one JSON object using one of these forms:
-{"decision":"proceed","confidence":"high|medium|low"}
-{"decision":"clarify","confidence":"high|medium","question":"one concise question","options":["optional choice","optional choice"]}
-{"decision":"answer","confidence":"high|medium"}
+{"decision":"proceed","confidence":"high|medium|low","title":"Short chat summary"}
+{"decision":"clarify","confidence":"high|medium","question":"one concise question","options":["optional choice","optional choice"],"title":"Short chat summary"}
+{"decision":"answer","confidence":"high|medium","title":"Short chat summary"}
+
+For every decision, include "title": a concise summary of the conversation's
+overall subject and intended outcome. Use 3–6 words, at most 64 characters.
+Prefer specific nouns and actions; omit greetings, filler, and generic phrases.
+Update the title when the discussion meaningfully changes. Return plain text only.
 
 Use "answer" only when the latest user message directly and unambiguously answers
 the latest pending assistant clarification question in the supplied conversation.
@@ -449,7 +454,7 @@ def assess_intent_with_model(
             },
         ],
         temperature=0,
-        max_tokens=180,
+        max_tokens=220,
     )
 
     choices = getattr(completion, "choices", None)
@@ -493,6 +498,14 @@ def assess_intent_with_model(
             options=_validated_options(parsed.get("options")),
             intent_type="semantic_clarification",
         )
+
+    # Titles are advisory metadata; ignore malformed values without
+    # invalidating an otherwise useful intent assessment.
+    title = parsed.get("title")
+    if isinstance(title, str):
+        title = " ".join(title.split()).strip(" .")
+        if 3 <= len(title) <= 64 and not any(ord(char) < 32 for char in title):
+            result["title"] = title
 
     # Usage data is optional. Missing usage/token fields must not invalidate a
     # sound assessment or cause the caller's fail-open path to be triggered.

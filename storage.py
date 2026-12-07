@@ -205,13 +205,39 @@ def init_db():
                     cid = row["conversation_id"]
                     if cid not in candidates:
                         continue
-                    title = row["content"].strip().replace("\n", " ")
+                    title = " ".join(row["content"].split())
                     if not title or title == "New conversation":
                         continue
                     old_title = candidates.pop(cid)
                     if len(title) > 45 and title[:45] == old_title:
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
             db.execute("PRAGMA user_version = 1")
+
+        # Replace legacy titles copied directly from the opening prompt with
+        # compact labels. Preserve titles that were clearly user-customized.
+        if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+            for row in db.execute(
+                """SELECT c.id, c.title,
+                          (SELECT m.content FROM messages AS m
+                           WHERE m.conversation_id = c.id AND m.role = 'user'
+                           ORDER BY m.id LIMIT 1) AS opening
+                   FROM conversations AS c"""
+            ):
+                opening = " ".join((row["opening"] or "").split())
+                current = " ".join((row["title"] or "").split())
+                if not opening or current not in {
+                    "New conversation", opening, opening[:45]
+                }:
+                    continue
+                summary = re.split(r"(?<=[.!?])\s+", opening, maxsplit=1)[0]
+                if len(summary) > 60:
+                    summary = summary[:57].rstrip() + "…"
+                if summary:
+                    db.execute(
+                        "UPDATE conversations SET title = ? WHERE id = ?",
+                        (summary, row["id"]),
+                    )
+            db.execute("PRAGMA user_version = 2")
 
         # A process restart cannot resume an in-flight HTTP generation. Preserve
         # its history but make the interruption explicit instead of showing
@@ -241,6 +267,20 @@ def create_conversation():
 
 def list_conversations():
     with connect() as db:
+        # Older clients persisted an empty row on every page refresh. Remove
+        # only untouched placeholders; real chats and execution history remain.
+        db.execute(
+            """DELETE FROM conversations
+               WHERE title = 'New conversation'
+                 AND NOT EXISTS (
+                     SELECT 1 FROM messages
+                     WHERE messages.conversation_id = conversations.id
+                 )
+                 AND NOT EXISTS (
+                     SELECT 1 FROM execution_runs
+                     WHERE execution_runs.conversation_id = conversations.id
+                 )"""
+        )
         rows = db.execute(
             """SELECT id, title, created_at, updated_at
                FROM conversations ORDER BY updated_at DESC"""
@@ -285,7 +325,9 @@ def get_conversation(conversation_id, *, include_documents=False):
     return result
 
 
-def save_message(conversation_id, role, content, images=None, document=None):
+def save_message(
+    conversation_id, role, content, images=None, document=None, title=None
+):
     timestamp = now()
 
     with connect() as db:
@@ -309,11 +351,16 @@ def save_message(conversation_id, role, content, images=None, document=None):
                 (conversation_id,)
             ).fetchone()
 
-            if conversation and conversation["title"] == "New conversation":
-                title = content.strip().replace("\n", " ")
+            candidate = " ".join(title.split()) if isinstance(title, str) else ""
+            if not candidate and conversation and conversation["title"] == "New conversation":
+                candidate = " ".join(str(content or "").split())
+                candidate = re.split(r"(?<=[.!?])\s+", candidate, maxsplit=1)[0]
+                if len(candidate) > 60:
+                    candidate = candidate[:57].rstrip() + "…"
+            if candidate and len(candidate) <= 64 and "\n" not in candidate:
                 db.execute(
                     "UPDATE conversations SET title = ? WHERE id = ?",
-                    (title or "New conversation", conversation_id)
+                    (candidate, conversation_id)
                 )
 
         db.execute(

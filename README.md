@@ -76,7 +76,7 @@ The development server uses `127.0.0.1:8000`.
 - Usage tracking.
 - Optional Tauri desktop packaging.
 
-Conversation titles use the full opening message and wrap within the history list. Scroll the **Recent** list in the desktop sidebar to open older conversations. On a phone, tap **History** in the bottom navigation.
+Conversation titles are short summaries of each chat and update as the discussion develops. Empty drafts are not saved, so refreshing the page does not create blank history entries. Scroll **Recent** to reopen a conversation; on a phone, use **History**.
 
 See [the feature guide](docs/FEATURE_GUIDE.md) for implementation locations.
 

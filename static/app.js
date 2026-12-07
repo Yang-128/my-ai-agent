@@ -115,16 +115,16 @@ let selectedModel = "";
 let automaticModel = true;
 const freeCatalogs = new Map();
 let catalogRequest = 0;
-let selectedProvider = "groq";
+let selectedProvider = "gemini";
 let providerConfigs = {};
 
 const providerSelector = document.createElement("select");
 providerSelector.id = "provider-selector";
 providerSelector.setAttribute("aria-label", "Chat provider");
 providerSelector.innerHTML = `
+  <option value="gemini">Google Gemini</option>
   <option value="groq">Groq</option>
   <option value="openrouter">OpenRouter</option>
-  <option value="gemini">Google Gemini</option>
   <option value="__manage__">Provider Manager…</option>
 `;
 form.parentElement.insertBefore(providerSelector, form);
@@ -355,21 +355,21 @@ function populateModelSelector() {
   const provider = providerConfigs[selectedProvider];
   const catalog = freeCatalogs.get(selectedProvider);
   const free = catalog?.models || [];
-  const recommended = catalog?.configured ? free[0] : null;
+  const preferred = free.find(model => model.id === provider?.default_model);
+  const recommended = catalog?.configured ? (preferred || free[0]) : preferred;
   const choices = new Map();
   for (const model of [...(catalog?.configured ? free : []), ...(provider?.models || [])]) {
     if (!choices.has(model.id)) choices.set(model.id, model);
   }
   if (!automaticModel && !choices.has(selectedModel)) automaticModel = true;
-  if (automaticModel) selectedModel = recommended?.id || "";
-  modelSelector.replaceChildren(new Option(
-    "Default (best available)" + (recommended ? " · " + recommended.name : ""), "__default__"
-  ));
+  if (automaticModel) selectedModel = provider?.default_model || recommended?.id || "";
+  const defaultName = provider?.display_model || recommended?.name || "Best available";
+  modelSelector.replaceChildren(new Option("Default · " + defaultName, "__default__"));
   for (const model of choices.values()) {
     const tier = free.some(item => item.id === model.id) ? " · free tier" : " · check pricing";
     modelSelector.add(new Option((model.name || model.id) + tier, model.id));
   }
-  modelSelector.add(new Option("Check for free models…", discoverOption));
+  modelSelector.add(new Option("Check free models…", discoverOption));
   modelSelector.value = automaticModel ? "__default__" : selectedModel;
   updateModelDisplay();
 }
@@ -386,7 +386,7 @@ function updateModelDisplay() {
   const providerName = provider
     ? providerDisplayName(provider)
     : "No provider selected";
-  const model = getSelectedModelInfo()?.name || selectedModel || "No model selected";
+  const model = getSelectedModelInfo()?.name || (selectedModel === provider?.default_model ? provider?.display_model : selectedModel) || "No model selected";
 
   modelButton.textContent = `${providerName} · ${model}`;
   modelButton.title = `Active provider: ${providerName}\nModel: ${model}`;
@@ -402,7 +402,7 @@ function rebuildProviderPicker(providers) {
       p.configuration?.mode === "enabled" ||
       !p.setup_url || p.configured
     )
-  );
+  ).sort((a, b) => (a.id === "gemini" ? -1 : b.id === "gemini" ? 1 : 0));
 
   const previous = selectedProvider;
 
@@ -418,7 +418,8 @@ function rebuildProviderPicker(providers) {
 
   selectedProvider = visible.some(p => p.id === previous)
     ? previous
-    : (visible.find(p => p.configured)?.id || visible[0]?.id || "");
+    : (visible.find(p => p.id === "gemini")?.id ||
+       visible.find(p => p.configured)?.id || visible[0]?.id || "");
 
   if (selectedProvider !== previous) {
     automaticModel = true;
@@ -797,13 +798,6 @@ async function refreshProviderStatus() {
       variable.textContent = provider.key_variable;
       entry.append(link, " · ", variable);
       keyList.append(entry);
-    }
-    const firstConnected = providers.find(p =>
-      p.enabled && p.configured &&
-      [...providerSelector.options].some(o => o.value === p.id)
-    );
-    if (!providerConfigs[selectedProvider]?.configured && firstConnected) {
-      selectedProvider = providerSelector.value = firstConnected.id;
     }
     const current = providerConfigs[selectedProvider];
 
@@ -1889,24 +1883,13 @@ async function openConversation(id) {
 async function newChat() {
   if (busy) return;
   showChat();
-
-  const response = await fetch("/api/conversations", {
-    method: "POST"
-  });
-
-  if (!response.ok) {
-    alert("Could not create a new conversation.");
-    return;
-  }
-
-  const data = await response.json();
   setChatDocument(null);
-  currentConversationId = data.id;
-
-  messages.innerHTML = "";
+  currentConversationId = null;
+  pendingImages = [];
+  renderImagePreview();
+  messages.replaceChildren();
   welcome.style.display = "block";
   input.value = "";
-
   await refreshHistory();
   input.focus();
 }
@@ -2006,10 +1989,6 @@ async function sendMessage(text) {
     return;
   }
 
-  if (!currentConversationId) {
-    await newChat();
-  }
-
   const userMessage = text.trim();
   const documentPath = pendingDocument;
   const attachedFiles = [...pendingImages];
@@ -2028,6 +2007,15 @@ async function sendMessage(text) {
   } catch (error) {
     alert(error.message);
     return;
+  }
+
+  if (!currentConversationId) {
+    const response = await fetch("/api/conversations", {method: "POST"});
+    if (!response.ok) {
+      alert("Could not start a conversation.");
+      return;
+    }
+    currentConversationId = (await response.json()).id;
   }
 
   addMessage(userMessage, "user", imageData);
@@ -2147,13 +2135,11 @@ function useSuggestion(text) {
 async function initialize() {
   try {
     await refreshProviderStatus();
-
-
-
-    const response = await fetch("/api/conversations");
-    if (!response.ok) throw new Error("Could not load history");
-
-    await newChat();
+    currentConversationId = null;
+    setChatDocument(null);
+    messages.replaceChildren();
+    welcome.style.display = "block";
+    await refreshHistory();
   } catch (error) {
     console.error(error);
     alert("Could not initialize conversation history: " + error.message);
@@ -2602,19 +2588,7 @@ async function refreshTools() {
       section.className = "capability-group";
       const heading = document.createElement("summary");
       heading.textContent = `${group} · ${members.length} available`;
-      const description = document.createElement("p");
-      description.textContent = {
-        "Calculations": "Calculate decimal totals, percentages, and unit conversions.",
-        "Calendar actions": "Find events and propose calendar changes.",
-        "Tasks": "Find, create, update, and complete Google Tasks.",
-        "Email": "Search and read Gmail, or prepare messages for approval.",
-        "Documents & files": "Find and read files, or create a document.",
-        "Memory": "Search and reopen past conversations.",
-        "System": "Check local time and system information.",
-        "Web search": "Search the web and read a page.",
-        "Other tools": "Additional tools available to this agent."
-      }[group];
-      section.append(heading, description);
+      section.append(heading);
       list.append(section);
       members.forEach(tool => {
         const card = document.createElement("details");
@@ -2632,19 +2606,22 @@ async function refreshTools() {
         source.textContent = tool.source;
         header.append(name, source);
 
-        const description = document.createElement("p");
-        description.className = "tool-description";
-        description.textContent = tool.description || "No description provided.";
-
         const properties = tool.parameters?.properties || {};
         const required = tool.parameters?.required || [];
         const parameterArea = document.createElement("div");
         parameterArea.className = "tool-parameters";
 
-        const title = document.createElement("span");
-        title.className = "tool-parameters-title";
-        title.textContent = Object.keys(properties).length ? "Test parameters" : "No parameters required";
-        parameterArea.appendChild(title);
+        if (Object.keys(properties).length) {
+          const title = document.createElement("span");
+          title.className = "tool-parameters-title";
+          title.textContent = "Inputs";
+          parameterArea.appendChild(title);
+        } else {
+          const empty = document.createElement("span");
+          empty.className = "tool-parameters-title";
+          empty.textContent = "No inputs";
+          parameterArea.appendChild(empty);
+        }
 
         const controls = {};
 
@@ -2756,13 +2733,7 @@ async function refreshTools() {
           }
         });
 
-        const schemaDetails = document.createElement("details");
-        const schemaLabel = document.createElement("summary");
-        schemaLabel.textContent = "Parameter schema";
-        const schema = document.createElement("pre");
-        schema.textContent = JSON.stringify(tool.parameters || {}, null, 2);
-        schemaDetails.append(schemaLabel, schema);
-        card.append(header, description, parameterArea, schemaDetails, runButton, result);
+        card.append(header, parameterArea, runButton, result);
         section.appendChild(card);
       });
     }

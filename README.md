@@ -1,46 +1,6 @@
 # My AI Agent
 
-**AI doesn't always need to be smarter. Sometimes, it just needs to understand you better.**
-
-People ask AI to correct an essay, explain a lesson, write an email, or plan their day—and often get an answer that is technically reasonable but not what they actually wanted. The problem is frequently not the model's intelligence. It's that the person and the AI are not on the same page.
-
-Most people should not have to learn prompt engineering to get useful results from AI.
-
-**My AI Agent is built around a simple idea: understand the person before instructing the model.**
-
-Instead of immediately sending a broad or incomplete request to an AI model, the agent should help uncover what the person really means, ask a few focused questions when important details are missing, and turn the answers into clear instructions the model can follow.
-
-For example, "Can you correct my essay?" could mean fixing grammar while preserving the student's own voice—or giving detailed feedback against a specific assignment rubric. Those are different jobs. The agent should find out which one the person wants instead of guessing.
-
-## The idea
-
-1. **Understand the intention.** Identify what the person is trying to accomplish, not just the literal words they typed.
-2. **Don't assume.** Notice important missing details and ask targeted questions only when the answers could change the result.
-3. **Break down ambiguity.** Turn a broad request into smaller, answerable questions instead of overwhelming the user with a long questionnaire.
-4. **Translate intent into instructions.** Give the selected AI model the context, preferences, constraints, and desired outcome it needs.
-5. **Use the right model for the job.** Everyday tasks often do not need the most powerful or expensive model. Better instructions can help capable, affordable models deliver more useful results.
-
-## Human-like understanding: clarify when it matters
-
-A good human assistant does not blindly act on the first interpretation of a request. They figure out what the person actually wants.
-
-If someone asks, "Can you correct my essay?", the useful response may be: "Would you like me to revise the whole essay, or only point out issues and suggest improvements?" The person might want grammar corrections while keeping their own voice—not a complete rewrite. Those outcomes require different instructions, so the agent should clarify before choosing one.
-
-But clarification should be purposeful, not automatic. If someone asks, "What is 15% of 80?", just answer. There is no meaningful ambiguity to resolve.
-
-**Human-like does not mean talking more. It means understanding when clarification is necessary.**
-
-The agent should ask the smallest number of useful questions needed to get on the same page, then turn the clarified request into a small, well-defined task the model can handle reliably. It should not burden people with unnecessary questions or make simple interactions complicated.
-
-The goal is not to make people better at talking to AI. **The goal is to make AI better at understanding people.**
-
-My AI Agent is designed for everyday AI users—not for developers who want a sophisticated coding agent or another vibe-coding platform. It aims to make ordinary tasks easier for people who use tools like ChatGPT and Gemini but don't want to become prompt-engineering experts.
-
-This is the product direction and guiding philosophy. The application is being developed toward that experience; the features below describe capabilities currently available in the project.
-
-## Current application
-
-My AI Agent is a Python/FastAPI AI assistant with a browser frontend, provider selection, MCP tools, Google integrations, conversation history, usage tracking, and an optional Tauri desktop application.
+A Python/FastAPI AI assistant with a browser frontend, provider selection, MCP tools, Google integrations, conversation history, usage tracking, and an optional Tauri desktop application.
 
 ## Requirements
 
@@ -104,9 +64,9 @@ There is no automatic image-to-text fallback. The application does not first sen
 
 ## Files, tools, and free models
 
-**Files** opens My AI Agent Documents. Select a folder to browse it or a file to preview it. Use **Attach text to chat** to send extracted text from one document with your next message. The selected model provider receives that text. Use **Download original** to open the actual file in an app, including formats that do not have a text preview. **Tools** groups related actions together. Expand a group to enable or disable it, or expand an individual operation to inspect its parameters and try it. The chat picker uses the same groups and respects disabled operations.
+**Files** opens My AI Agent Documents. Select a folder to browse it or a file to preview it. **Tools** groups related actions together. Expand a group to enable or disable it, or expand an individual operation to inspect its parameters and try it. The chat picker uses the same groups and respects disabled operations.
 
-The provider picker’s **Find new provider…** checks the Models.dev directory for explicitly free text-chat models with zero listed input and output prices. Built-in providers can be selected directly. External listings link to the provider and require checking their terms.
+The provider picker’s **Find new provider…** checks the Models.dev directory for explicitly free text-chat models with zero listed input and output prices. Built-in providers can be selected directly. External listings link to the provider and require checking its terms.
 
 Kilo Gateway and OpenCode can be added from their discovery cards. Choose **Add provider** for the official setup link and the key variable to set in the server’s `.env`. Restart the app after saving the key. The provider then appears in the chat picker and loads models listed as free in the directory. Confirm free eligibility with the provider before using it.
 
@@ -151,9 +111,3 @@ Regenerate the repository indexes after source changes:
     .venv/bin/python scripts/generate_code_map.py
 
 Never commit `.env`, OAuth tokens, local databases, pending-action files, or personal data.
-
-## Contributing
-
-See [Contributing](CONTRIBUTING.md) for issue reports, branches, checks, and pull requests.
-
-The Calculations tool handles sums, averages, division, percentages, and common length, mass, and time conversions using decimal arithmetic.

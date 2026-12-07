@@ -2015,6 +2015,8 @@ async function sendMessage(text) {
   const attachedFiles = [...pendingImages];
   const projectMemoryToggle = document.getElementById("project-memory-toggle");
   const projectKey = projectMemoryToggle?.checked ? "my-ai-agent" : null;
+  // Consume the one-turn association before any validation path can return.
+  if (projectMemoryToggle) projectMemoryToggle.checked = false;
 
   if (attachedFiles.length) {
     const modelInfo = getSelectedModelInfo();

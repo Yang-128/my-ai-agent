@@ -22,6 +22,14 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Recorded `dist/backend` as a tracked packaged runtime artifact.
 - Documentation review and validation remain required before closing issue #116.
 
+## 2026-12-06 — Issue #149 purposeful clarification integration
+
+- Added provider-agnostic intent assessment using the chat request's already-selected provider client and model; the bounded assessment request has no tools or actions.
+- Added deterministic recovery of answers to pending single-question clarification turns, preserving the original request and accumulated answers.
+- Clarification-only turns are persisted as ordinary assistant messages and bypass execution-run creation; assessment failures fail open to the existing chat path.
+- Added focused module and route integration tests, including a regression for generic assistant closing questions.
+- Remote CI verification is pending; no local Mac tests or filesystem operations were performed.
+
 ## Updating this log
 
 Add dated entries for meaningful architecture, documentation, validation and maintenance changes. Keep implementation details in the relevant feature documents.

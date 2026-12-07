@@ -2194,5 +2194,54 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
                 self.assertIn("*credential", rendered)
 
+
+    def test_anchor_resolution_ignores_indented_document_marker_text(self):
+        secret = "indented-document-marker-secret-20261207"
+        source = (
+            "source_value: &credential " + secret + "\n"
+            "description: |\n"
+            "  ---\n"
+            "  ...\n"
+            "  preserve-indented-marker-text\n"
+            "api_key: *credential\n"
+            "endpoint: keep-after-block-scalar\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("preserve-indented-marker-text", rendered)
+        self.assertIn("endpoint: keep-after-block-scalar", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_indented_document_marker_alias_never_reaches_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-indented-document-marker-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "source_value: &credential " + secret + "\n"
+                    "description: |\n"
+                    "  ---\n"
+                    "  ...\n"
+                    "  preserve-indented-marker-text\n"
+                    "api_key: *credential\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("preserve-indented-marker-text", rendered)
+
 if __name__ == "__main__":
     unittest.main()

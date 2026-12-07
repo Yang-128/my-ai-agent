@@ -75,7 +75,6 @@ PROVIDERS = {
         "default_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "display_model": "Gemini 3.5 Flash Lite",
         "recommended": [
-            "gemini-4-hydrogen",
             "gemini-3.8-flash",
             "gemini-3.7-flash",
             "gemini-3.6-flash",
@@ -346,7 +345,7 @@ def discover_free_models(provider="openrouter"):
     return rank_models(models, provider)
 
 
-def get_available_models(provider_name, *, strict=False):
+def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=False):
     if provider_name not in PROVIDERS:
         raise ValueError("Unsupported provider")
 
@@ -424,6 +423,9 @@ def get_available_models(provider_name, *, strict=False):
                 model_id = model.get("name", "").removeprefix("models/")
                 methods = model.get("supportedGenerationMethods", [])
 
+                if model_id == "gemini-4-hydrogen" and not include_paid_hydrogen:
+                    continue
+
                 if (
                     "generateContent" not in methods
                     or not model_id
@@ -452,7 +454,7 @@ def get_available_models(provider_name, *, strict=False):
                         "text": "generateContent" in input_methods,
                         "image": supports_image,
                         "document": supports_document,
-                        "tools": model_id in config["recommended"] and model_id.startswith("gemini-"),
+                        "tools": (model_id in config["recommended"] or model_id == "gemini-4-hydrogen") and model_id.startswith("gemini-"),
                     },
                 })
 

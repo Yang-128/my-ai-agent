@@ -1,5 +1,6 @@
 """Local, explicit opt-in coding screen; never register terminal tools in ordinary chat."""
 import hmac
+import json
 import os
 import threading
 import uuid
@@ -7,7 +8,7 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, ValidationError
 
 from coding_agent import MODEL
 from coding_chain import catalog, run_chain, SUPPORTED, MAX_STAGES
@@ -190,8 +191,17 @@ def github_connection_status(request: Request):
 
 
 @router.post("/api/coding/github/connect")
-def github_connection_create(request: Request, body: GitHubConnectRequest):
+async def github_connection_create(request: Request):
     local_request(request)
+    try:
+        payload = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(422, "Invalid GitHub connection request.") from None
+    try:
+        body = GitHubConnectRequest.model_validate(payload)
+    except ValidationError:
+        # Pydantic validation details include raw invalid input; never serialize them.
+        raise HTTPException(422, "Invalid GitHub connection request.") from None
     token = body.token.get_secret_value()
     if not 20 <= len(token) <= 512:
         raise HTTPException(422, "GitHub token must be between 20 and 512 characters.")
@@ -324,7 +334,12 @@ def start(request: Request, body: StartRequest):
     models = [m.model_dump() for m in body.models]
     if any(m["provider"] not in SUPPORTED for m in models):
         raise HTTPException(422, "Unsupported coding provider.")
-    hydrogen_selected = any(m["provider"] == "gemini" and m["model"] == "gemini-4-hydrogen" for m in models)
+    from providers import is_paid_coding_only_model
+    hydrogen_selections = [m for m in models if is_paid_coding_only_model(m["model"])]
+    if any(m["provider"] != "gemini" or m["model"] != "gemini-4-hydrogen"
+           for m in hydrogen_selections):
+        raise HTTPException(422, "Gemini 4 Hydrogen is available only through the dedicated Gemini paid coding route.")
+    hydrogen_selected = bool(hydrogen_selections)
     if hydrogen_selected and (not body.paid_approved or not 0.01 <= body.paid_budget_usd <= 25):
         raise HTTPException(422, "Gemini 4 Hydrogen requires explicit paid-use approval and a per-run budget between $0.01 and $25.")
     if len({(m["provider"], m["model"]) for m in models}) != len(models):

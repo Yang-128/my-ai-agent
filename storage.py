@@ -91,6 +91,7 @@ def init_db():
                 role TEXT NOT NULL,
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL,
+                document TEXT NOT NULL DEFAULT 'null',
                 FOREIGN KEY (conversation_id)
                     REFERENCES conversations(id)
                     ON DELETE CASCADE
@@ -183,6 +184,10 @@ def init_db():
             db.execute(
                 "ALTER TABLE messages ADD COLUMN images TEXT NOT NULL DEFAULT '[]'"
             )
+        if "document" not in columns:
+            db.execute(
+                "ALTER TABLE messages ADD COLUMN document TEXT NOT NULL DEFAULT 'null'"
+            )
 
         if db.execute("PRAGMA user_version").fetchone()[0] == 0:
             # Reconstruct only titles that match the old automatic 45-character prefix.
@@ -244,7 +249,7 @@ def list_conversations():
     return [dict(row) for row in rows]
 
 
-def get_conversation(conversation_id):
+def get_conversation(conversation_id, *, include_documents=False):
     with connect() as db:
         conversation = db.execute(
             "SELECT * FROM conversations WHERE id = ?",
@@ -254,9 +259,12 @@ def get_conversation(conversation_id):
         if not conversation:
             return None
 
+        message_columns = "role, content, images"
+        if include_documents:
+            message_columns += ", document"
         messages = db.execute(
-            """SELECT role, content, images FROM messages
-               WHERE conversation_id = ? ORDER BY id""",
+            f"""SELECT {message_columns} FROM messages
+                WHERE conversation_id = ? ORDER BY id""",
             (conversation_id,)
         ).fetchall()
 
@@ -268,23 +276,29 @@ def get_conversation(conversation_id):
             item["images"] = json.loads(item.get("images") or "[]")
         except (TypeError, ValueError):
             item["images"] = []
+        if include_documents:
+            try:
+                item["document"] = json.loads(item.get("document") or "null")
+            except (TypeError, ValueError):
+                item["document"] = None
         result["messages"].append(item)
     return result
 
 
-def save_message(conversation_id, role, content, images=None):
+def save_message(conversation_id, role, content, images=None, document=None):
     timestamp = now()
 
     with connect() as db:
         db.execute(
             """INSERT INTO messages
-               (conversation_id, role, content, images, created_at)
-               VALUES (?, ?, ?, ?, ?)""",
+               (conversation_id, role, content, images, document, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
             (
                 conversation_id,
                 role,
                 content,
                 json.dumps(images or [], ensure_ascii=False),
+                json.dumps(document, ensure_ascii=False) if document is not None else "null",
                 timestamp,
             )
         )

@@ -27,7 +27,7 @@ Owns health/root serving, conversations, provider and tool status, manual tool e
 - `POST /api/ai-decide-extensions`
 - `POST /api/chat`
 
-The chat router validates input, streams provider output, coordinates tools and persists messages and usage.
+The chat router validates input and uses `intent_assessment.py` to recover clear clarification answers or make one bounded assessment with the already-selected model. The model assessment can distinguish a direct answer to a pending clarification from a new request, or ask one material question. The router then streams provider output, coordinates tools and persists messages and usage. Clarification-only turns are saved as ordinary assistant messages and do not create execution runs. Assessment failures fail open to the existing chat path. Successful assessment requests are included in provider and turn usage records when usage metadata is available. Document attachments are persisted privately with their originating user message and restored into provider history when the user answers a clarification; public conversation reads omit the stored document content.
 
 ## Providers
 

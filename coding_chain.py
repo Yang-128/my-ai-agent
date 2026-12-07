@@ -114,10 +114,6 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
               paid_approved=False, paid_budget_usd=0):
     """Each stage starts fresh model context, but restores the same verified source."""
     store = store if store is not None else CheckpointStore()
-    if source is None:
-        source = remote_source if use_github_source and github_connected() else committed_source
-    if use_github_source and not github_connected():
-        emit("status", {"message": "GitHub is not connected; using the local committed source snapshot."})
     selections = selections or [{"provider": PROVIDER, "model": MODEL}]
     from providers import is_paid_coding_only_model
     hydrogen_selections = [s for s in selections if is_paid_coding_only_model(s.get("model"))]
@@ -125,6 +121,10 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
            for s in hydrogen_selections):
         raise CodingError("Gemini 4 Hydrogen is available only through the dedicated Gemini paid coding route.")
     hydrogen_selected = bool(hydrogen_selections)
+    if source is None:
+        source = remote_source if use_github_source and github_connected() else committed_source
+    if use_github_source and not github_connected():
+        emit("status", {"message": "GitHub is not connected; using the local committed source snapshot."})
     hydrogen_budget = None
     if hydrogen_selected:
         if not paid_approved or not 0.01 <= float(paid_budget_usd) <= 25:

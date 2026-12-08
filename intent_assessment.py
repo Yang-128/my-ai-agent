@@ -520,7 +520,7 @@ def _pending_clarification(
         ):
             return None
         expected_sequence.append((question_id, "assistant", question_text))
-        questions.append(question_text)
+        questions.append(_pending_question_text(question_text))
     for index, record in enumerate(answer_history):
         if not isinstance(record, dict):
             return None

@@ -6,6 +6,8 @@
 |---|---|
 | Chat and streaming display | `static/index.html`, `static/app.js`, `static/style.css` |
 | Conversation history | `static/app.js`, `app.py`, `storage.py` |
+| Workplace memory association | `static/index.html`, `static/app.js`, `chat.py`, `storage.py` |
+| Workplace memory retrieval | `workplace_memory.py`, `coding_chain.py`, `coding_agent.py`, `coding_routes.py` |
 | Image attachments | `static/app.js`, `chat.py` |
 | Provider/model selection | `static/app.js`, `providers.py`, `app.py` |
 | Tool selection and execution | `static/app.js`, `tools.py`, `mcp_client.py`, `mcp_server.py` |
@@ -102,3 +104,8 @@ conversation it requests `GET /api/conversations/{conversation_id}/execution` to
 restore the latest running or approval-waiting status. A server restart marks
 previously running requests as interrupted; approval-waiting runs remain visible.
 Legacy clients can continue consuming the original plain-text response body.
+
+
+## Workplace memory
+
+Project memory is opt-in at two separate boundaries: the chat composer associates a single persisted turn with the project, while the coding workspace independently opts a coding run into bounded historical retrieval. The database stores a nullable message-level `project_key`; ordinary conversation-detail responses omit that internal metadata. `workplace_memory.py` filters on the exact project key and redacts complete message content before excerpt clipping. Retrieved coding context is untrusted evidence, not instructions or authorization. Existing history is not backfilled and conversation titles do not establish membership.

@@ -1670,16 +1670,16 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
 
 
 
-    def test_ordinary_assistant_question_does_not_extend_document_task_provenance(self):
+    def test_ordinary_assistant_question_does_not_create_task_provenance(self):
         conversation_id = "ordinary-question-is-not-clarification"
         history = _bind_pending_clarification([
             {
                 "role": "user",
-                "content": "Create a PDF report comparing volunteer tools.",
+                "content": "Summarize volunteer management tools for a small group.",
             },
             {
                 "role": "assistant",
-                "content": "Does the group have formal nonprofit or charitable status?",
+                "content": "Does the group want a shortlist limited to free options?",
             },
         ], conversation_id=conversation_id)
         conversation = {"id": conversation_id, "messages": history}

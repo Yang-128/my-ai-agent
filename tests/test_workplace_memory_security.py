@@ -3360,9 +3360,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         )
         public_material = "PGP_MALFORMED_BEGIN_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
         public_block = (
-            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n"
-            + public_material + "\\n"
-            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
+            + public_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
         )
 
         for name, opening, footer in malformed_openers:
@@ -3372,9 +3372,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 safe_before = "SAFE_BEFORE_MALFORMED_BEGIN_" + name.upper()
                 safe_after = "SAFE_AFTER_MALFORMED_BEGIN_" + name.upper()
                 source = (
-                    safe_before + "\\n" + public_block + opening + "\\n"
-                    + private + "\\n" + footer + "\\n"
-                    + after_footer + "\\n" + safe_after
+                    safe_before + "\n" + public_block + opening + "\n"
+                    + private + "\n" + footer + "\n"
+                    + after_footer + "\n" + safe_after
                 )
 
                 redacted = _redact(source)

@@ -1,5 +1,14 @@
 # Development Log
 
+## 2026-12-08 — PR #160 clarification-safe multi-output continuation
+
+- Corrected polar-question recognition for coordinated nonprofit/charitable status descriptors while retaining conservative rejection of genuine either-or selection questions.
+- Rebuilt pending clarification recovery around the contiguous user/assistant question chain so a new task or cancellation cannot reach back to an older request. Added a host-side consistency check that independently matches the assessor's context to the exact pending original request, question chain, accumulated answers and latest response before restoring authorization.
+- Preserved original task constraints and all accepted answers in the effective task message used for tool selection, document-contract construction and writer authorization.
+- Added standalone `spreadsheet` as an XLSX format alias without changing the explicit-format substitution guard. Added structured `skipped`, `writer_failed`, `verification_failed` and `verified` outcome states while retaining existing `success` compatibility.
+- Added deterministic regressions for the reported multi-turn PDF/XLSX scenario, polar versus alternative questions, model-confirmed substantive answers, stale-task and cancellation isolation, all required spreadsheet aliases, independent two-output success/failure/unattempted cases, and the writer/verifier boundary. Updated generator-owned feature-map navigation and its tests.
+- Validation: implementation committed; focused and full offline checks plus generated-index verification are pending exact-head CI. No live provider, live research, or macOS visual document inspection is claimed.
+
 ## 2026-12-08 — PR #160 advisory-regex CI correction
 
 - The first Project checks run for commit `8391442af174b6e68c406c3b60c51c921ea941e5` exposed two missed cases: `I am about to create` and `We are planning to create`. The new alternatives omitted the whitespace between `to` and the action verb.

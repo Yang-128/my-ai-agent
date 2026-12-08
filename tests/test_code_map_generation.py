@@ -31,6 +31,11 @@ class GeneratedCodeMapTests(unittest.TestCase):
         self.assertIn("oversized row split across pages", generated)
         self.assertIn("Authorization, citation and manual-tool regression coverage", generated)
         self.assertIn("Manual document tool rejects a mismatched destination", generated)
+        self.assertIn("Clarification recovery and task-scope regression coverage", generated)
+        self.assertIn("Exact multi-turn PDF/spreadsheet incident preserves original task and both answers", generated)
+        self.assertIn("Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX", generated)
+        self.assertIn("PDF and XLSX writers and missing outputs are accounted for independently", generated)
+        self.assertIn("Skipped, writer-failed, verification-failed and verified outcomes remain distinct", generated)
         self.assertFalse(generate_code_map.safe_path(".github/workflows/issue-117-regenerate-docs.yml"))
 
     def test_chat_dependency_map_tracks_document_contract_import(self):

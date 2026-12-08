@@ -545,6 +545,200 @@ class DocumentRequestContractTests(unittest.TestCase):
             {"requested": False, "formats": (), "artifacts": ()},
         )
 
+
+    def test_standalone_spreadsheet_aliases_authorize_xlsx(self):
+        for prompt in (
+            "Create a spreadsheet.",
+            "Create an editable comparison spreadsheet.",
+            "Create an Excel workbook.",
+            "Create an XLSX workbook.",
+        ):
+            with self.subTest(prompt=prompt):
+                contract = document_request_contract(prompt)
+                self.assertTrue(contract["requested"], contract)
+                self.assertEqual(contract["formats"], ("xlsx",), contract)
+                self.assertEqual(contract["artifacts"], ("xlsx",), contract)
+
+    def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):
+        prompt = "Create a polished PDF and an editable comparison spreadsheet."
+        contract = document_request_contract(prompt)
+        pdf_path = str(Path.home() / "Documents" / "My AI Agent" / "comparison.pdf")
+        xlsx_path = str(Path.home() / "Documents" / "My AI Agent" / "comparison.xlsx")
+
+        def verified(fmt, path):
+            return {
+                "success": True, "status": "verified", "format": fmt,
+                "path": path, "size": 1024,
+            }
+
+        # Both writers and both independent verification steps succeed.
+        outcomes = []
+        writer = Mock(side_effect=[
+            "Document created successfully: comparison.pdf",
+            "Document created successfully: comparison.xlsx",
+        ])
+        with patch(
+            "document_contract.verify_document_artifact",
+            side_effect=[verified("pdf", pdf_path), verified("xlsx", xlsx_path)],
+        ) as verifier:
+            for fmt in ("pdf", "xlsx"):
+                execute_tracked_document_tool(
+                    writer,
+                    "mcp_mac_create_document",
+                    {"filename": "comparison", "format": fmt, "content": "content"},
+                    prompt, None, contract, outcomes,
+                )
+        self.assertEqual([item["status"] for item in outcomes], ["verified", "verified"])
+        self.assertEqual(writer.call_count, 2)
+        self.assertEqual(verifier.call_count, 2)
+        complete = build_document_completion_reply(contract, outcomes)
+        self.assertIn("Created and verified:", complete)
+        self.assertIn("PDF", complete)
+        self.assertIn("Excel workbook", complete)
+        self.assertNotIn("not yet complete", complete)
+
+        # PDF succeeds while the XLSX writer fails; the PDF remains reported.
+        outcomes = []
+        calls = []
+        def pdf_then_xlsx_fails(name, arguments, user_message, reference_time):
+            calls.append(arguments["format"])
+            if arguments["format"] == "xlsx":
+                raise PermissionError("XLSX writer denied")
+            return "Document created successfully: comparison.pdf"
+        with patch(
+            "document_contract.verify_document_artifact",
+            return_value=verified("pdf", pdf_path),
+        ) as verifier:
+            for fmt in ("pdf", "xlsx"):
+                try:
+                    execute_tracked_document_tool(
+                        pdf_then_xlsx_fails,
+                        "mcp_mac_create_document",
+                        {"filename": "comparison", "format": fmt, "content": "content"},
+                        prompt, None, contract, outcomes,
+                    )
+                except PermissionError:
+                    pass
+        self.assertEqual(calls, ["pdf", "xlsx"])
+        self.assertEqual(outcomes[0]["status"], "verified")
+        self.assertEqual(outcomes[1]["status"], "writer_failed")
+        self.assertEqual(verifier.call_count, 1)
+        partial = build_document_completion_reply(contract, outcomes)
+        self.assertIn("PDF", partial)
+        self.assertIn("Excel workbook", partial)
+        self.assertIn("XLSX writer denied", partial)
+        self.assertIn("full request is not yet complete", partial)
+
+        # XLSX succeeds while the PDF writer fails.
+        outcomes = []
+        def pdf_fails_xlsx_succeeds(name, arguments, user_message, reference_time):
+            if arguments["format"] == "pdf":
+                raise OSError("PDF writer failed")
+            return "Document created successfully: comparison.xlsx"
+        with patch(
+            "document_contract.verify_document_artifact",
+            return_value=verified("xlsx", xlsx_path),
+        ) as verifier:
+            for fmt in ("pdf", "xlsx"):
+                try:
+                    execute_tracked_document_tool(
+                        pdf_fails_xlsx_succeeds,
+                        "mcp_mac_create_document",
+                        {"filename": "comparison", "format": fmt, "content": "content"},
+                        prompt, None, contract, outcomes,
+                    )
+                except OSError:
+                    pass
+        self.assertEqual([item["status"] for item in outcomes], ["writer_failed", "verified"])
+        self.assertEqual(verifier.call_count, 1)
+        partial = build_document_completion_reply(contract, outcomes)
+        self.assertIn("Excel workbook", partial)
+        self.assertIn("PDF", partial)
+        self.assertIn("PDF writer failed", partial)
+        self.assertIn("full request is not yet complete", partial)
+
+        # A requested output that was never attempted stays missing in the report.
+        outcomes = []
+        with patch(
+            "document_contract.verify_document_artifact",
+            return_value=verified("pdf", pdf_path),
+        ):
+            execute_tracked_document_tool(
+                lambda *args: "Document created successfully: comparison.pdf",
+                "mcp_mac_create_document",
+                {"filename": "comparison", "format": "pdf", "content": "content"},
+                prompt, None, contract, outcomes,
+            )
+        unattempted = build_document_completion_reply(contract, outcomes)
+        self.assertIn("PDF", unattempted)
+        self.assertIn("Excel workbook", unattempted)
+        self.assertIn("No successful document-tool result", unattempted)
+        self.assertIn("full request is not yet complete", unattempted)
+
+    def test_writer_verifier_boundary_has_distinct_outcome_states(self):
+        prompt = "Create a PDF report."
+        contract = document_request_contract(prompt)
+        arguments = {"filename": "boundary", "format": "pdf", "content": "body"}
+
+        # Unauthorized requests invoke neither writer nor verifier.
+        unauthorized = document_request_contract("What is a PDF?")
+        writer = Mock(side_effect=AssertionError("must not write"))
+        outcomes = []
+        with patch("document_contract.verify_document_artifact") as verifier:
+            with self.assertRaises(ValueError):
+                execute_tracked_document_tool(
+                    writer, "mcp_mac_create_document", arguments,
+                    "What is a PDF?", None, unauthorized, outcomes,
+                )
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        self.assertEqual(outcomes[0]["status"], "skipped")
+
+        # A writer exception is not sent to verification.
+        outcomes = []
+        writer = Mock(side_effect=PermissionError("disk denied"))
+        with patch("document_contract.verify_document_artifact") as verifier:
+            with self.assertRaises(PermissionError):
+                execute_tracked_document_tool(
+                    writer, "mcp_mac_create_document", arguments,
+                    prompt, None, contract, outcomes,
+                )
+        verifier.assert_not_called()
+        self.assertEqual(outcomes[0]["status"], "writer_failed")
+
+        # A success string from the writer is not proof; failed verification wins.
+        outcomes = []
+        with patch(
+            "document_contract.verify_document_artifact",
+            return_value={"success": False, "error": "artifact missing"},
+        ) as verifier:
+            with self.assertRaisesRegex(RuntimeError, "artifact missing"):
+                execute_tracked_document_tool(
+                    Mock(return_value="Document created successfully: fake.pdf"),
+                    "mcp_mac_create_document", arguments,
+                    prompt, None, contract, outcomes,
+                )
+        verifier.assert_called_once()
+        self.assertEqual(outcomes[0]["status"], "verification_failed")
+        self.assertFalse(outcomes[0]["success"])
+        reply = build_document_completion_reply(contract, outcomes)
+        self.assertIn("No output file is verified as saved", reply)
+        self.assertNotIn("Created and verified:", reply)
+
+        # A verifier exception is also a verification failure, never success.
+        outcomes = []
+        with patch(
+            "document_contract.verify_document_artifact",
+            side_effect=OSError("parser failed"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Output verification failed"):
+                execute_tracked_document_tool(
+                    Mock(return_value="Document created successfully: fake.pdf"),
+                    "mcp_mac_create_document", arguments,
+                    prompt, None, contract, outcomes,
+                )
+        self.assertEqual(outcomes[0]["status"], "verification_failed")
+
     def test_pdf_result_is_verified_from_disk(self):
         documents_root = Path.home() / "Documents" / "My AI Agent"
         documents_root.mkdir(parents=True, exist_ok=True)
@@ -1125,6 +1319,131 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             stack.enter_context(patch.object(chat, "execute_chat_tool", side_effect=executor))
             response = chat.chat(request)
             return consume_stream(response)
+
+
+    def test_multiturn_clarification_restores_both_document_writers(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        original = (
+            "Research and compare project-management tools for a volunteer group "
+            "of 8–12 people. Include current pricing and documentation, free-plan "
+            "limits, adoption, privacy, export and vendor lock-in considerations, "
+            "and a recommendation with citations. Create a polished PDF and an "
+            "editable comparison spreadsheet."
+        )
+        history = [
+            {"role": "user", "content": original},
+            {"role": "assistant", "content": "What is the maximum budget for the group?"},
+            {"role": "user", "content": "Prefer a completely free solution."},
+            {
+                "role": "assistant",
+                "content": "Does the group have formal nonprofit or charitable status?",
+            },
+        ]
+        with tempfile.TemporaryDirectory(
+            prefix="chat-multiturn-document-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            folder = root.relative_to(Path.home()).as_posix()
+            pdf_args = {
+                "filename": "comparison",
+                "content": "# Comparison report\n\nVerified PDF body.",
+                "format": "pdf",
+                "folder": folder,
+            }
+            xlsx_args = {
+                "filename": "comparison",
+                "content": json.dumps({"sheets": [{"name": "Comparison", "rows": [["Tool", "Price"]]}]}),
+                "format": "xlsx",
+                "folder": folder,
+            }
+            tool_definition = {
+                "type": "function",
+                "function": {
+                    "name": "mcp_mac_create_document",
+                    "description": "Create a document.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            }
+            responses = iter([
+                FakeRawResponse(FakeMessage(tool_calls=[
+                    FakeToolCall("mcp_mac_create_document", pdf_args, "pdf-call"),
+                    FakeToolCall("mcp_mac_create_document", xlsx_args, "xlsx-call"),
+                ])),
+                FakeRawResponse(FakeMessage(content="Both requested files were processed.")),
+            ])
+            provider = SimpleNamespace(
+                chat=SimpleNamespace(
+                    completions=SimpleNamespace(
+                        with_raw_response=SimpleNamespace(
+                            create=lambda **kwargs: next(responses)
+                        )
+                    )
+                )
+            )
+            conversation = {"id": "multiturn-incident", "messages": history}
+            request = chat.ChatRequest(
+                conversation_id="multiturn-incident",
+                message="no",
+                provider="groq",
+                model="test-model",
+            )
+            executed = []
+            selected_messages = []
+
+            def execute(name, arguments, effective_message, reference_time):
+                executed.append((arguments["format"], effective_message))
+                suffix = arguments["format"]
+                return f"Document created successfully: {root / ('comparison.' + suffix)}"
+
+            def verify(output, arguments):
+                fmt = arguments["format"]
+                return {
+                    "success": True,
+                    "format": fmt,
+                    "path": str(root / ("comparison." + fmt)),
+                    "size": 2048 if fmt == "pdf" else 1024,
+                    "library_path": "comparison." + fmt,
+                }
+
+            def select_tools(effective_message, definitions, **kwargs):
+                selected_messages.append(effective_message)
+                return [tool_definition], "full"
+
+            with ExitStack() as stack:
+                stack.enter_context(patch.object(chat, "get_conversation", return_value=conversation))
+                stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+                stack.enter_context(patch.object(chat, "get_provider_client", return_value=provider))
+                stack.enter_context(patch.object(chat, "assess_intent_with_model", side_effect=AssertionError("polar answer should be deterministic")))
+                stack.enter_context(patch.object(chat, "save_message"))
+                stack.enter_context(patch.object(chat, "start_execution"))
+                stack.enter_context(patch.object(chat, "append_execution_event", return_value=1))
+                stack.enter_context(patch.object(chat, "get_all_tool_definitions", return_value=[tool_definition]))
+                stack.enter_context(patch.object(chat, "select_initial_tools", side_effect=select_tools))
+                stack.enter_context(patch.object(chat, "execute_tool", return_value="Local time: 2026-12-08T11:00:00-08:00"))
+                stack.enter_context(patch.object(chat, "save_provider_headers"))
+                stack.enter_context(patch.object(chat, "record_provider_request"))
+                stack.enter_context(patch.object(chat, "record_usage"))
+                stack.enter_context(patch.object(chat, "record_turn_usage"))
+                stack.enter_context(patch.object(chat, "execute_chat_tool", side_effect=execute))
+                stack.enter_context(patch("document_contract.validate_research_document_sources"))
+                stack.enter_context(patch("document_contract.verify_document_artifact", side_effect=verify))
+                response = chat.chat(request)
+                body = consume_stream(response)
+
+            self.assertEqual([item[0] for item in executed], ["pdf", "xlsx"])
+            self.assertTrue(all(original in item[1] for item in executed))
+            self.assertTrue(all("Prefer a completely free solution." in item[1] for item in executed))
+            self.assertTrue(all("- no" in item[1] for item in executed))
+            self.assertEqual(len(selected_messages), 1)
+            self.assertIn(original, selected_messages[0])
+            self.assertIn("Prefer a completely free solution.", selected_messages[0])
+            self.assertIn("- no", selected_messages[0])
+            contract = document_request_contract(selected_messages[0])
+            self.assertEqual(contract["formats"], ("pdf", "xlsx"))
+            self.assertIn("PDF", body)
+            self.assertIn("Excel workbook", body)
+            self.assertIn("Created and verified:", body)
 
     def test_chat_success_uses_verified_path_and_document_routes(self):
         documents_root = Path.home() / "Documents" / "My AI Agent"

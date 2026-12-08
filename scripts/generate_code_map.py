@@ -460,6 +460,11 @@ def generate_feature_code_map():
         (r"^\s+def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction\b", "A later assistant-directed instruction survives an advisory clause"),
         (r"^\s+def test_empty_and_unicode_user_supplied_source_titles_are_validated\b", "User-supplied empty titles fail closed and exact CJK titles match"),
         (r"^\s+def test_write_file_request_requires_an_explicit_file_target\b", "File-specific write intent versus prose writing"),
+
+        (r"^\s+def test_standalone_spreadsheet_aliases_authorize_xlsx\b", "Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX"),
+        (r"^\s+def test_multi_output_execution_matrix_keeps_expected_outputs_independent\b", "PDF and XLSX writers and missing outputs are accounted for independently"),
+        (r"^\s+def test_writer_verifier_boundary_has_distinct_outcome_states\b", "Skipped, writer-failed, verification-failed and verified outcomes remain distinct"),
+        (r"^\s+def test_multiturn_clarification_restores_both_document_writers\b", "Exact multi-turn clarification reaches both authorized document writers"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
         (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),
         (r"^\s+def test_research_document_rejects_fabricated_citation_before_writer_runs\b", "Unsupported citation rejected before writer invocation"),
@@ -473,6 +478,17 @@ def generate_feature_code_map():
         (r"^\s+def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty\b", "Empty normalized citation labels and titles are rejected"),
         (r"^\s+def test_manual_document_tool_run_returns_host_verified_artifact\b", "Manual document tool success after host verification"),
         (r"^\s+def test_manual_document_tool_run_rejects_mismatched_writer_path\b", "Manual document tool rejects a mismatched destination"),
+    ])
+
+    section("Clarification recovery and task-scope regression coverage", "tests/test_intent_assessment.py", [
+        (r"^\s+def test_nonprofit_or_charitable_status_is_a_polar_question\b", "Coordinated nonprofit/charitable descriptors remain polar but genuine choices do not"),
+        (r"^\s+def test_exact_multiturn_document_incident_preserves_task_and_both_answers\b", "Exact multi-turn PDF/spreadsheet incident preserves original task and both answers"),
+        (r"^\s+def test_unrelated_task_breaks_old_document_clarification_scope\b", "Unrelated new task breaks stale document authorization"),
+        (r"^\s+def test_unrelated_no_cannot_recover_authorization_from_old_document_request\b", "Unrelated yes/no cannot inherit an earlier document request"),
+        (r"^\s+def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer\b", "Yes/no cannot resolve genuine either-or questions"),
+        (r"^\s+def test_cancellation_between_clarifications_terminates_the_old_chain\b", "Cancellation terminates the old clarification chain"),
+        (r"^\s+def test_stale_or_mutated_assessment_context_is_rejected\b", "Task context is independently matched before restoration"),
+        (r"^\s+def test_model_confirmed_substantive_budget_answer_preserves_prior_answers\b", "Model-confirmed substantive answer retains accumulated clarification answers"),
     ])
 
     section("Usage persistence and aggregation", "storage.py", [

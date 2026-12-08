@@ -25,7 +25,7 @@ FORMAT_LABELS = {
 FORMAT_PATTERNS = {
     "pdf": r"\bpdf\b",
     "docx": r"\b(?:docx|word(?:\s+(?:document|file))?)\b",
-    "xlsx": r"\b(?:xlsx|excel(?:\s+(?:workbook|spreadsheet))?)\b",
+    "xlsx": r"\b(?:xlsx|spreadsheet|excel(?:\s+(?:workbook|spreadsheet))?)\b",
     "pptx": r"\b(?:pptx|powerpoint(?:\s+(?:presentation|deck))?)\b",
     "csv": r"\bcsv\b",
     "txt": r"\b(?:txt|plain[- ]text(?:\s+file)?)\b",
@@ -955,20 +955,20 @@ def execute_tracked_document_tool(
     fmt = str(arguments.get("format") or "docx").strip().lower().lstrip(".")
     if request_contract.get("prohibited"):
         error = "The user explicitly asked not to create a document."
-        outcomes.append({"success": False, "format": fmt, "error": error})
+        outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
         raise ValueError(error)
     if not request_contract.get("requested"):
         error = (
             "Document creation was not executed because the user's message "
             "does not request creating a document."
         )
-        outcomes.append({"success": False, "format": fmt, "error": error})
+        outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
         raise ValueError(error)
 
     prohibited_formats = request_contract.get("prohibited_formats", ())
     if fmt in prohibited_formats:
         error = f"The user explicitly prohibited creating a {FORMAT_LABELS.get(fmt, fmt.upper())}."
-        outcomes.append({"success": False, "format": fmt, "error": error})
+        outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
         raise ValueError(error)
 
     requested_formats = request_contract.get("formats", ())
@@ -978,7 +978,7 @@ def execute_tracked_document_tool(
             f"The user requested {expected}; refusing to create a "
             f"{FORMAT_LABELS.get(fmt, fmt.upper())} substitute."
         )
-        outcomes.append({"success": False, "format": fmt, "error": error})
+        outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
         raise ValueError(error)
 
     expected_artifacts = request_contract.get("artifacts", ())
@@ -989,7 +989,7 @@ def execute_tracked_document_tool(
             f"The request contains {expected_count} {FORMAT_LABELS.get(fmt, fmt.upper())} "
             "artifact(s); refusing an additional unrequested file."
         )
-        outcomes.append({"success": False, "format": fmt, "error": error})
+        outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
         raise ValueError(error)
 
     try:
@@ -998,19 +998,48 @@ def execute_tracked_document_tool(
             user_message,
             source_references or (),
         )
+    except Exception as error:
+        outcomes.append({
+            "success": False,
+            "format": fmt,
+            "status": "skipped",
+            "error": f"Document request validation failed: {type(error).__name__}: {error}",
+        })
+        raise
+
+    try:
         output = executor(name, arguments, user_message, reference_time)
     except Exception as error:
         outcomes.append({
             "success": False,
             "format": fmt,
+            "status": "writer_failed",
             "error": f"Document creation failed: {type(error).__name__}: {error}",
         })
         raise
 
-    outcome = verify_document_artifact(output, arguments)
+    try:
+        outcome = verify_document_artifact(output, arguments)
+    except Exception as error:
+        outcome = {
+            "success": False,
+            "format": fmt,
+            "status": "verification_failed",
+            "error": f"Output verification failed: {type(error).__name__}: {error}",
+        }
+    if not isinstance(outcome, dict):
+        outcome = {
+            "success": False,
+            "format": fmt,
+            "status": "verification_failed",
+            "error": "Output verification failed: verifier returned an invalid result.",
+        }
+    outcome.setdefault("format", fmt)
+    outcome.setdefault("success", False)
+    outcome.setdefault("status", "verified" if outcome["success"] else "verification_failed")
     outcomes.append(outcome)
     if not outcome["success"]:
-        raise RuntimeError(outcome["error"])
+        raise RuntimeError(outcome.get("error") or "Output verification failed.")
     return output
 
 

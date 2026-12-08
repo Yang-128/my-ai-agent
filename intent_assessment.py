@@ -158,7 +158,7 @@ def _is_contextual_format_answer(message: str, question: str | None) -> bool:
 
 
 def _is_binary_question(question: str) -> bool:
-    """Recognize polar questions, excluding questions that present alternatives."""
+    """Recognize polar questions while excluding genuine alternative selections."""
     normalized = question.strip()
     if not re.match(
         r"^(?:is|are|am|was|were|do|does|did|can|could|would|will|"
@@ -168,9 +168,16 @@ def _is_binary_question(question: str) -> bool:
     ):
         return False
 
-    # A yes/no response cannot resolve substantive alternatives. Permit
-    # or-not only as the final polar clause; a following noun phrase,
-    # continuation, or second disjunction makes the question non-binary.
+    # In this construction, the coordinated terms describe one shared status
+    # rather than asking the user to choose between independent options.
+    # Keep this exception narrow; other non-terminal "or" constructions remain
+    # selection questions and must not accept a bare yes/no answer.
+    coordinated_status = re.compile(
+        r"\b(?:non[- ]?profit|charitable|charity|registered\s+charity)\s+or\s+"
+        r"(?:non[- ]?profit|charitable|charity|registered\s+charity)\s+"
+        r"(?:status|designation|registration|organization|organisation|entity)\b",
+        re.IGNORECASE,
+    )
     if re.search(r"\b(?:either|versus|vs\.?)\b|/", normalized, re.IGNORECASE):
         return False
 
@@ -183,9 +190,14 @@ def _is_binary_question(question: str) -> bool:
             normalized[disjunctions[0].end():],
             re.IGNORECASE,
         )
-        if terminal_or_not is None:
+        if terminal_or_not is None and not coordinated_status.search(normalized):
             return False
     return True
+
+
+def _is_yes_no_fragment(message: str) -> bool:
+    normalized = " ".join(message.casefold().split()).strip(" .,!;:")
+    return normalized in {"yes", "no", "yes please", "no thanks"}
 
 
 def _is_question_compatible_single_token(message: str, question: str) -> bool:
@@ -249,11 +261,75 @@ def _is_unambiguous_answer_fragment(message: str, pending_content: str) -> bool:
     return _is_question_compatible_single_token(normalized, question)
 
 
-def _clarification_answer_context(pending: dict[str, Any], message: str) -> dict[str, Any]:
+def _clarification_answer_context(
+    pending: dict[str, Any],
+    message: str,
+    validation_method: str,
+) -> dict[str, Any]:
     return {
         **pending,
         "answer": message,
         "answers": [*pending["answers"], message],
+        "validation_method": validation_method,
+    }
+
+
+def validated_clarification_context(
+    message: str,
+    history: list[dict[str, Any]] | None,
+    intent_result: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Revalidate that an assessed answer continues this exact pending question.
+
+    The assessor's classification is not itself authorization. Recompute the
+    pending task from the prior transcript and require the returned context to
+    match its original request, question chain, accumulated answers and latest
+    answer exactly before allowing the task scope to be restored.
+    """
+    if not isinstance(message, str) or not isinstance(intent_result, dict):
+        return None
+    if intent_result.get("intent_type") != "clarification_answer":
+        return None
+
+    pending = _pending_clarification(history)
+    if pending is None:
+        return None
+    answer = message.strip()
+    if not answer or _is_new_task_or_cancel(answer, pending["clarification_question"]):
+        return None
+    if _is_yes_no_fragment(answer) and not _is_binary_question(
+        pending["clarification_question"]
+    ):
+        return None
+
+    candidate = intent_result.get("clarification_context")
+    if not isinstance(candidate, dict):
+        return None
+    if candidate.get("validation_method") not in {"deterministic", "model"}:
+        return None
+    if candidate.get("original_request") != pending["original_request"]:
+        return None
+    if candidate.get("clarification_question") != pending["clarification_question"]:
+        return None
+    if candidate.get("clarification_questions") != pending["clarification_questions"]:
+        return None
+    if candidate.get("answer") != answer:
+        return None
+    if candidate.get("answers") != [*pending["answers"], answer]:
+        return None
+
+    if candidate["validation_method"] == "deterministic":
+        pending_content = _message(history[-1])[1] if history else ""
+        if not (
+            _is_unambiguous_answer_fragment(answer, pending_content)
+            or _is_contextual_format_answer(answer, pending["clarification_question"])
+        ):
+            return None
+    return {
+        **pending,
+        "answer": answer,
+        "answers": [*pending["answers"], answer],
+        "validation_method": candidate["validation_method"],
     }
 
 
@@ -268,12 +344,11 @@ def _is_new_task_or_cancel(message: str, pending_question: str | None = None) ->
     return bool(_NEW_TASK_RE.match(normalized))
 
 def _pending_clarification(history: Any) -> dict[str, Any] | None:
-    """Recover a pending question from ordinary persisted conversation messages.
+    """Recover only the contiguous clarification chain attached to the latest task.
 
-    No hidden marker or special storage format is required. A pending turn must
-    be the latest assistant message and consist of one short question. Earlier
-    short assistant questions in the same uninterrupted exchange are retained
-    as part of the clarification chain.
+    A user turn that starts a new task or cancels the prior one breaks the chain.
+    This prevents a later assistant question from reaching back across an unrelated
+    user request and inheriting an older task's document authorization.
     """
     if not isinstance(history, list) or not history:
         return None
@@ -282,48 +357,57 @@ def _pending_clarification(history: Any) -> dict[str, Any] | None:
     if latest_role != "assistant" or not _is_single_pending_question(latest_content):
         return None
 
-    # Find the start of a chain of concise assistant questions and user replies.
-    chain_start = len(history) - 1
-    for index in range(len(history) - 2, -1, -1):
-        role, content = _message(history[index])
-        if role == "assistant":
-            if _is_single_pending_question(content):
-                chain_start = index
-                continue
-            break
-
+    questions = [_pending_question_text(latest_content)]
+    prior_answers: list[str] = []
+    cursor = len(history) - 2
     original_index = None
-    for index in range(chain_start - 1, -1, -1):
-        role, _ = _message(history[index])
-        if role == "assistant":
-            break
-        if role == "user":
-            original_index = index
+
+    while cursor >= 0:
+        role, content = _message(history[cursor])
+        if role != "user" or not content:
+            return None
+
+        previous_index = cursor - 1
+        previous_role, previous_content = (
+            _message(history[previous_index])
+            if previous_index >= 0 else (None, "")
+        )
+        if previous_role == "assistant" and _is_single_pending_question(previous_content):
+            previous_question = _pending_question_text(previous_content)
+            # The next assistant question must not bridge a clearly new task,
+            # cancellation, or a yes/no response to a genuine choice question.
+            if (
+                _is_new_task_or_cancel(content, previous_question)
+                or (
+                    _is_yes_no_fragment(content)
+                    and not _is_binary_question(previous_question)
+                )
+            ):
+                original_index = cursor
+                break
+            prior_answers.append(content)
+            questions.append(previous_question)
+            cursor = previous_index - 1
+            continue
+
+        original_index = cursor
+        break
+
     if original_index is None:
         return None
 
     original_request = _message(history[original_index])[1]
-    if not original_request:
+    if not original_request or _CANCEL_RE.fullmatch(
+        " ".join(original_request.casefold().split())
+    ):
         return None
 
-    answers = [
-        content
-        for role, content in (_message(item) for item in history[original_index + 1:-1])
-        if role == "user" and content
-    ]
-    questions = [
-        content
-        for role, content in (_message(item) for item in history[original_index + 1:])
-        if role == "assistant" and _is_single_pending_question(content)
-    ]
     return {
         "intent_type": "clarification",
         "original_request": original_request,
-        "clarification_question": _pending_question_text(latest_content),
-        "clarification_questions": [
-            _pending_question_text(content) for content in questions
-        ],
-        "answers": answers,
+        "clarification_question": questions[0],
+        "clarification_questions": list(reversed(questions)),
+        "answers": list(reversed(prior_answers)),
     }
 
 
@@ -354,7 +438,7 @@ def assess_intent(message: str, history: list[dict[str, Any]] | None = None) -> 
 
     return _result(
         intent_type="clarification_answer",
-        context=_clarification_answer_context(pending, text),
+        context=_clarification_answer_context(pending, text, "deterministic"),
     )
 
 
@@ -471,12 +555,24 @@ def assess_intent_with_model(
 
     if decision == "answer" and confidence != "low":
         pending = _pending_clarification(history)
+        answer = message.strip()
+        valid_pending_answer = (
+            pending is not None
+            and not _is_new_task_or_cancel(
+                answer, pending.get("clarification_question")
+            )
+            and "?" not in answer
+            and (
+                not _is_yes_no_fragment(answer)
+                or _is_binary_question(pending["clarification_question"])
+            )
+        )
         result = (
             _result(
                 intent_type="clarification_answer",
-                context=_clarification_answer_context(pending, message.strip()),
+                context=_clarification_answer_context(pending, answer, "model"),
             )
-            if pending is not None
+            if valid_pending_answer
             else _result()
         )
     elif decision == "proceed" or confidence == "low":

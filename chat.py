@@ -36,7 +36,11 @@ from tool_loading import (
     expand_tool_groups,
 )
 from providers import get_provider_client, get_provider_model
-from intent_assessment import assess_intent, assess_intent_with_model
+from intent_assessment import (
+    assess_intent,
+    assess_intent_with_model,
+    validated_clarification_context,
+)
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
 from task_approval import only_list_task_title, prepare_google_task_proposal, prepare_only_list_create
@@ -688,16 +692,19 @@ def chat(request: ChatRequest):
                 print(f"[INTENT ASSESSMENT] Turn usage update failed: {type(error).__name__}", flush=True)
         return StreamingResponse(iter([clarification_reply]), media_type="text/plain")
 
-    clarification_context = intent_result.get("clarification_context")
-    if intent_result.get("intent_type") == "clarification_answer" and clarification_context:
-        original_request = clarification_context.get("original_request", "").strip()
-        answers = clarification_context.get("answers") or []
-        if original_request:
-            message = (
-                original_request
-                + "\n\nClarification answers (preserve all constraints):\n"
-                + "\n".join(f"- {answer}" for answer in answers)
-            )
+    # Only a context independently matched to the exact pending clarification
+    # may restore the original task and its file-creation authorization.
+    clarification_context = validated_clarification_context(
+        message, prior_history, intent_result
+    )
+    if clarification_context:
+        original_request = clarification_context["original_request"].strip()
+        answers = clarification_context["answers"]
+        message = (
+            original_request
+            + "\n\nClarification answers (preserve all constraints):\n"
+            + "\n".join(f"- {answer}" for answer in answers)
+        )
 
     # Load private attachment metadata only for execution. The public
     # conversation endpoint deliberately omits document contents.

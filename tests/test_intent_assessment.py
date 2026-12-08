@@ -2,7 +2,14 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from intent_assessment import assess_intent, assess_intent_with_model, _validated_options, _is_single_pending_question
+from intent_assessment import (
+    assess_intent,
+    assess_intent_with_model,
+    validated_clarification_context,
+    _validated_options,
+    _is_single_pending_question,
+    _is_binary_question,
+)
 
 
 def completion(content, usage=None):
@@ -218,6 +225,165 @@ class IntentRecoveryTests(unittest.TestCase):
         self.assertIsNone(result["clarification_context"])
 
 
+    def test_nonprofit_or_charitable_status_is_a_polar_question(self):
+        self.assertTrue(_is_binary_question(
+            "Does the group have formal nonprofit or charitable status?"
+        ))
+        self.assertTrue(_is_binary_question(
+            "Does the group have charitable or nonprofit status?"
+        ))
+        self.assertFalse(_is_binary_question(
+            "Would you prefer an email or a memo?"
+        ))
+        self.assertFalse(_is_binary_question(
+            "Should I create a PDF or a spreadsheet?"
+        ))
+
+    def test_exact_multiturn_document_incident_preserves_task_and_both_answers(self):
+        original = (
+            "Research and compare project-management tools for a volunteer group "
+            "of 8–12 people. Include current pricing and documentation, free-plan "
+            "limits, adoption, privacy, export and vendor lock-in considerations, "
+            "and a recommendation with citations. Create a polished PDF and an "
+            "editable comparison spreadsheet."
+        )
+        history = [
+            {"role": "user", "content": original},
+            {"role": "assistant", "content": "What is the maximum budget for the group?"},
+            {"role": "user", "content": "Prefer a completely free solution."},
+            {
+                "role": "assistant",
+                "content": "Does the group have formal nonprofit or charitable status?",
+            },
+        ]
+        assessed = assess_intent("no", history)
+        self.assertEqual(assessed["intent_type"], "clarification_answer")
+        context = validated_clarification_context("no", history, assessed)
+        self.assertIsNotNone(context)
+        self.assertEqual(context["original_request"], original)
+        self.assertEqual(
+            context["answers"],
+            ["Prefer a completely free solution.", "no"],
+        )
+        effective = (
+            original
+            + "\n\nClarification answers (preserve all constraints):\n"
+            + "\n".join(f"- {answer}" for answer in context["answers"])
+        )
+        for required in (
+            "8–12 people", "current pricing and documentation", "free-plan limits",
+            "adoption", "privacy", "export", "vendor lock-in",
+            "recommendation with citations", "polished PDF",
+            "editable comparison spreadsheet", "Prefer a completely free solution.", "- no",
+        ):
+            self.assertIn(required, effective)
+        from document_contract import document_request_contract
+        contract = document_request_contract(effective)
+        self.assertTrue(contract["requested"], contract)
+        self.assertEqual(contract["formats"], ("pdf", "xlsx"), contract)
+        self.assertEqual(contract["artifacts"], ("pdf", "xlsx"), contract)
+
+    def test_yes_and_no_resolve_the_exact_pending_polar_question(self):
+        for answer in ("yes", "no"):
+            history = [
+                {"role": "user", "content": "Create a PDF report about the group."},
+                {
+                    "role": "assistant",
+                    "content": "Does the group have formal nonprofit or charitable status?",
+                },
+            ]
+            assessed = assess_intent(answer, history)
+            context = validated_clarification_context(answer, history, assessed)
+            with self.subTest(answer=answer):
+                self.assertIsNotNone(context)
+                self.assertEqual(context["answers"], [answer])
+
+    def test_unrelated_task_breaks_old_document_clarification_scope(self):
+        history = [
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+            {"role": "user", "content": "Please explain how privacy settings work in Asana."},
+            {"role": "assistant", "content": "Which privacy aspect should I focus on?"},
+        ]
+        client = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        assessed = assess_intent_with_model(
+            "data access", history, client, "selected-model"
+        )
+        context = validated_clarification_context("data access", history, assessed)
+        self.assertIsNotNone(context)
+        self.assertEqual(
+            context["original_request"],
+            "Please explain how privacy settings work in Asana.",
+        )
+        self.assertNotIn("Create a PDF report", context["original_request"])
+        from document_contract import document_request_contract
+        effective = context["original_request"] + "\n\nClarification answers:\n- data access"
+        self.assertFalse(document_request_contract(effective)["requested"])
+
+    def test_unrelated_no_cannot_recover_authorization_from_old_document_request(self):
+        history = [
+            {"role": "user", "content": "Create a PDF report about the group."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+            {"role": "user", "content": "no"},
+            {
+                "role": "assistant",
+                "content": "Does the group have formal nonprofit or charitable status?",
+            },
+        ]
+        assessed = assess_intent("yes", history)
+        context = validated_clarification_context("yes", history, assessed)
+        self.assertIsNotNone(context)
+        self.assertEqual(context["original_request"], "no")
+        from document_contract import document_request_contract
+        self.assertFalse(document_request_contract(
+            context["original_request"] + "\n\nClarification answers:\n- yes"
+        )["requested"])
+
+    def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer(self):
+        history = [
+            {"role": "user", "content": "Create the requested document."},
+            {"role": "assistant", "content": "Would you prefer an email or a memo?"},
+        ]
+        deterministic = assess_intent("no", history)
+        self.assertEqual(deterministic["intent_type"], "direct")
+        model = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        assessed = assess_intent_with_model(
+            "no", history, model, "selected-model"
+        )
+        self.assertEqual(assessed["intent_type"], "direct")
+        self.assertIsNone(validated_clarification_context("no", history, assessed))
+
+    def test_cancellation_between_clarifications_terminates_the_old_chain(self):
+        history = [
+            {"role": "user", "content": "Create a PDF report."},
+            {"role": "assistant", "content": "What is the budget?"},
+            {"role": "user", "content": "Cancel that."},
+            {"role": "assistant", "content": "Does the group have nonprofit status?"},
+        ]
+        assessed = assess_intent("yes", history)
+        self.assertEqual(assessed["intent_type"], "direct")
+        self.assertIsNone(assessed["clarification_context"])
+
+    def test_stale_or_mutated_assessment_context_is_rejected(self):
+        history = [
+            {"role": "user", "content": "Create a PDF report."},
+            {"role": "assistant", "content": "Does the group have nonprofit status?"},
+        ]
+        assessed = assess_intent("yes", history)
+        altered = dict(assessed)
+        altered["clarification_context"] = dict(assessed["clarification_context"])
+        altered["clarification_context"]["original_request"] = "Create a spreadsheet."
+        self.assertIsNone(validated_clarification_context("yes", history, altered))
+        altered = dict(assessed)
+        altered["clarification_context"] = dict(assessed["clarification_context"])
+        altered["clarification_context"]["answers"] = ["no", "yes"]
+        self.assertIsNone(validated_clarification_context("yes", history, altered))
+
+
 class ModelAssessmentTests(unittest.TestCase):
     def test_proceed_uses_selected_model_once_without_tools_or_streaming(self):
         client = FakeClient(completion(
@@ -367,6 +533,28 @@ class ModelAssessmentTests(unittest.TestCase):
                 "Which programming language should we focus on?",
             ],
         )
+
+    def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):
+        history = [
+            {"role": "user", "content": "Compare volunteer management tools and create a PDF."},
+            {"role": "assistant", "content": "Which country should the research cover?"},
+            {"role": "user", "content": "Canada."},
+            {"role": "assistant", "content": "What budget should I use?"},
+        ]
+        client = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        assessed = assess_intent_with_model(
+            "free only", history, client, "selected-model"
+        )
+        context = validated_clarification_context("free only", history, assessed)
+        self.assertIsNotNone(context)
+        self.assertEqual(context["answers"], ["Canada.", "free only"])
+        self.assertEqual(
+            context["original_request"],
+            "Compare volunteer management tools and create a PDF.",
+        )
+
 
     def test_model_answer_decision_without_pending_question_proceeds(self):
         client = FakeClient(completion(

@@ -16,50 +16,52 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 64 | constant | `BASE_DIR` |
-| 76 | async function | `service_worker` |
-| 91 | async function | `home` |
-| 101 | constant | `FILE_BROWSER_ROOT` |
-| 102 | constant | `DOCUMENTS_ROOT` |
-| 105 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
-| 110 | constant | `FILE_BROWSER_MAX_SIZE` |
-| 113 | function | `resolve_browser_path` |
-| 133 | function | `resolve_documents_path` |
-| 143 | function | `browse_documents` |
-| 179 | function | `download_document` |
-| 190 | function | `read_document_content` |
-| 271 | function | `browse_files` |
-| 313 | function | `read_browser_file` |
-| 339 | async function | `health` |
-| 344 | function | `conversations` |
-| 349 | function | `new_conversation` |
-| 355 | function | `conversation_detail` |
-| 365 | function | `check_free_models` |
-| 379 | function | `check_free_providers` |
-| 387 | function | `require_local_provider_request` |
-| 410 | function | `connect_provider` |
-| 446 | function | `disconnect_provider` |
-| 465 | function | `export_provider_configuration` |
-| 473 | function | `import_provider_configuration` |
-| 483 | function | `provider_status` |
-| 507 | function | `tools_status` |
-| 524 | function | `tools_server_status` |
-| 541 | function | `run_tool` |
-| 557 | function | `daily_usage` |
-| 563 | function | `refresh_openrouter_usage` |
-| 577 | function | `refresh_usage` |
-| 638 | function | `_int_header` |
-| 647 | function | `google_calendar_connection_status` |
-| 651 | function | `_calendar_signin_cookie` |
-| 658 | function | `connect_additional_calendar_account` |
-| 673 | function | `google_calendar_connect` |
-| 681 | function | `google_calendar_callback` |
-| 722 | function | `google_calendar_approve_event` |
-| 905 | function | `google_gmail_connection_status` |
-| 910 | function | `google_gmail_available_attachments` |
-| 938 | function | `google_tasks_approve` |
-| 978 | function | `google_gmail_approve_message` |
-| 1025 | function | `google_calendar_disconnect` |
+| 71 | constant | `BASE_DIR` |
+| 83 | async function | `service_worker` |
+| 98 | function | `record_execution_approval` |
+| 117 | async function | `home` |
+| 127 | constant | `FILE_BROWSER_ROOT` |
+| 128 | constant | `DOCUMENTS_ROOT` |
+| 131 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
+| 136 | constant | `FILE_BROWSER_MAX_SIZE` |
+| 139 | function | `resolve_browser_path` |
+| 159 | function | `resolve_documents_path` |
+| 169 | function | `browse_documents` |
+| 205 | function | `download_document` |
+| 216 | function | `preview_pdf` |
+| 228 | function | `read_document_content` |
+| 337 | function | `browse_files` |
+| 379 | function | `read_browser_file` |
+| 405 | async function | `health` |
+| 410 | function | `conversations` |
+| 415 | function | `new_conversation` |
+| 421 | function | `conversation_detail` |
+| 431 | function | `check_free_models` |
+| 445 | function | `check_free_providers` |
+| 453 | function | `require_local_provider_request` |
+| 476 | function | `connect_provider` |
+| 512 | function | `disconnect_provider` |
+| 531 | function | `export_provider_configuration` |
+| 539 | function | `import_provider_configuration` |
+| 549 | function | `provider_status` |
+| 573 | function | `tools_status` |
+| 590 | function | `tools_server_status` |
+| 607 | function | `run_tool` |
+| 623 | function | `daily_usage` |
+| 629 | function | `refresh_openrouter_usage` |
+| 643 | function | `refresh_usage` |
+| 704 | function | `_int_header` |
+| 713 | function | `google_calendar_connection_status` |
+| 717 | function | `_calendar_signin_cookie` |
+| 724 | function | `connect_additional_calendar_account` |
+| 739 | function | `google_calendar_connect` |
+| 747 | function | `google_calendar_callback` |
+| 788 | function | `google_calendar_approve_event` |
+| 993 | function | `google_gmail_connection_status` |
+| 998 | function | `google_gmail_available_attachments` |
+| 1026 | function | `google_tasks_approve` |
+| 1084 | function | `google_gmail_approve_message` |
+| 1151 | function | `google_calendar_disconnect` |
 
 ### `calculations.py`
 
@@ -82,10 +84,10 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 84 | function | `_read` |
 | 94 | function | `_write` |
 | 101 | function | `create_pending_calendar_action` |
-| 203 | function | `create_pending_calendar_actions` |
-| 227 | function | `update_pending_calendar_event_times` |
-| 333 | function | `get_pending_calendar_event` |
-| 348 | function | `discard_pending_calendar_event` |
+| 204 | function | `create_pending_calendar_actions` |
+| 228 | function | `update_pending_calendar_event_times` |
+| 334 | function | `get_pending_calendar_event` |
+| 349 | function | `discard_pending_calendar_event` |
 
 ### `chat.py`
 
@@ -105,10 +107,162 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 555 | function | `chat` |
 | 757 | function | `chat.generate` |
 | 765 | function | `chat.generate.progress` |
-| 1630 | function | `chat.generate.progress.parse_compact_time` |
 | 1972 | function | `execution_status` |
 | 1980 | function | `latest_conversation_execution` |
 
+### `coding_agent.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | constant | `PROVIDER` |
+| 12 | constant | `MODEL` |
+| 13 | constant | `REPO` |
+| 14 | constant | `MAX_REQUESTS` |
+| 15 | constant | `MAX_NO_EDIT_REMINDERS` |
+| 16 | constant | `INSPECTION_INTERVAL` |
+| 17 | constant | `MAX_REPORTED_TOKENS` |
+| 18 | constant | `MIN_REQUEST_INTERVAL` |
+| 19 | constant | `MAX_RATE_RETRIES` |
+| 20 | constant | `MAX_RETRY_DELAY` |
+| 21 | constant | `MAX_CONTEXT_CHARS` |
+| 22 | constant | `MAX_TURN_HISTORY` |
+| 23 | constant | `MAX_SECONDS` |
+| 25 | constant | `SYSTEM` |
+| 40 | function | `tool` |
+| 46 | constant | `STRING` |
+| 47 | constant | `TOOLS` |
+| 62 | constant | `WRITE_TOOLS` |
+| 63 | constant | `DEDICATED_TOOLS` |
+| 66 | constant | `FIELDS` |
+| 77 | function | `issue_plan` |
+| 116 | function | `report_plan_progress` |
+| 129 | function | `pending_plan` |
+| 134 | constant | `PLAN_TOOL` |
+| 145 | function | `fetch_issue` |
+| 170 | function | `execute_action` |
+| 209 | function | `context_for` |
+| 219 | function | `changed_paths` |
+| 223 | function | `test_path` |
+| 227 | function | `compact_messages` |
+| 240 | function | `compact_result` |
+| 247 | function | `provider_error_category` |
+| 259 | function | `wait_for_delay` |
+| 272 | function | `rate_limit_delay` |
+| 309 | function | `run_issue` |
+| 382 | function | `run_issue.progress_record` |
+
+### `coding_chain.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 10 | constant | `SUPPORTED` |
+| 11 | constant | `MAX_STAGES` |
+| 14 | function | `free_candidates` |
+| 31 | function | `catalog` |
+| 41 | function | `authorize` |
+| 48 | function | `model_interval` |
+| 65 | function | `client_for` |
+| 71 | function | `run_chain` |
+
+### `coding_checkpoints.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 10 | constant | `MAX_BYTES` |
+| 11 | constant | `MAX_SAVED` |
+| 14 | class | `CheckpointStore` |
+| 15 | function | `CheckpointStore.__init__` |
+| 20 | function | `CheckpointStore.prepare` |
+| 28 | function | `CheckpointStore.path` |
+| 33 | function | `CheckpointStore.read` |
+| 57 | function | `CheckpointStore.save` |
+| 78 | function | `CheckpointStore.list` |
+| 94 | function | `CheckpointStore.delete` |
+
+### `coding_routes.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 20 | constant | `LOCK` |
+| 21 | constant | `RUNS` |
+| 22 | constant | `MAX_RUNS` |
+| 25 | function | `local_request` |
+| 42 | class | `ModelSelection` |
+| 47 | class | `StartRequest` |
+| 55 | class | `ExternalExportRequest` |
+| 65 | class | `ExternalImportRequest` |
+| 73 | function | `external_operation` |
+| 89 | function | `external_export` |
+| 95 | function | `external_import` |
+| 101 | function | `coding_page` |
+| 110 | function | `run_worker` |
+| 111 | function | `run_worker.emit` |
+| 153 | function | `coding_catalog` |
+| 159 | function | `coding_checkpoints` |
+| 165 | function | `checkpoint_patch` |
+| 175 | function | `delete_checkpoint` |
+| 188 | function | `start` |
+| 216 | function | `get_run` |
+| 226 | function | `stop_run` |
+
+### `coding_sandbox/policy.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 5 | constant | `MAX_FILE_BYTES` |
+| 6 | constant | `MAX_SOURCE_BYTES` |
+| 7 | constant | `MAX_FILES` |
+| 8 | constant | `MAX_PATH` |
+| 9 | constant | `ROOT_FILES` |
+| 11 | constant | `DIRECTORIES` |
+| 20 | function | `allowed_source` |
+
+### `coding_sandbox/worker.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 8 | constant | `ROOT` |
+| 11 | function | `target` |
+| 22 | function | `read` |
+| 29 | function | `snapshot` |
+| 47 | function | `action` |
+| 95 | function | `main` |
+
+### `external_development.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 17 | constant | `MAX_PROMPT_BYTES` |
+| 19 | constant | `PROMPT_PROFILES` |
+| 22 | constant | `MAX_RESPONSE_BYTES` |
+| 23 | constant | `MAX_EDITS` |
+| 24 | constant | `MAX_SUMMARY_CHARS` |
+| 25 | constant | `WORK_SCOPES` |
+| 26 | constant | `PROTECTED` |
+| 29 | function | `snapshot_version` |
+| 37 | function | `changed_paths` |
+| 41 | function | `read_session` |
+| 63 | function | `saved_patch` |
+| 75 | function | `mentioned_paths` |
+| 88 | function | `local_imports` |
+| 110 | function | `suggested_paths` |
+| 169 | function | `failure_locations` |
+| 179 | function | `compact_checks` |
+| 194 | function | `current_handoff_scope` |
+| 201 | function | `unfinished_handoff` |
+| 208 | function | `javascript_definitions` |
+| 232 | function | `source_excerpt_candidates` |
+| 246 | function | `source_excerpt_candidates.add` |
+| 302 | function | `compact_source` |
+| 337 | function | `latest_checks` |
+| 342 | function | `issue_progress` |
+| 369 | function | `merge_issue_progress` |
+| 398 | function | `export_prompt` |
+| 465 | function | `export_prompt.render` |
+| 508 | function | `decode_response` |
+| 517 | function | `decode_response.unique` |
+| 557 | function | `apply_edits` |
+| 590 | function | `import_response` |
 
 ### `gmail_approval.py`
 
@@ -124,8 +278,9 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 53 | function | `_read` |
 | 63 | function | `_write` |
 | 72 | function | `create_pending_gmail_message` |
-| 123 | function | `consume_pending_gmail_message` |
-| 139 | function | `discard_pending_gmail_message` |
+| 124 | function | `get_pending_gmail_message` |
+| 137 | function | `consume_pending_gmail_message` |
+| 153 | function | `discard_pending_gmail_message` |
 
 ### `gmail_digest.py`
 
@@ -138,29 +293,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 114 | function | `safe_text` |
 | 120 | function | `normalize` |
 | 124 | function | `ensure_digest_coverage` |
-
-### `intent_assessment.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 77 | function | `_result` |
-| 94 | function | `_message` |
-| 106 | function | `_serialized_options` |
-| 121 | function | `_pending_question_text` |
-| 128 | function | `_is_single_pending_question` |
-| 153 | function | `_is_contextual_format_answer` |
-| 160 | function | `_is_binary_question` |
-| 191 | function | `_is_question_compatible_single_token` |
-| 226 | function | `_is_unambiguous_answer_fragment` |
-| 252 | function | `_clarification_answer_context` |
-| 260 | function | `_is_new_task_or_cancel` |
-| 270 | function | `_pending_clarification` |
-| 330 | function | `assess_intent` |
-| 361 | function | `_assessment_history` |
-| 374 | function | `_parse_json_object` |
-| 387 | function | `_validated_options` |
-| 413 | function | `assess_intent_with_model` |
-| 516 | function | `assess_intent_with_model.safe_token_count` |
 
 ### `google_integrations.py`
 
@@ -199,6 +331,33 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 540 | function | `update_calendar_event` |
 | 565 | function | `delete_calendar_event` |
 
+### `intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 13 | constant | `_SYSTEM_PROMPT` |
+| 43 | constant | `_CANCEL_RE` |
+| 52 | constant | `_NEW_TASK_RE` |
+| 65 | constant | `_FORMAT_QUESTION_RE` |
+| 70 | constant | `_FORMAT_ANSWER_RE` |
+| 77 | function | `_result` |
+| 94 | function | `_message` |
+| 106 | function | `_serialized_options` |
+| 121 | function | `_pending_question_text` |
+| 128 | function | `_is_single_pending_question` |
+| 153 | function | `_is_contextual_format_answer` |
+| 160 | function | `_is_binary_question` |
+| 191 | function | `_is_question_compatible_single_token` |
+| 226 | function | `_is_unambiguous_answer_fragment` |
+| 252 | function | `_clarification_answer_context` |
+| 260 | function | `_is_new_task_or_cancel` |
+| 270 | function | `_pending_clarification` |
+| 330 | function | `assess_intent` |
+| 361 | function | `_assessment_history` |
+| 374 | function | `_parse_json_object` |
+| 387 | function | `_validated_options` |
+| 413 | function | `assess_intent_with_model` |
+
 ### `mcp_client.py`
 
 | Line | Kind | Symbol |
@@ -206,8 +365,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 7 | constant | `SERVER` |
 | 9 | async function | `_list_tools` |
 | 31 | async function | `_call_tool` |
-| 50 | function | `list_mcp_tools` |
-| 53 | function | `call_mcp_tool` |
+| 48 | function | `list_mcp_tools` |
+| 51 | function | `call_mcp_tool` |
 
 ### `mcp_server.py`
 
@@ -246,8 +405,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 745 | function | `mac_search_file_contents.extract_sections` |
 | 883 | function | `mac_get_system_info` |
 | 898 | function | `mac_create_document` |
-| 1109 | function | `web_search` |
-| 1115 | function | `web_fetch` |
+| 1110 | function | `web_search` |
+| 1116 | function | `web_fetch` |
 
 ### `provider_configuration.py`
 
@@ -329,6 +488,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 380 | function | `public_catalog` |
 | 386 | function | `free_plan_ids` |
 | 411 | function | `rank_models` |
+| 414 | function | `rank_models.order` |
 | 423 | function | `is_supported_chat_model` |
 | 443 | function | `discover_free_models` |
 | 474 | function | `get_available_models` |
@@ -353,6 +513,13 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 14 | function | `school_time` |
 | 24 | function | `weekly_school_actions` |
 
+### `scripts/build_coding_image.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 7 | constant | `ROOT` |
+| 10 | function | `main` |
+
 ### `scripts/check.py`
 
 | Line | Kind | Symbol |
@@ -371,20 +538,26 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 26 | function | `git_output` |
 | 33 | function | `safe_path` |
 | 41 | function | `file_purpose` |
-| 128 | function | `inventory` |
-| 161 | function | `python_symbols` |
-| 169 | function | `python_symbols.walk` |
-| 192 | function | `js_symbols` |
-| 227 | function | `rust_symbols` |
-| 260 | function | `imports` |
-| 274 | function | `javascript_imports` |
-| 290 | function | `rust_imports` |
-| 299 | function | `frontend_external_assets` |
-| 306 | function | `declared_dependencies` |
-| 335 | function | `generate_feature_code_map` |
-| 358 | function | `generate_feature_code_map.read_lines` |
-| 365 | function | `generate_feature_code_map.section` |
-| 461 | function | `main` |
+| 161 | function | `inventory` |
+| 194 | function | `python_symbols` |
+| 202 | function | `python_symbols.walk` |
+| 225 | function | `js_symbols` |
+| 260 | function | `rust_symbols` |
+| 293 | function | `imports` |
+| 307 | function | `javascript_imports` |
+| 323 | function | `rust_imports` |
+| 332 | function | `frontend_external_assets` |
+| 339 | function | `declared_dependencies` |
+| 368 | function | `generate_feature_code_map` |
+| 391 | function | `generate_feature_code_map.read_lines` |
+| 398 | function | `generate_feature_code_map.section` |
+| 504 | function | `main` |
+
+### `scripts/smoke_coding_sandbox.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 12 | function | `main` |
 
 ### `storage.py`
 
@@ -427,10 +600,36 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 14 | class | `UnavailableTaskProposal` |
 | 18 | function | `_connect` |
 | 28 | function | `save_task_proposal` |
-| 43 | function | `consume_task_proposal` |
-| 59 | function | `prepare_google_task_proposal` |
-| 102 | function | `only_list_task_title` |
-| 116 | function | `prepare_only_list_create` |
+| 48 | function | `consume_task_proposal` |
+| 66 | function | `prepare_google_task_proposal` |
+| 109 | function | `only_list_task_title` |
+| 123 | function | `prepare_only_list_create` |
+
+### `terminal_runner.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 18 | constant | `IMAGE` |
+| 19 | constant | `HOST_PATH` |
+| 20 | constant | `ROOT` |
+| 23 | class | `CodingError` |
+| 27 | class | `CodingCancelled` |
+| 31 | function | `process` |
+| 99 | function | `checked` |
+| 106 | function | `committed_source` |
+| 108 | function | `committed_source.git` |
+| 143 | function | `source_tar` |
+| 157 | function | `verified_snapshot` |
+| 171 | function | `make_patch` |
+| 197 | class | `DockerWorkspace` |
+| 199 | function | `DockerWorkspace.__init__` |
+| 207 | function | `DockerWorkspace.__enter__` |
+| 242 | function | `DockerWorkspace.exec_args` |
+| 245 | function | `DockerWorkspace.action` |
+| 265 | function | `DockerWorkspace.command` |
+| 274 | function | `DockerWorkspace.snapshot` |
+| 277 | function | `DockerWorkspace.close` |
+| 288 | function | `DockerWorkspace.__exit__` |
 
 ### `tests/test_calculations.py`
 
@@ -465,10 +664,19 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 20 | function | `CapabilityTests.test_openrouter_catalog_retains_free_text_and_vision_chat_models` |
 | 53 | function | `CapabilityTests.test_gemini_requires_both_free_input_and_output` |
 | 58 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models` |
+| 59 | class | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.Response` |
+| 60 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.Response.raise_for_status` |
+| 63 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.Response.json` |
+| 122 | class | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.CompatibilityPage` |
+| 123 | function | `CapabilityTests.test_gemini_catalog_includes_live_general_chat_models.CompatibilityPage.auto_paging_iter` |
 | 154 | function | `CapabilityTests.test_provider_filter_keeps_dynamic_general_models_and_hides_specialists` |
 | 181 | function | `CapabilityTests.test_groq_catalog_includes_all_active_chat_models` |
 | 217 | function | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models` |
+| 230 | class | `CapabilityTests.test_unconfigured_gemini_free_discovery_includes_current_models.Page` |
 | 247 | function | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models` |
+| 322 | class | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models.Response` |
+| 323 | function | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models.Response.raise_for_status` |
+| 326 | function | `CapabilityTests.test_openrouter_authenticated_catalog_keeps_paid_and_free_chat_models.Response.json` |
 | 362 | function | `CapabilityTests.test_unpriced_openrouter_image_input_does_not_hide_paid_text_chat` |
 | 377 | function | `CapabilityTests.test_groq_uses_free_limits_table_and_excludes_audio` |
 | 381 | function | `CapabilityTests.test_practical_default_prefers_tools_over_context_size` |
@@ -476,6 +684,122 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 398 | function | `CapabilityTests.test_quota_parsing_uses_named_columns_and_no_purchase_tier` |
 | 404 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
 | 411 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
+
+### `tests/test_chat_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 9 | class | `ChatIntentAssessmentIntegrationTests` |
+| 10 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
+| 19 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
+| 33 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
+| 56 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_a_different_document_attachment_for_matching_text` |
+| 107 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_different_image_attachments_for_matching_text` |
+| 138 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
+| 175 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
+| 235 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
+| 269 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 284 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
+| 304 | function | `ChatIntentAssessmentIntegrationTests.test_matching_retry_without_attachments_reuses_persisted_document_and_images` |
+
+### `tests/test_coding_agent.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 13 | class | `FakeWorkspace` |
+| 14 | function | `FakeWorkspace.__init__` |
+| 18 | function | `FakeWorkspace.__enter__` |
+| 21 | function | `FakeWorkspace.__exit__` |
+| 24 | function | `FakeWorkspace.action` |
+| 32 | function | `FakeWorkspace.command` |
+| 36 | function | `FakeWorkspace.snapshot` |
+| 40 | function | `completion` |
+| 50 | class | `CodingTests` |
+| 51 | function | `CodingTests.test_retrieved_workplace_memory_is_untrusted_in_system_prompt` |
+| 58 | function | `CodingTests.test_issue_directions_and_coverage` |
+| 73 | function | `CodingTests.test_passing_checks_do_not_complete_unreported_issue_plan` |
+| 89 | function | `CodingTests.test_dedicated_tools_and_scoped_search` |
+| 105 | function | `CodingTests.test_context_compacts_complete_tool_turns` |
+| 116 | function | `CodingTests.test_unsupported_provider_error_is_sanitized` |
+| 121 | function | `CodingTests.test_false_completion_does_not_survive_checkpoint` |
+| 143 | function | `CodingTests.test_source_allowlist` |
+| 153 | function | `CodingTests.test_host_diff` |
+| 158 | function | `CodingTests.test_protected_operations` |
+| 165 | function | `CodingTests.test_flash_lite_issue_to_patch` |
+| 191 | function | `CodingTests.test_rate_limit_retry_keeps_edits_and_does_not_replay_tools` |
+| 217 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
+| 238 | function | `CodingTests.test_retry_delay_is_bounded` |
+| 244 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
+| 263 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
+
+### `tests/test_coding_chain.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 13 | constant | `BASE` |
+| 15 | constant | `REV` |
+| 16 | constant | `FIRST` |
+| 17 | constant | `SECOND` |
+| 20 | class | `CodingChainTests` |
+| 21 | function | `CodingChainTests.setUp` |
+| 28 | function | `CodingChainTests.stage` |
+| 46 | function | `CodingChainTests.run_fixture` |
+| 53 | function | `CodingChainTests.test_workplace_memory_is_retrieved_only_when_explicitly_enabled` |
+| 70 | function | `CodingChainTests.test_handoff_across_providers` |
+| 79 | function | `CodingChainTests.test_resume_after_restart` |
+| 90 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
+| 97 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
+| 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
+| 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
+| 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+
+### `tests/test_coding_external.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 12 | class | `FakeWorkspace` |
+| 15 | function | `FakeWorkspace.__init__` |
+| 18 | function | `FakeWorkspace.__enter__` |
+| 21 | function | `FakeWorkspace.__exit__` |
+| 24 | function | `FakeWorkspace.snapshot` |
+| 27 | function | `FakeWorkspace.command` |
+| 32 | class | `ExternalDevelopmentTests` |
+| 33 | function | `ExternalDevelopmentTests.setUp` |
+| 43 | function | `ExternalDevelopmentTests.export` |
+| 46 | function | `ExternalDevelopmentTests.response` |
+| 51 | function | `ExternalDevelopmentTests.submit` |
+| 55 | function | `ExternalDevelopmentTests.test_handoff_preserves_latest_workspace_and_failed_checks` |
+| 76 | function | `ExternalDevelopmentTests.test_switching_provider_invalidates_prior_prompt` |
+| 87 | function | `ExternalDevelopmentTests.test_protected_paths_and_atomic_validation` |
+| 100 | function | `ExternalDevelopmentTests.test_blocked_response_becomes_handoff` |
+| 108 | function | `ExternalDevelopmentTests.test_base_commit_mismatch_rejected` |
+| 114 | function | `ExternalDevelopmentTests.test_new_file_included_on_next_export` |
+| 122 | function | `ExternalDevelopmentTests.test_automatic_scope_uses_handoff_and_live_dependencies` |
+| 141 | function | `ExternalDevelopmentTests.test_automatic_scope_reports_files_omitted_by_budget` |
+| 151 | function | `ExternalDevelopmentTests.test_manual_selection_remains_exact` |
+| 159 | function | `ExternalDevelopmentTests.test_updated_coordinator_pins_original_session_base` |
+| 170 | function | `ExternalDevelopmentTests.test_compact_profile_uses_exact_relevant_excerpts` |
+| 189 | function | `ExternalDevelopmentTests.test_excerpt_import_rejects_hidden_code_and_accepts_ordered_edits` |
+| 202 | function | `ExternalDevelopmentTests.test_compact_failed_checks_prioritize_traceback_files` |
+| 219 | function | `ExternalDevelopmentTests.test_blocked_handoff_prioritizes_missing_files_automatically` |
+| 229 | function | `ExternalDevelopmentTests.test_compact_js_handoff_exports_named_functions_not_deferred_work` |
+| 268 | function | `ExternalDevelopmentTests.test_feature_scope_prioritizes_unfinished_frontend_after_passing_checks` |
+| 297 | function | `ExternalDevelopmentTests.test_feature_scope_still_prioritizes_failed_checks` |
+| 305 | function | `ExternalDevelopmentTests.test_response_validation_reports_specific_schema_errors` |
+| 324 | function | `ExternalDevelopmentTests.test_long_summary_preserved_across_external_rounds` |
+| 335 | function | `ExternalDevelopmentTests.test_external_roadmap_persists_reported_coverage_and_legacy_import` |
+| 359 | function | `ExternalDevelopmentTests.test_external_roadmap_rejects_unknown_ids_before_saving` |
+| 368 | function | `ExternalDevelopmentTests.test_saved_patch_reconstructs_latest_diff_without_invalidating_export` |
+| 384 | function | `ExternalDevelopmentTests.test_blocked_task_does_not_prevent_independent_edits` |
+| 394 | function | `ExternalDevelopmentTests.test_json_fence_and_duplicate_keys` |
+
+### `tests/test_coding_routes.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 10 | class | `CodingRouteTests` |
+| 11 | function | `CodingRouteTests.test_cancelled_run_returns_its_saved_checkpoint_id` |
+| 17 | function | `CodingRouteTests.test_cancelled_run_returns_its_saved_checkpoint_id.cancel_after_checkpoint` |
 
 ### `tests/test_document_generation.py`
 
@@ -488,6 +812,27 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 85 | function | `PDFGenerationTests.test_office_previews_keep_line_breaks` |
 | 116 | function | `PDFGenerationTests.test_unreadable_documents_report_preview_failure` |
 | 138 | function | `PDFGenerationTests.test_chat_checks_document_reference_before_contacting_provider` |
+| 154 | function | `PDFGenerationTests.test_native_office_creation_and_errors_through_mcp` |
+| 181 | function | `PDFGenerationTests.test_layout_previews_preserve_document_structure` |
+
+### `tests/test_execution_status.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | class | `ExecutionStatusTests` |
+| 12 | function | `ExecutionStatusTests.setUp` |
+| 24 | function | `ExecutionStatusTests.tearDown` |
+| 28 | function | `ExecutionStatusTests.test_events_are_sequenced_and_latest_state_is_persisted` |
+| 47 | function | `ExecutionStatusTests.test_tool_step_failure_does_not_end_the_parent_run` |
+| 61 | function | `ExecutionStatusTests.test_approval_pause_and_terminal_failure_are_distinct` |
+| 76 | function | `ExecutionStatusTests.test_latest_execution_is_scoped_to_conversation` |
+| 82 | function | `ExecutionStatusTests.test_event_details_are_bounded` |
+| 90 | function | `ExecutionStatusTests.test_unknown_run_is_not_found` |
+| 94 | function | `ExecutionStatusTests.test_multiple_approvals_keep_run_paused_until_all_are_resolved` |
+| 125 | function | `ExecutionStatusTests.test_concurrent_approval_resolutions_cannot_leave_run_stuck` |
+| 136 | function | `ExecutionStatusTests.test_concurrent_approval_resolutions_cannot_leave_run_stuck.resolve` |
+| 156 | function | `ExecutionStatusTests.test_restart_marks_in_flight_runs_interrupted` |
+| 163 | function | `ExecutionStatusTests.test_approval_resolution_is_recorded_as_a_terminal_event` |
 
 ### `tests/test_gmail_digest.py`
 
@@ -508,9 +853,82 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 11 | class | `GoogleApprovalTests` |
 | 12 | function | `GoogleApprovalTests.test_title_only_calendar_update` |
 | 23 | function | `GoogleApprovalTests.test_task_approval_can_only_execute_once` |
-| 34 | function | `GoogleApprovalTests.test_private_google_files_are_excluded_from_project_browser` |
-| 41 | function | `GoogleApprovalTests.test_task_http_approval_preserves_list_target_and_partial_edits` |
-| 76 | function | `GoogleApprovalTests.test_declined_and_expired_task_proposals_never_write` |
+| 34 | function | `GoogleApprovalTests.test_task_run_id_is_private_but_available_to_approval_handler` |
+| 52 | function | `GoogleApprovalTests.test_private_google_files_are_excluded_from_project_browser` |
+| 59 | function | `GoogleApprovalTests.test_task_http_approval_preserves_list_target_and_partial_edits` |
+| 94 | function | `GoogleApprovalTests.test_declined_and_expired_task_proposals_never_write` |
+
+### `tests/test_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 8 | function | `completion` |
+| 15 | class | `FakeClient` |
+| 16 | function | `FakeClient.__init__` |
+| 23 | function | `FakeClient.with_options` |
+| 27 | function | `FakeClient.create` |
+| 32 | class | `IntentRecoveryTests` |
+| 33 | function | `IntentRecoveryTests.test_no_pending_question_proceeds_without_classifying_new_intent` |
+| 42 | function | `IntentRecoveryTests.test_multiword_answer_falls_through_to_model_assessment` |
+| 51 | function | `IntentRecoveryTests.test_single_token_answer_fragment_recovers_original_request` |
+| 63 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
+| 88 | function | `IntentRecoveryTests.test_options_bearing_question_recovers_answer` |
+| 112 | function | `IntentRecoveryTests.test_new_imperative_requests_are_not_attached_to_pending_context` |
+| 136 | function | `IntentRecoveryTests.test_unrecognized_long_declarative_request_is_not_attached` |
+| 147 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
+| 156 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
+| 171 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
+| 182 | function | `IntentRecoveryTests.test_memo_format_answer_does_not_match_unrelated_report_question` |
+| 191 | function | `IntentRecoveryTests.test_broader_cancellation_phrases_do_not_continue_pending_task` |
+| 202 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
+| 211 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
+| 221 | class | `ModelAssessmentTests` |
+| 222 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
+| 241 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
+| 259 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
+| 269 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
+| 281 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
+| 293 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
+| 311 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
+| 328 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
+| 342 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
+| 371 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
+| 381 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
+| 390 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
+| 395 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
+| 407 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
+| 418 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
+
+### `tests/test_intent_recovery_review_regressions.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 9 | class | `NewTaskIsolationRegressionTests` |
+| 10 | function | `NewTaskIsolationRegressionTests.test_new_task_phrasings_do_not_attach_to_pending_clarification` |
+| 31 | function | `NewTaskIsolationRegressionTests.test_imperative_format_instruction_answers_format_question` |
+| 43 | function | `NewTaskIsolationRegressionTests.test_imperative_format_instruction_is_new_task_for_unrelated_question` |
+| 52 | function | `NewTaskIsolationRegressionTests.test_malformed_options_suffixes_are_not_pending_questions` |
+| 63 | function | `NewTaskIsolationRegressionTests.test_valid_serialized_options_remain_recoverable` |
+| 70 | function | `NewTaskIsolationRegressionTests.test_unrelated_single_token_and_yes_no_do_not_attach_to_open_question` |
+| 81 | function | `NewTaskIsolationRegressionTests.test_question_compatible_single_token_and_binary_answers_stay_deterministic` |
+| 104 | function | `NewTaskIsolationRegressionTests.test_yes_no_does_not_answer_either_or_clarification` |
+| 121 | function | `NewTaskIsolationRegressionTests.test_yes_no_remains_valid_for_polar_question` |
+| 131 | function | `NewTaskIsolationRegressionTests.test_yes_no_remains_valid_for_or_not_polar_constructions` |
+| 150 | function | `NewTaskIsolationRegressionTests.test_yes_no_does_not_answer_nonterminal_or_not_alternatives` |
+| 166 | class | `DocumentRetryRegressionTests` |
+| 167 | function | `DocumentRetryRegressionTests.test_unsaved_retry_document_is_attached_to_execution_history` |
+
+### `tests/test_project_memory_ui.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 5 | constant | `ROOT` |
+| 8 | class | `ProjectMemoryComposerTests` |
+| 9 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_unsupported_image_early_return` |
+| 21 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_image_conversion_failure_early_return` |
+| 34 | function | `ProjectMemoryComposerTests.test_project_key_is_captured_before_the_checkbox_is_cleared` |
+| 46 | class | `CodingMemoryOptInTests` |
+| 47 | function | `CodingMemoryOptInTests.test_coding_mode_memory_is_default_off_forwarded_and_consumed_once` |
 
 ### `tests/test_provider_compatibility.py`
 
@@ -593,62 +1011,15 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 193 | function | `KeychainTests.test_remove_session_preserves_saved_key` |
 | 207 | function | `KeychainTests.test_storage_errors_do_not_expose_secret` |
 
-### `tests/test_chat_intent_assessment.py`
+### `tests/test_repository_index_generation.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 9 | class | `ChatIntentAssessmentIntegrationTests` |
-| 10 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
-| 19 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
-| 33 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
-| 56 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_a_different_document_attachment_for_matching_text` |
-| 107 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_different_image_attachments_for_matching_text` |
-| 138 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
-| 175 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
-| 235 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
-| 269 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
-| 284 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
-| 304 | function | `ChatIntentAssessmentIntegrationTests.test_matching_retry_without_attachments_reuses_persisted_document_and_images` |
-### `tests/test_intent_assessment.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 8 | function | `completion` |
-| 15 | class | `FakeClient` |
-| 16 | function | `FakeClient.__init__` |
-| 23 | function | `FakeClient.with_options` |
-| 27 | function | `FakeClient.create` |
-| 32 | class | `IntentRecoveryTests` |
-| 33 | function | `IntentRecoveryTests.test_no_pending_question_proceeds_without_classifying_new_intent` |
-| 42 | function | `IntentRecoveryTests.test_multiword_answer_falls_through_to_model_assessment` |
-| 51 | function | `IntentRecoveryTests.test_single_token_answer_fragment_recovers_original_request` |
-| 63 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
-| 88 | function | `IntentRecoveryTests.test_options_bearing_question_recovers_answer` |
-| 112 | function | `IntentRecoveryTests.test_new_imperative_requests_are_not_attached_to_pending_context` |
-| 136 | function | `IntentRecoveryTests.test_unrecognized_long_declarative_request_is_not_attached` |
-| 147 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
-| 156 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
-| 171 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
-| 182 | function | `IntentRecoveryTests.test_memo_format_answer_does_not_match_unrelated_report_question` |
-| 191 | function | `IntentRecoveryTests.test_broader_cancellation_phrases_do_not_continue_pending_task` |
-| 202 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
-| 211 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
-| 221 | class | `ModelAssessmentTests` |
-| 222 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
-| 241 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
-| 259 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
-| 269 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
-| 281 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
-| 293 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
-| 311 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
-| 328 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
-| 342 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
-| 371 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
-| 381 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
-| 390 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
-| 395 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
-| 407 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
-| 418 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
+| 9 | constant | `ROOT` |
+| 10 | constant | `GENERATED_DOCS` |
+| 18 | class | `RepositoryIndexGenerationTests` |
+| 19 | function | `RepositoryIndexGenerationTests.test_python_test_method_is_attributed_to_its_actual_class` |
+| 35 | function | `RepositoryIndexGenerationTests.test_generation_indexes_every_eligible_tracked_file_and_is_repeatable` |
 
 ### `tests/test_school_timetable.py`
 
@@ -674,6 +1045,25 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 72 | function | `ConversationTests.test_document_attachment_persists_privately_across_conversation_reads` |
 | 90 | function | `ConversationTests.test_unknown_conversation` |
 | 93 | function | `ConversationTests.test_usage_distinguishes_reference_api_and_unknown_limits` |
+
+### `tests/test_storage_project_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 9 | class | `StorageProjectMemoryTests` |
+| 10 | function | `StorageProjectMemoryTests.test_message_project_association_persists` |
+| 25 | function | `StorageProjectMemoryTests.test_unassociated_message_defaults_to_no_project` |
+| 36 | function | `StorageProjectMemoryTests.test_migration_adds_project_key_without_losing_existing_message_data` |
+| 85 | function | `StorageProjectMemoryTests.test_project_metadata_is_not_exposed_by_default_conversation_projection` |
+| 108 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
+
+### `tests/test_terminal_runner.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 14 | class | `ProcessTests` |
+| 15 | function | `ProcessTests.test_output_is_bounded_and_truncation_is_reported` |
+| 26 | function | `ProcessTests.test_cancellation_kills_descendants_that_inherit_output_pipes` |
 
 ### `tests/test_tool_loading.py`
 
@@ -711,110 +1101,13 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 124 | function | `ToolRoutingTests.test_gmail_send_routing` |
 | 135 | function | `ToolRoutingTests.test_no_available_tools` |
 
-### `tool_loading.py`
+### `tests/test_workplace_memory.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 6 | constant | `EXPAND_TOOL_NAME` |
-| 8 | constant | `GROUPS` |
-| 21 | constant | `EXPAND_TOOL` |
-| 51 | function | `tool_name` |
-| 55 | function | `tool_group` |
-| 80 | constant | `PATTERNS` |
-| 122 | constant | `GENERAL_START` |
-| 131 | constant | `EXTERNAL_HINT` |
-| 143 | function | `scoped_tools` |
-| 161 | function | `select_initial_tools` |
-| 229 | function | `expand_tool_groups` |
-
-### `tools.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 5 | constant | `MCP_CACHE_TTL` |
-| 11 | constant | `TOOL_DEFINITIONS` |
-| 13 | function | `get_all_tool_definitions` |
-| 28 | function | `execute_tool` |
-
-### `web_search.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 12 | constant | `USER_AGENT` |
-| 16 | constant | `MAX_DOWNLOAD_BYTES` |
-| 19 | function | `search_web` |
-| 54 | function | `_validate_public_url` |
-| 88 | function | `_download` |
-| 123 | function | `fetch_webpage` |
-
-
-### `workplace_memory.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 6 | constant | `PROJECT_KEY` |
-| 8 | constant | `_CREDENTIAL_SEPARATOR` |
-| 9 | constant | `_CREDENTIAL_NAMES` |
-| 24 | constant | `_CREDENTIAL_KEY_PATTERN` |
-| 33 | constant | `_YAML_CREDENTIAL_KEY` |
-| 36 | function | `_yaml_split_line` |
-| 48 | function | `_yaml_strip_comment` |
-| 74 | function | `_yaml_skip_node_properties` |
-| 108 | function | `_yaml_quoted_key_end` |
-| 132 | function | `_yaml_decode_double_quoted` |
-| 199 | function | `_yaml_parse_mapping_entry` |
-| 248 | function | `_yaml_parse_explicit_key` |
-| 298 | function | `_yaml_explicit_key_is_credential` |
-| 362 | function | `_yaml_sequence_payload` |
-| 377 | function | `_yaml_block_scalar_indent` |
-| 392 | function | `_yaml_is_block_scalar` |
-| 401 | function | `_yaml_leading_spaces` |
-| 405 | function | `_yaml_indentation_for_parent` |
-| 414 | function | `_yaml_has_leading_tab` |
-| 419 | function | `_yaml_has_malformed_verbatim_tag` |
-| 427 | function | `_yaml_empty_value` |
-| 432 | function | `_yaml_is_node_property_line` |
-| 441 | function | `_yaml_find_continuation_block_scalar` |
-| 497 | function | `_yaml_find_malformed_continuation_header` |
-| 537 | function | `_yaml_indented_subtree_end` |
-| 568 | function | `_yaml_scalar_end` |
-| 666 | function | `_yaml_redacted_header` |
-| 672 | function | `_yaml_known_secret_marker` |
-| 681 | function | `_yaml_redact_continuation_scalar` |
-| 748 | function | `_yaml_redact_credential_value` |
-| 790 | function | `_yaml_node_anchor_names` |
-| 831 | function | `_yaml_alias_name` |
-| 840 | function | `_yaml_continuation_anchor_names` |
-| 860 | function | `_yaml_scan_indicator_names` |
-| 917 | function | `_yaml_anchor_names_in_text` |
-| 921 | function | `_yaml_alias_names_in_text` |
-| 925 | function | `_yaml_anchor_scalar_value` |
-| 935 | function | `_yaml_anchor_scalar_value.decode_scalar` |
-| 1063 | function | `_yaml_flow_node_end` |
-| 1122 | function | `_yaml_flow_scan` |
-| 1129 | function | `_yaml_flow_scan.skip_space` |
-| 1134 | function | `_yaml_flow_scan.scalar_mask_span` |
-| 1154 | function | `_yaml_flow_scan.find_key_colon` |
-| 1201 | function | `_yaml_flow_scan.key_value` |
-| 1230 | function | `_yaml_flow_scan.key_is_credential` |
-| 1238 | function | `_yaml_flow_scan.parse_node` |
-| 1398 | function | `_yaml_flow_alias_value_spans` |
-| 1405 | function | `_yaml_apply_flow_redactions` |
-| 1424 | function | `_yaml_flow_collection_end` |
-| 1496 | function | `_yaml_credential_value_end` |
-| 1562 | function | `_yaml_collect_credential_aliases` |
-| 1602 | function | `_yaml_collect_credential_aliases.mask_inline_plain_scalar` |
-| 1619 | function | `_yaml_collect_credential_aliases.mask_block_body` |
-| 1833 | function | `_yaml_collect_credential_aliases.add_masked_flow_span` |
-| 1950 | function | `_yaml_collect_credential_aliases.flow_alias_is_credential` |
-| 1964 | function | `_yaml_collect_credential_aliases.collect_flow_alias_values` |
-| 1999 | function | `_yaml_collect_credential_aliases.collect_value` |
-| 2165 | function | `_redact_yaml_block_scalars` |
-| 2361 | constant | `SECRET_PATTERNS` |
-| 2392 | function | `_redact` |
-| 2401 | function | `_snippet` |
-| 2419 | function | `search_project_memory` |
-
+| 7 | class | `WorkplaceMemoryTests` |
+| 10 | function | `WorkplaceMemoryTests.test_returns_only_project_conversations_and_redacts_secrets` |
+| 27 | function | `WorkplaceMemoryTests.test_empty_memory_returns_empty_results` |
 
 ### `tests/test_workplace_memory_security.py`
 
@@ -898,81 +1191,111 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2620 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
 | 2753 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
 | 2861 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped` |
-### `tests/test_workplace_memory.py`
+
+### `tool_loading.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 7 | class | `WorkplaceMemoryTests` |
-| 10 | function | `WorkplaceMemoryTests.test_returns_only_project_conversations_and_redacts_secrets` |
-| 27 | function | `WorkplaceMemoryTests.test_empty_memory_returns_empty_results` |
+| 6 | constant | `EXPAND_TOOL_NAME` |
+| 8 | constant | `GROUPS` |
+| 21 | constant | `EXPAND_TOOL` |
+| 51 | function | `tool_name` |
+| 55 | function | `tool_group` |
+| 80 | constant | `PATTERNS` |
+| 122 | constant | `GENERAL_START` |
+| 131 | constant | `EXTERNAL_HINT` |
+| 143 | function | `scoped_tools` |
+| 161 | function | `select_initial_tools` |
+| 229 | function | `expand_tool_groups` |
 
-
-### `tests/test_storage_project_memory.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 9 | class | `StorageProjectMemoryTests` |
-| 10 | function | `StorageProjectMemoryTests.test_message_project_association_persists` |
-| 25 | function | `StorageProjectMemoryTests.test_unassociated_message_defaults_to_no_project` |
-| 36 | function | `StorageProjectMemoryTests.test_migration_adds_project_key_without_losing_existing_message_data` |
-| 85 | function | `StorageProjectMemoryTests.test_project_metadata_is_not_exposed_by_default_conversation_projection` |
-| 108 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
-
-### `tests/test_project_memory_ui.py`
+### `tools.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 8 | class | `ProjectMemoryComposerTests` |
-| 9 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_unsupported_image_early_return` |
-| 21 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_image_conversion_failure_early_return` |
-| 34 | function | `ProjectMemoryComposerTests.test_project_key_is_captured_before_the_checkbox_is_cleared` |
-| 46 | class | `CodingMemoryOptInTests` |
-| 47 | function | `ProjectMemoryComposerTests.test_coding_mode_memory_is_default_off_forwarded_and_consumed_once` |
+| 5 | constant | `MCP_CACHE_TTL` |
+| 11 | constant | `TOOL_DEFINITIONS` |
+| 13 | function | `get_all_tool_definitions` |
+| 28 | function | `execute_tool` |
 
-### `tests/test_coding_chain.py`
+### `web_search.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 20 | class | `CodingChainTests` |
-| 53 | function | `CodingChainTests.test_workplace_memory_is_retrieved_only_when_explicitly_enabled` |
-| 70 | function | `CodingChainTests.test_handoff_across_providers` |
-| 79 | function | `CodingChainTests.test_resume_after_restart` |
-| 90 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
-| 97 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
-| 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
-| 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
-| 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+| 12 | constant | `USER_AGENT` |
+| 16 | constant | `MAX_DOWNLOAD_BYTES` |
+| 19 | function | `search_web` |
+| 54 | function | `_validate_public_url` |
+| 88 | function | `_download` |
+| 123 | function | `fetch_webpage` |
 
-
-### `tests/test_coding_agent.py`
+### `workplace_memory.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 13 | class | `FakeWorkspace` |
-| 14 | function | `FakeWorkspace.__init__` |
-| 18 | function | `FakeWorkspace.__enter__` |
-| 21 | function | `FakeWorkspace.__exit__` |
-| 24 | function | `FakeWorkspace.action` |
-| 32 | function | `FakeWorkspace.command` |
-| 36 | function | `FakeWorkspace.snapshot` |
-| 50 | class | `CodingTests` |
-| 51 | function | `CodingTests.test_retrieved_workplace_memory_is_untrusted_in_system_prompt` |
-| 58 | function | `CodingTests.test_issue_directions_and_coverage` |
-| 73 | function | `CodingTests.test_passing_checks_do_not_complete_unreported_issue_plan` |
-| 89 | function | `CodingTests.test_dedicated_tools_and_scoped_search` |
-| 105 | function | `CodingTests.test_context_compacts_complete_tool_turns` |
-| 116 | function | `CodingTests.test_unsupported_provider_error_is_sanitized` |
-| 121 | function | `CodingTests.test_false_completion_does_not_survive_checkpoint` |
-| 143 | function | `CodingTests.test_source_allowlist` |
-| 153 | function | `CodingTests.test_host_diff` |
-| 158 | function | `CodingTests.test_protected_operations` |
-| 165 | function | `CodingTests.test_flash_lite_issue_to_patch` |
-| 191 | function | `CodingTests.test_rate_limit_retry_keeps_edits_and_does_not_replay_tools` |
-| 217 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
-| 238 | function | `CodingTests.test_retry_delay_is_bounded` |
-| 244 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
-| 263 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
+| 6 | constant | `PROJECT_KEY` |
+| 8 | constant | `_CREDENTIAL_SEPARATOR` |
+| 9 | constant | `_CREDENTIAL_NAMES` |
+| 24 | constant | `_CREDENTIAL_KEY_PATTERN` |
+| 33 | constant | `_YAML_CREDENTIAL_KEY` |
+| 36 | function | `_yaml_split_line` |
+| 48 | function | `_yaml_strip_comment` |
+| 74 | function | `_yaml_skip_node_properties` |
+| 108 | function | `_yaml_quoted_key_end` |
+| 132 | function | `_yaml_decode_double_quoted` |
+| 199 | function | `_yaml_parse_mapping_entry` |
+| 248 | function | `_yaml_parse_explicit_key` |
+| 298 | function | `_yaml_explicit_key_is_credential` |
+| 362 | function | `_yaml_sequence_payload` |
+| 377 | function | `_yaml_block_scalar_indent` |
+| 392 | function | `_yaml_is_block_scalar` |
+| 401 | function | `_yaml_leading_spaces` |
+| 405 | function | `_yaml_indentation_for_parent` |
+| 414 | function | `_yaml_has_leading_tab` |
+| 419 | function | `_yaml_has_malformed_verbatim_tag` |
+| 427 | function | `_yaml_empty_value` |
+| 432 | function | `_yaml_is_node_property_line` |
+| 441 | function | `_yaml_find_continuation_block_scalar` |
+| 497 | function | `_yaml_find_malformed_continuation_header` |
+| 537 | function | `_yaml_indented_subtree_end` |
+| 568 | function | `_yaml_scalar_end` |
+| 666 | function | `_yaml_redacted_header` |
+| 672 | function | `_yaml_known_secret_marker` |
+| 681 | function | `_yaml_redact_continuation_scalar` |
+| 748 | function | `_yaml_redact_credential_value` |
+| 790 | function | `_yaml_node_anchor_names` |
+| 831 | function | `_yaml_alias_name` |
+| 840 | function | `_yaml_continuation_anchor_names` |
+| 860 | function | `_yaml_scan_indicator_names` |
+| 917 | function | `_yaml_anchor_names_in_text` |
+| 921 | function | `_yaml_alias_names_in_text` |
+| 925 | function | `_yaml_anchor_scalar_value` |
+| 935 | function | `_yaml_anchor_scalar_value.decode_scalar` |
+| 1063 | function | `_yaml_flow_node_end` |
+| 1122 | function | `_yaml_flow_scan` |
+| 1129 | function | `_yaml_flow_scan.skip_space` |
+| 1134 | function | `_yaml_flow_scan.scalar_mask_span` |
+| 1154 | function | `_yaml_flow_scan.find_key_colon` |
+| 1201 | function | `_yaml_flow_scan.key_value` |
+| 1230 | function | `_yaml_flow_scan.key_is_credential` |
+| 1238 | function | `_yaml_flow_scan.parse_node` |
+| 1398 | function | `_yaml_flow_alias_value_spans` |
+| 1405 | function | `_yaml_apply_flow_redactions` |
+| 1424 | function | `_yaml_flow_collection_end` |
+| 1496 | function | `_yaml_credential_value_end` |
+| 1562 | function | `_yaml_collect_credential_aliases` |
+| 1602 | function | `_yaml_collect_credential_aliases.mask_inline_plain_scalar` |
+| 1619 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+| 1833 | function | `_yaml_collect_credential_aliases.add_masked_flow_span` |
+| 1950 | function | `_yaml_collect_credential_aliases.flow_alias_is_credential` |
+| 1964 | function | `_yaml_collect_credential_aliases.collect_flow_alias_values` |
+| 1999 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 2165 | function | `_redact_yaml_block_scalars` |
+| 2361 | constant | `SECRET_PATTERNS` |
+| 2392 | function | `_redact` |
+| 2401 | function | `_snippet` |
+| 2419 | function | `search_project_memory` |
 
+## JavaScript
 
 ### `static/app.js`
 
@@ -1032,24 +1355,43 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1913 | function | `pollExecutionProgress` |
 | 1941 | function | `restoreExecutionProgress` |
 | 1984 | function | `sendMessage` |
-| 2131 | function | `useSuggestion` |
-| 2135 | function | `initialize` |
-| 2162 | function | `showUsage` |
-| 2177 | function | `showChat` |
-| 2192 | function | `updateResetCountdowns` |
-| 2236 | function | `refreshUsage` |
-| 2306 | function | `isDailyLimitReached` |
-| 2319 | function | `hasKnownDailyLimit` |
-| 2426 | function | `quotaText` |
-| 2570 | function | `refreshTools` |
-| 2745 | function | `showTools` |
-| 2767 | function | `loadFiles` |
-| 2832 | function | `formatFileSize` |
-| 2839 | function | `renderDocumentLayout` |
-| 2877 | function | `previewFile` |
-| 2952 | function | `showFiles` |
-| 2975 | function | `refreshGoogleCalendarStatus` |
-| 2998 | function | `refreshGoogleGmailStatus` |
+| 2137 | function | `useSuggestion` |
+| 2141 | function | `initialize` |
+| 2168 | function | `showUsage` |
+| 2183 | function | `showChat` |
+| 2198 | function | `updateResetCountdowns` |
+| 2242 | function | `refreshUsage` |
+| 2312 | function | `isDailyLimitReached` |
+| 2325 | function | `hasKnownDailyLimit` |
+| 2432 | function | `quotaText` |
+| 2576 | function | `refreshTools` |
+| 2751 | function | `showTools` |
+| 2773 | function | `loadFiles` |
+| 2838 | function | `formatFileSize` |
+| 2845 | function | `renderDocumentLayout` |
+| 2883 | function | `previewFile` |
+| 2958 | function | `showFiles` |
+| 2981 | function | `refreshGoogleCalendarStatus` |
+| 3004 | function | `refreshGoogleGmailStatus` |
+
+### `static/coding.js`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 2 | function | `byId` |
+| 7 | function | `api` |
+| 19 | function | `busy` |
+| 30 | function | `selectedModels` |
+| 34 | function | `fillCheckpoints` |
+| 44 | function | `refreshCheckpoints` |
+| 86 | function | `poll` |
+| 198 | function | `lockExternal` |
+| 203 | function | `externalIssue` |
+| 209 | function | `showIssueRoadmap` |
+| 238 | function | `showSavedRoadmap` |
+| 242 | function | `showExternalReport` |
+| 251 | function | `externalNextStatus` |
+| 265 | function | `clearExternalPrompt` |
 
 ### `static/service-worker.js`
 

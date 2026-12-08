@@ -26,17 +26,17 @@
 
 ### Frontend behavior — `static/app.js`
 
-- **L2162** Page navigation: `async function showUsage() {`
-- **L2177** Return navigation: `function showChat() {`
-- **L2192** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2236** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2245** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2254** Usage API request: `const response = await fetch("/api/usage");`
-- **L2306** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2319** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2426** Quota formatting: `function quotaText(used, limit) {`
-- **L2541** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2565** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2168** Page navigation: `async function showUsage() {`
+- **L2183** Return navigation: `function showChat() {`
+- **L2198** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2242** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2251** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2260** Usage API request: `const response = await fetch("/api/usage");`
+- **L2312** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2325** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2432** Quota formatting: `function quotaText(used, limit) {`
+- **L2547** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2571** Refresh event: `.addEventListener("click", refreshUsage);`
 
 ### Backend API and refresh — `app.py`
 
@@ -55,35 +55,35 @@
 
 ### Usage persistence and aggregation — `storage.py`
 
-- **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L114** Turn usage table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
-- **L125** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
-- **L134** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
-- **L135** Rolling usage event table/query: `ON usage_events(created_at);`
-- **L137** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
-- **L138** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L392** Daily quota persistence: `def record_usage(`
-- **L414** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L426** Daily quota table/query: `usage_daily.requests_limit`
-- **L430** Daily quota table/query: `usage_daily.requests_remaining`
-- **L434** Daily quota table/query: `usage_daily.requests_reset`
-- **L438** Daily quota table/query: `usage_daily.tokens_limit`
-- **L440** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L444** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L455** Rolling request event persistence: `def record_provider_request(`
-- **L469** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L489** Daily quota table/query: `FROM usage_daily`
-- **L499** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L518** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L543** Daily quota table/query: `FROM usage_daily AS u`
-- **L561** Rolling usage event table/query: `FROM usage_events`
-- **L568** Rolling usage event table/query: `FROM usage_events`
-- **L580** Rolling usage event table/query: `FROM usage_events`
-- **L758** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L764** Turn usage table/query: `INSERT INTO usage_turns (`
-- **L775** Turn statistics aggregation: `def get_turn_usage():`
-- **L796** Rolling usage event table/query: `FROM usage_events`
-- **L811** Turn usage table/query: `FROM usage_turns AS t`
+- **L101** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
+- **L115** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L126** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
+- **L135** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
+- **L136** Rolling usage event table/query: `ON usage_events(created_at);`
+- **L138** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
+- **L139** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+- **L403** Daily quota persistence: `def record_usage(`
+- **L425** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L437** Daily quota table/query: `usage_daily.requests_limit`
+- **L441** Daily quota table/query: `usage_daily.requests_remaining`
+- **L445** Daily quota table/query: `usage_daily.requests_reset`
+- **L449** Daily quota table/query: `usage_daily.tokens_limit`
+- **L451** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L455** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L466** Rolling request event persistence: `def record_provider_request(`
+- **L480** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L500** Daily quota table/query: `FROM usage_daily`
+- **L510** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L529** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L554** Daily quota table/query: `FROM usage_daily AS u`
+- **L572** Rolling usage event table/query: `FROM usage_events`
+- **L579** Rolling usage event table/query: `FROM usage_events`
+- **L591** Rolling usage event table/query: `FROM usage_events`
+- **L769** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L775** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L786** Turn statistics aggregation: `def get_turn_usage():`
+- **L807** Rolling usage event table/query: `FROM usage_events`
+- **L822** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
@@ -122,53 +122,6 @@
 - **L2509** Responsive breakpoint: `@media (max-width: 390px) {`
 - **L2515** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
 
-## Provider model catalogs and picker eligibility
-
-### Account-specific catalogs and compatible chat capabilities
-
-- **L769–L782** `static/app.js` refreshes provider status from `GET /api/providers`; **L354–L374** `populateModelSelector()` combines the authenticated model list with the separate free-model catalog.
-- **L548–L569** `app.py` returns provider configuration, default model, and account-visible model entries; **L430–L441** exposes the independent free-model discovery endpoint.
-- **L474** `providers.py` is the shared account-specific model-discovery entry point.
-- **L488–L505** `providers.py` enumerates the authenticated Groq Models API list, retaining active general chat models rather than relying on a stale short allowlist. Tool-call support is enabled for hosted chat models; vision capability is tracked separately.
-- **L516–L525** `providers.py` requests OpenRouter text-output models that advertise the `tools` parameter and returns both paid and zero-priced compatible chat models. **L310–L368** separates all chat models from the free-only variant; **L86 / L326–L329** excludes only expired or explicitly deprecated models, not future retirement dates.
-- **L527–L579** `providers.py` intersects Google's paginated OpenAI-compatible model list (the endpoint this application actually calls) with the native paginated ListModels data and `generateContent`. It canonicalizes through `baseModelId`; Gemini 3.8 Flash and 3.7 Flash remain exact account-specific exclusions.
-- **L69–L98 / L423–L434** `providers.py` filters task-specific endpoints using token-aware model-name checks, avoiding broad substring exclusions.
-- **L443–L470** `discover_free_models()` applies the same eligibility rules to the free-model picker; **L81–L115** `provider_ranking.py` assembles public free-provider recommendations.
-- **L12–L25** `coding_chain.py` uses only free, tool-capable discoveries for the optional coding fallback catalog.
-- **L58** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and variants; **L181** checks active Groq models; **L247 / L362** check paid/free OpenRouter chat retention and image pricing.
-
-## Conversation history and titles
-
-### Draft creation, summaries, and cleanup
-
-- **L1883** `static/app.js` resets the composer to a client-side draft without creating a history record.
-- **L2135** `static/app.js` loads history on startup without creating an empty conversation.
-- **L2013** `static/app.js` creates the server-side conversation only after the first message is validated.
-- **L33** `chat.py` imports the intent assessment and summary generator.
-- **L553** `chat.py` handles `POST /api/chat`.
-- **L601 / L603** `chat.py` assesses the turn and generates an updated short title using the selected model.
-- **L328** `storage.py` persists message content and compact summary metadata.
-- **L216** `storage.py` migrates legacy prompt-based titles to short labels.
-- **L270** `storage.py` removes only untouched empty placeholder conversations.
-- **L21 / L502** `intent_assessment.py` specifies and validates the 3–6 word title summary.
-- **L200** `tests/test_chat_intent_assessment.py` covers title propagation from assessment to persistence.
-- **L407** `tests/test_intent_assessment.py` covers valid and invalid summary metadata.
-- **L50 / L62** `tests/test_storage.py` covers summary updates and safe placeholder cleanup.
-
-## Purposeful clarification (#149)
-
-### Request assessment and clarification recovery
-
-- **L33** `chat.py` imports the provider-agnostic assessment functions.
-- **L553** `chat.py` handles `POST /api/chat`.
-- **L601 / L603** `chat.py` performs deterministic recovery and then a bounded assessment with the selected provider/model; assessment errors fail open.
-- **L662–L685** `chat.py` persists clarification turns as assistant messages and reconstructs the original request with accumulated answers.
-- **L270** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
-- **L330** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
-- **L413** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
-- **L31–L185** `tests/test_chat_intent_assessment.py` covers clarification persistence, usage accounting, and fail-open behavior.
-- **L33–L222** `tests/test_intent_assessment.py` covers pending-turn recovery and selected-model assessment behavior.
-
 ## Current redesign targets
 
 | Problem | Implementation to change |
@@ -186,10 +139,9 @@
 4. Regenerate the map after edits and verify that its line references still resolve.
 5. Treat regex-discovered references as navigation hints; verify behavior in source before changing it.
 
-
 ## Project-scoped workplace memory
 
 - **Composer association:** `static/index.html` and `static/app.js` expose a default-off one-turn checkbox; `chat.py` validates and propagates the key to saved user and assistant messages.
-- **Persistence and retrieval:** `storage.py` adds an idempotent nullable `messages.project_key` migration and ID-only conversation enumeration and a minimal per-conversation projection that exclude conversation title/update time while including message-level `project_key` and `created_at`; `workplace_memory.py` filters exact project-associated messages, omits conversation-level title/activity metadata from results, and redacts associated content before excerpt clipping.
-- **Coding-mode opt-in:** `static/coding.html` and `static/coding.js` send an independent default-off run option; `coding_routes.py`, `coding_chain.py` and `coding_agent.py` carry bounded, explicitly untrusted historical context to the model.
-- **Regression coverage:** `tests/test_storage_project_memory.py`, `tests/test_workplace_memory.py`, `tests/test_workplace_memory_security.py`, `tests/test_chat_intent_assessment.py` and `tests/test_project_memory_ui.py` cover storage projection, mixed-scope body/title/timestamp isolation, retry attachment snapshot reuse, retrieval, redaction and opt-in boundaries.
+- **Persistence and retrieval:** `storage.py` adds an idempotent nullable `messages.project_key` migration and ID-only conversation enumeration plus a minimal per-conversation projection that excludes conversation title and update time; `workplace_memory.py` filters exact project-associated messages, omits conversation-level title/activity metadata, and redacts content before excerpt clipping.
+- **Coding-mode opt-in:** `static/coding.html` and `static/coding.js` send an independent default-off run option; `coding_routes.py`, `coding_chain.py`, and `coding_agent.py` carry bounded, explicitly untrusted historical context to the model.
+- **Regression coverage:** `tests/test_storage_project_memory.py`, `tests/test_workplace_memory.py`, `tests/test_workplace_memory_security.py`, `tests/test_chat_intent_assessment.py`, and `tests/test_project_memory_ui.py` cover storage projection, mixed-scope body/title/timestamp isolation, retry attachment snapshot reuse, retrieval, redaction, and opt-in boundaries.

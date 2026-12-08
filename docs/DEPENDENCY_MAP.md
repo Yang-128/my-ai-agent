@@ -12,6 +12,7 @@
 
 - `calendar_approval`
 - `chat`
+- `coding_routes`
 - `gmail_approval`
 - `google_integrations`
 - `provider_configuration`
@@ -40,10 +41,10 @@
 ### `chat.py`
 
 - `app`
-- `intent_assessment`
 - `calendar_approval`
 - `gmail_approval`
 - `gmail_digest`
+- `intent_assessment`
 - `providers`
 - `school_timetable`
 - `storage`
@@ -51,9 +52,47 @@
 - `tool_loading`
 - `tools`
 
-### `intent_assessment.py`
+### `coding_agent.py`
+
+- `providers`
+- `storage`
+- `terminal_runner`
+
+### `coding_chain.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `providers`
+- `storage`
+- `terminal_runner`
+- `workplace_memory`
+
+### `coding_checkpoints.py`
+
+- `terminal_runner`
+
+### `coding_routes.py`
+
+- `coding_agent`
+- `coding_chain`
+- `coding_checkpoints`
+- `external_development`
+- `runtime`
+- `terminal_runner`
+
+### `coding_sandbox/policy.py`
 
 - No imports of other local Python modules detected.
+
+### `coding_sandbox/worker.py`
+
+- `policy`
+
+### `external_development.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `terminal_runner`
 
 ### `gmail_approval.py`
 
@@ -66,6 +105,10 @@
 ### `google_integrations.py`
 
 - `runtime`
+
+### `intent_assessment.py`
+
+- No imports of other local Python modules detected.
 
 ### `mcp_client.py`
 
@@ -109,6 +152,10 @@
 
 - No imports of other local Python modules detected.
 
+### `scripts/build_coding_image.py`
+
+- No imports of other local Python modules detected.
+
 ### `scripts/check.py`
 
 - No imports of other local Python modules detected.
@@ -117,37 +164,26 @@
 
 - No imports of other local Python modules detected.
 
+### `scripts/smoke_coding_sandbox.py`
+
+- `terminal_runner`
+
 ### `storage.py`
 
 - `runtime`
-
-### `workplace_memory.py`
-
-- `storage`
-
-### `coding_chain.py`
-
-- `coding_agent`
-- `coding_checkpoints`
-- `terminal_runner`
-- `workplace_memory`
 
 ### `task_approval.py`
 
 - `google_integrations`
 - `runtime`
 
+### `terminal_runner.py`
+
+- No imports of other local Python modules detected.
+
 ### `test_mcp.py`
 
 - `mcp_client`
-
-### `tests/test_chat_intent_assessment.py`
-
-- `chat`
-
-### `tests/test_intent_assessment.py`
-
-- `intent_assessment`
 
 ### `tests/test_calculations.py`
 
@@ -166,11 +202,41 @@
 - `providers`
 - `storage`
 
+### `tests/test_chat_intent_assessment.py`
+
+- `chat`
+
+### `tests/test_coding_agent.py`
+
+- `coding_agent`
+- `terminal_runner`
+
+### `tests/test_coding_chain.py`
+
+- `coding_chain`
+- `coding_checkpoints`
+- `terminal_runner`
+
+### `tests/test_coding_external.py`
+
+- `coding_checkpoints`
+- `external_development`
+- `terminal_runner`
+
+### `tests/test_coding_routes.py`
+
+- `coding_routes`
+- `terminal_runner`
+
 ### `tests/test_document_generation.py`
 
 - `app`
 - `mcp_client`
 - `mcp_server`
+
+### `tests/test_execution_status.py`
+
+- `storage`
 
 ### `tests/test_gmail_digest.py`
 
@@ -181,6 +247,19 @@
 - `app`
 - `calendar_approval`
 - `task_approval`
+
+### `tests/test_intent_assessment.py`
+
+- `intent_assessment`
+
+### `tests/test_intent_recovery_review_regressions.py`
+
+- `chat`
+- `intent_assessment`
+
+### `tests/test_project_memory_ui.py`
+
+- No imports of other local Python modules detected.
 
 ### `tests/test_provider_compatibility.py`
 
@@ -204,6 +283,10 @@
 - `provider_keychain`
 - `providers`
 
+### `tests/test_repository_index_generation.py`
+
+- No imports of other local Python modules detected.
+
 ### `tests/test_school_timetable.py`
 
 - `calendar_approval`
@@ -213,6 +296,14 @@
 
 - `storage`
 
+### `tests/test_storage_project_memory.py`
+
+- `storage`
+
+### `tests/test_terminal_runner.py`
+
+- `terminal_runner`
+
 ### `tests/test_tool_loading.py`
 
 - `tool_loading`
@@ -220,6 +311,14 @@
 ### `tests/test_tool_routing.py`
 
 - `chat`
+
+### `tests/test_workplace_memory.py`
+
+- `workplace_memory`
+
+### `tests/test_workplace_memory_security.py`
+
+- `workplace_memory`
 
 ### `tool_loading.py`
 
@@ -233,11 +332,20 @@
 
 - No imports of other local Python modules detected.
 
+### `workplace_memory.py`
+
+- `storage`
+
 ## JavaScript imports
 
 ### `static/app.js`
 
 - No static ES module imports or CommonJS `require()` calls detected.
+
+### `static/coding.js`
+
+- `).addEventListener(`
+- `, `
 
 ### `static/service-worker.js`
 
@@ -311,10 +419,3 @@
 ## Runtime call relationships
 
 See [Architecture](ARCHITECTURE.md) and [Data Flow](DATA_FLOW.md). This generated file deliberately does not infer runtime calls from imports.
-
-
-### `tests/test_coding_chain.py`
-
-- `coding_chain`
-- `coding_checkpoints`
-- `terminal_runner`

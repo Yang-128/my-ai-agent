@@ -4,7 +4,8 @@
 - Added an indexed SQL memory-search projection filtered by exact project key and supported message roles. The query selects only conversation ID, role, text and message timestamp, excluding unrelated messages and image/document payloads.
 - Corrected edited `retry_without_saving` execution to replace the latest user message only in a transient transcript, use exactly the submitted text and attachments, and discard the prior assistant response. Edited retries remain unassociated; matching retries retain the existing attachment snapshot and reject changed attachments.
 - Added storage-level and runtime regressions for mixed-scope chat context, global history-tool exclusion, memory SQL projection, edited retry provider payloads, stale attachment removal, and assistant association.
-- B2-01 sanitizer implementation and its adversarial regression suite remain unchanged. Exact-head CI is required before independent Agent B re-review; no approval or merge action is implied.
+- B2-01 sanitizer implementation and its adversarial regression suite remain unchanged. The exact remediation push run [#48115820018](https://github.com/Yang-128/my-ai-agent/actions/runs/48115820018) passed the two-pass generated-index guard and all 333 tests; its bootstrap generated the updated indexes at commit `4fef7bada467c33b42ee1b5be53d0b3c2983eeb5`.
+- Removed the temporary index bootstrap, restored `.github/workflows/checks.yml` to `contents: read`, and retained the permanent two-pass/no-drift verification. A fresh exact-head PR check and independent Agent B security review are still required; no approval or merge action is implied.
 
 ## 2026-12-08 — DOC-01 follow-up: meaningful inventory purposes
 

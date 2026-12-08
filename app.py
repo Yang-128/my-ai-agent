@@ -1,4 +1,5 @@
 import os
+import re
 import httpx
 from pathlib import Path
 from runtime import RESOURCE_DIR, ENV_FILE
@@ -614,18 +615,44 @@ def run_tool(tool_name: str, arguments: dict):
     if tool_name not in available:
         raise HTTPException(status_code=404, detail="Tool not found")
     try:
-        result = str(execute_tool(tool_name, arguments))
         if tool_name == "mcp_mac_create_document":
             from document_contract import verify_document_artifact
 
-            artifact = verify_document_artifact(result, arguments)
+            arguments = dict(arguments)
+            arguments["retain_transaction"] = True
+            result = str(execute_tool(tool_name, arguments))
+            transaction_match = re.search(
+                r"(?:^|\n)Transaction:\s*([0-9a-f]{32})\s*$", result
+            )
+            transaction_id = transaction_match.group(1) if transaction_match else None
+            try:
+                artifact = verify_document_artifact(result, arguments)
+            except Exception:
+                artifact = {"success": False, "error": "Output verification failed."}
+            transaction_id = artifact.get("transaction_id") or transaction_id
+            if transaction_id:
+                action = "finalize" if artifact.get("success") else "rollback"
+                try:
+                    execute_tool(
+                        f"mcp_mac_{action}_document_transaction",
+                        {
+                            "path": artifact.get("path") or str(
+                                __import__("document_contract").expected_document_path(arguments)[1]
+                            ),
+                            "transaction_id": transaction_id,
+                        },
+                    )
+                except Exception as transaction_error:
+                    artifact["transaction_error"] = str(transaction_error)
+            artifact.pop("transaction_id", None)
             if not artifact["success"]:
-                raise RuntimeError(artifact["error"])
+                raise RuntimeError(artifact.get("error") or "Output verification failed.")
             return {
                 "success": True,
-                "result": result,
+                "result": result.splitlines()[0],
                 "artifact": artifact,
             }
+        result = str(execute_tool(tool_name, arguments))
         return {"success": True, "result": result}
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error))

@@ -19,6 +19,7 @@ from document_contract import (
     document_request_contract,
     execute_tracked_document_tool,
     verify_document_artifact,
+    _explicit_overwrite_target,
 )
 
 
@@ -1438,6 +1439,191 @@ class DocumentRequestContractTests(unittest.TestCase):
         self.assertIn("No output file is verified as saved", reply)
 
 
+class DocumentTransactionRollbackTests(unittest.TestCase):
+    def test_real_writer_rolls_back_existing_file_when_host_verifier_fails_after_publication(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="chat-verify-rollback-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            target = root / "report.pdf"
+            original = b"original file bytes that must be recovered exactly"
+            target.write_bytes(original)
+            folder = root.relative_to(Path.home()).as_posix()
+            arguments = {
+                "filename": "report",
+                "content": "# Replacement report\n\nThe staged PDF will be valid.",
+                "format": "pdf",
+                "folder": folder,
+                "overwrite": True,
+            }
+            user_message = (
+                "Create a PDF report and overwrite the existing file at "
+                f"'{target}'."
+            )
+            calls = []
+
+            def executor(name, supplied, _message, _reference_time=None):
+                calls.append(name)
+                if name == "mcp_mac_create_document":
+                    return mcp_server.mac_create_document(
+                        supplied["filename"],
+                        supplied["content"],
+                        format=supplied["format"],
+                        folder=supplied["folder"],
+                        overwrite=supplied["overwrite"],
+                        retain_transaction=supplied["retain_transaction"],
+                    )
+                if name == "mcp_mac_rollback_document_transaction":
+                    return mcp_server.mac_rollback_document_transaction(
+                        supplied["path"], supplied["transaction_id"]
+                    )
+                if name == "mcp_mac_finalize_document_transaction":
+                    return mcp_server.mac_finalize_document_transaction(
+                        supplied["path"], supplied["transaction_id"]
+                    )
+                raise AssertionError(f"Unexpected tool call: {name}")
+
+            def fail_after_publication(_output, _arguments):
+                self.assertTrue(target.read_bytes().startswith(b"%PDF-"))
+                raise RuntimeError("injected host verification failure after publication")
+
+            outcomes = []
+            with patch("document_contract.verify_document_artifact", side_effect=fail_after_publication):
+                with self.assertRaisesRegex(RuntimeError, "injected host verification failure"):
+                    execute_tracked_document_tool(
+                        executor,
+                        "mcp_mac_create_document",
+                        arguments,
+                        user_message,
+                        None,
+                        document_request_contract(user_message),
+                        outcomes,
+                    )
+
+            self.assertIn("mcp_mac_create_document", calls)
+            self.assertIn("mcp_mac_rollback_document_transaction", calls)
+            self.assertNotIn("mcp_mac_finalize_document_transaction", calls)
+            self.assertEqual(target.read_bytes(), original)
+            self.assertFalse(outcomes[-1]["success"])
+            self.assertEqual(outcomes[-1]["status"], "verification_failed")
+
+    def test_no_clobber_publication_preserves_a_competing_file_created_after_authorization(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="chat-overwrite-create-race-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            target = root / "raced-report.pdf"
+            arguments = {
+                "filename": "raced-report",
+                "content": "# Report",
+                "format": "pdf",
+                "folder": root.relative_to(Path.home()).as_posix(),
+                "overwrite": True,
+            }
+            message = "Create a new PDF report."
+            outcomes = []
+            real_link = mcp_server.os.link
+            race_bytes = b"concurrent file must not be clobbered"
+
+            def create_competing_file_then_link(source, destination, **kwargs):
+                descriptor = mcp_server.os.open(
+                    destination,
+                    mcp_server.os.O_WRONLY | mcp_server.os.O_CREAT | mcp_server.os.O_EXCL,
+                    0o600,
+                    dir_fd=kwargs["dst_dir_fd"],
+                )
+                try:
+                    mcp_server.os.write(descriptor, race_bytes)
+                finally:
+                    mcp_server.os.close(descriptor)
+                return real_link(source, destination, **kwargs)
+
+            def executor(name, supplied, _message, _reference_time=None):
+                if name == "mcp_mac_create_document":
+                    return mcp_server.mac_create_document(
+                        supplied["filename"], supplied["content"],
+                        format=supplied["format"], folder=supplied["folder"],
+                        overwrite=supplied["overwrite"],
+                        retain_transaction=supplied["retain_transaction"],
+                    )
+                raise AssertionError(f"Unexpected tool call: {name}")
+
+            with patch.object(
+                mcp_server.os, "link", side_effect=create_competing_file_then_link
+            ):
+                with self.assertRaises(FileExistsError):
+                    execute_tracked_document_tool(
+                        executor,
+                        "mcp_mac_create_document",
+                        arguments,
+                        message,
+                        None,
+                        document_request_contract(message),
+                        outcomes,
+                    )
+
+            self.assertEqual(target.read_bytes(), race_bytes)
+            self.assertEqual(outcomes[-1]["status"], "writer_failed")
+            self.assertFalse(outcomes[-1]["success"])
+            self.assertFalse(list(root.glob(".document-*")))
+
+    def test_unapproved_overwrite_for_missing_target_uses_no_clobber_writer_mode(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="chat-overwrite-missing-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            target = root / "new-report.pdf"
+            folder = root.relative_to(Path.home()).as_posix()
+            arguments = {
+                "filename": "new-report",
+                "content": "# New report\n\nCreated without replacement consent.",
+                "format": "pdf",
+                "folder": folder,
+                "overwrite": True,
+            }
+            calls = []
+            def executor(name, supplied, _message, _reference_time=None):
+                calls.append((name, dict(supplied)))
+                if name == "mcp_mac_create_document":
+                    return mcp_server.mac_create_document(
+                        supplied["filename"], supplied["content"],
+                        format=supplied["format"], folder=supplied["folder"],
+                        overwrite=supplied["overwrite"],
+                        retain_transaction=supplied["retain_transaction"],
+                    )
+                if name == "mcp_mac_finalize_document_transaction":
+                    return mcp_server.mac_finalize_document_transaction(
+                        supplied["path"], supplied["transaction_id"]
+                    )
+                raise AssertionError(f"Unexpected tool call: {name}")
+
+            message = "Create a new PDF report."
+            outcomes = []
+            result = execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                arguments,
+                message,
+                None,
+                document_request_contract(message),
+                outcomes,
+            )
+            self.assertIn("Document created successfully:", result)
+            writer_arguments = next(
+                supplied for name, supplied in calls
+                if name == "mcp_mac_create_document"
+            )
+            self.assertFalse(writer_arguments["overwrite"])
+            self.assertTrue(target.is_file())
+            self.assertTrue(target.read_bytes().startswith(b"%PDF-"))
+            self.assertTrue(outcomes[-1]["success"])
+
 class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
     def _run_chat_with_document_tool(self, root, message, executor):
         folder = Path(root).relative_to(Path.home()).as_posix()
@@ -2107,6 +2293,127 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
         self.assertNotIn(original, selected[0])
         self.assertIn("not created or could not be verified", body)
         self.assertNotIn("created successfully", body.casefold())
+
+    def test_compound_clarification_answers_cannot_restore_pdf_or_xlsx_tools(self):
+        conversation_id = "compound-clarification-negative"
+        original = "Create a PDF report comparing volunteer tools and an XLSX workbook."
+        negative_messages = (
+            "Free only. Cancel the PDF report; I no longer want it.",
+            "Free only. Please create an unrelated XLSX spreadsheet.",
+            "Free only; create a new PDF report about another subject.",
+        )
+        tool_arguments = [
+            {
+                "filename": "comparison",
+                "content": "# Comparison report",
+                "format": "pdf",
+                "folder": "Documents/My AI Agent",
+            },
+            {
+                "filename": "comparison",
+                "content": json.dumps({
+                    "sheets": [{"name": "Comparison", "rows": [["Tool", "Price"]]}]
+                }),
+                "format": "xlsx",
+                "folder": "Documents/My AI Agent",
+            },
+        ]
+        for index, message in enumerate(negative_messages):
+            with self.subTest(message=message):
+                history = _bind_pending_clarification([
+                    {"role": "user", "content": original},
+                    {"role": "assistant", "content": "What is the maximum budget?"},
+                ], conversation_id)
+                assessment = assess_intent_with_model(
+                    message,
+                    history,
+                    FakeIntentAssessmentClient(
+                        '{"decision":"answer","confidence":"high"}'
+                    ),
+                    "selected-model",
+                    conversation_id=conversation_id,
+                )
+                self.assertEqual(assessment["intent_type"], "direct")
+                writer = Mock()
+                body, writer, verifier, selected, _ = self._run_security_boundary_turn(
+                    history,
+                    conversation_id,
+                    message,
+                    assessment,
+                    tool_arguments=tool_arguments,
+                    writer=writer,
+                )
+                writer.assert_not_called()
+                verifier.assert_not_called()
+                self.assertEqual(selected[0], message)
+                self.assertNotIn(original, selected[0])
+                self.assertNotIn("created successfully", body.casefold())
+                self.assertNotIn("created and verified", body.casefold())
+
+    def test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="chat-overwrite-advisory-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            target = root / "report.pdf"
+            original_bytes = b"preserve exact existing file bytes"
+            target.write_bytes(original_bytes)
+            arguments = {
+                "filename": "report",
+                "content": "# Replacement report",
+                "format": "pdf",
+                "folder": root.relative_to(Path.home()).as_posix(),
+                "overwrite": True,
+            }
+            messages = (
+                f"Create a PDF report. Should I overwrite '{target}'?",
+                f"Create a PDF report. Would it be sensible to replace '{target}'?",
+                f"Create a PDF report. If needed, overwrite '{target}'.",
+                f"Create a PDF report. Hypothetically, overwrite '{target}'.",
+                f"Create a PDF report. For example, say 'overwrite {target}'.",
+            )
+            for index, message in enumerate(messages):
+                with self.subTest(message=message):
+                    writer = Mock()
+                    body, writer, verifier, _, _ = self._run_security_boundary_turn(
+                        [],
+                        f"overwrite-advisory-{index}",
+                        message,
+                        {"needs_clarification": False, "intent_type": "direct"},
+                        tool_arguments=[arguments],
+                        writer=writer,
+                    )
+                    writer.assert_not_called()
+                    verifier.assert_not_called()
+                    self.assertEqual(target.read_bytes(), original_bytes)
+                    self.assertNotIn("created successfully", body.casefold())
+                    self.assertNotIn("created and verified", body.casefold())
+
+    def test_affirmative_overwrite_consent_normalizes_supported_destination_forms(self):
+        home = Path.home().resolve()
+        target = home / "Documents" / "My AI Agent" / "report.pdf"
+        forms = (
+            str(target),
+            "~/" + target.relative_to(home).as_posix(),
+            target.relative_to(home).as_posix(),
+            target.name,
+        )
+        for supplied in forms:
+            with self.subTest(supplied=supplied):
+                message = (
+                    "Create a PDF report and overwrite the existing file at "
+                    f"'{supplied}'."
+                )
+                self.assertEqual(_explicit_overwrite_target(message), target)
+
+    def test_overwrite_traversal_does_not_resolve_to_an_authorized_target(self):
+        self.assertIsNone(
+            _explicit_overwrite_target(
+                "Please overwrite '../outside/report.pdf'."
+            )
+        )
 
     def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent(self):
         documents_root = Path.home() / "Documents" / "My AI Agent"

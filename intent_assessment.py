@@ -326,6 +326,8 @@ def _model_answer_compatible(answer: str, pending: dict[str, Any]) -> bool:
     """Independently constrain model-confirmed answers to the pending question's slot."""
     if not isinstance(answer, str) or not answer.strip() or not isinstance(pending, dict):
         return False
+    if _is_new_task_or_cancel(answer, pending.get("clarification_question")):
+        return False
     pending_content = pending.get("pending_question_content")
     if not isinstance(pending_content, str) or not pending_content:
         question_history = pending.get("question_history")
@@ -646,15 +648,121 @@ def validated_clarification_context(
     }
 
 
-def _is_new_task_or_cancel(message: str, pending_question: str | None = None) -> bool:
+def _clarification_message_clauses(message: str) -> list[str]:
+    """Split compound replies so later independent instructions cannot be hidden."""
     normalized = " ".join(message.casefold().split())
-    if _CANCEL_RE.fullmatch(normalized):
-        return True
-    # An imperative can still be a valid clarification answer. Resolve the
-    # clearest contextual case before treating request-like wording as a new task.
-    if _is_contextual_format_answer(normalized, pending_question):
+    clauses = re.split(
+        r"[.!?;:]+|\n+|,\s+(?=(?:please|kindly|can|could|would|will|what|who|where|when|why|how|which|"
+        r"create|make|write|build|draft|summarize|find|search|compare|calculate|book|"
+        r"schedule|translate|remind|send|call|email|buy|order|reserve|help\s+me|"
+        r"i\s+need|i\s+want|i['’]d\s+like|i\s+would\s+like)\b)",
+        normalized,
+    )
+    split_task = re.compile(
+        r"\b(?:and|but|also|then|plus|additionally)\s+"
+        r"(?=(?:please|kindly|can|could|would|will|what|who|where|when|why|how|which|"
+        r"create|make|write|build|draft|summarize|find|search|compare|calculate|book|"
+        r"schedule|translate|remind|send|call|email|buy|order|reserve|help\s+me|"
+        r"i\s+need\s+you\s+to|i\s+want\s+you\s+to|i['’]d\s+like\s+to|"
+        r"i\s+would\s+like\s+to)\b)",
+        re.IGNORECASE,
+    )
+    result: list[str] = []
+    for clause in clauses:
+        result.extend(part.strip(" ,:") for part in split_task.split(clause) if part.strip(" ,:"))
+    return result
+
+
+def _contains_cancellation_clause(message: str) -> bool:
+    """Recognize task cancellation anywhere in a compound user message."""
+    patterns = (
+        re.compile(
+            r"\b(?:never\s*mind|nevermind|forget\s+(?:it|that|this))\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\b(?:cancel|abort|drop|discard)\s+"
+            r"(?:(?:the|this|that|my|our)\s+)?"
+            r"(?:it|this|that|pdf|xlsx|spreadsheet|workbook|report|document|file|request|task)\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\bi\s+(?:no\s+longer|do\s+not|don't|dont)\s+(?:want|need)\s+"
+            r"(?:it|this|that|(?:the\s+)?(?:pdf|xlsx|spreadsheet|workbook|report|document|file|request|task))\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\b(?:stop|cease)\s+(?:working\s+on\s+)?"
+            r"(?:(?:the|this|that|my|our)\s+)?"
+            r"(?:it|this|that|pdf|xlsx|spreadsheet|workbook|report|document|file|request|task)\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\b(?:do\s+not|don't|dont|never)\s+"
+            r"(?:create|make|generate|prepare|produce|write)\s+"
+            r"(?:(?:the|this|that|a|an)\s+)?"
+            r"(?:pdf|xlsx|spreadsheet|workbook|report|document|file)\b",
+            re.IGNORECASE,
+        ),
+    )
+    normalized = " ".join(message.casefold().split())
+    for pattern in patterns:
+        for match in pattern.finditer(normalized):
+            prefix = normalized[max(0, match.start() - 24):match.start()]
+            # A negated "cancel" is not itself a cancellation instruction.
+            if re.search(r"(?:do\s+not|don't|dont|never|avoid)\s+$", prefix):
+                continue
+            return True
+    return False
+
+
+def _is_new_task_or_cancel(message: str, pending_question: str | None = None) -> bool:
+    """Reject the entire message when any clause cancels or starts another task."""
+    normalized = " ".join(message.casefold().split())
+    if not normalized or _contains_cancellation_clause(normalized):
+        return bool(normalized)
+
+    for clause in _clarification_message_clauses(normalized):
+        if not clause:
+            continue
+        if _NEW_TASK_RE.match(clause):
+            # Some imperative phrasing is a legitimate answer to a format question.
+            if _is_contextual_format_answer(clause, pending_question):
+                continue
+            return True
+    return _CANCEL_RE.fullmatch(normalized) is not None
+
+
+def is_compound_clarification_task_switch(
+    message: str,
+    history: list[dict[str, Any]] | None,
+    conversation_id: str | None = None,
+) -> bool:
+    """Identify a valid clarification answer combined with cancellation or a new task.
+
+    The answer fragment is evidence that the user is responding to the pending
+    clarification, but the independent clause means the compound turn must not
+    restore the old task or execute document tools under the new clause.
+    """
+    if not isinstance(message, str) or not message.strip():
         return False
-    return bool(_NEW_TASK_RE.match(normalized))
+    pending = _pending_clarification(history, conversation_id)
+    if pending is None or not _is_new_task_or_cancel(
+        message, pending.get("clarification_question")
+    ):
+        return False
+
+    pending_content = pending.get("pending_question_content") or ""
+    clauses = _clarification_message_clauses(message)
+    has_answer = any(
+        _model_answer_compatible(clause, pending)
+        or _is_unambiguous_answer_fragment(clause, pending_content)
+        or _is_contextual_format_answer(
+            clause, pending.get("clarification_question")
+        )
+        for clause in clauses
+    )
+    return has_answer
 
 def _pending_clarification(
     history: Any,

@@ -44,6 +44,7 @@ from intent_assessment import (
     build_followup_clarification_provenance,
     has_pending_clarification,
     is_task_relevant_clarification,
+    is_compound_clarification_task_switch,
 )
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
@@ -691,6 +692,14 @@ def chat(request: ChatRequest):
         conversation_id=request.conversation_id,
     )
 
+    # A compound clarification answer plus a cancellation/new-task clause
+    # cannot restore the old task or authorize any document execution this turn.
+    compound_clarification_task_switch = is_compound_clarification_task_switch(
+        user_message,
+        prior_history,
+        conversation_id=request.conversation_id,
+    )
+
     if intent_result.get("needs_clarification"):
         clarification_reply = intent_result["question"].strip()
         options = intent_result.get("options") or []
@@ -766,6 +775,14 @@ def chat(request: ChatRequest):
             last_user_message["document"] = document
     messages = _build_execution_messages(updated)
     document_contract = document_request_contract(message)
+    if compound_clarification_task_switch:
+        document_contract = {
+            **document_contract,
+            "requested": False,
+            "formats": (),
+            "artifacts": (),
+            "prohibited": False,
+        }
 
     run_id = str(uuid.uuid4())
     start_execution(run_id, request.conversation_id)

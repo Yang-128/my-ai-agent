@@ -41,6 +41,18 @@ class GeneratedCodeMapTests(unittest.TestCase):
         self.assertIn("Model continuation flag cannot extend provenance for an unrelated follow-up question", generated)
         self.assertIn("Model-classified unrelated response cannot restore prior document authorization", generated)
         self.assertIn("Model overwrite flag cannot replace an existing file without exact-path consent", generated)
+        self.assertIn("Complete-message clause splitting for compound clarification replies", generated)
+        self.assertIn("Cancellation detection across every clause of a compound response", generated)
+        self.assertIn("Suppresses document execution when a valid answer is compounded with cancellation or a new task", generated)
+        self.assertIn("Compound answer plus task-switch blocks the document execution boundary", generated)
+
+        self.assertIn("Questions, advice, hypotheticals and quoted examples cannot authorize overwrite", generated)
+        self.assertIn("Exact overwrite consent normalizes relative, home-relative and absolute destination forms", generated)
+        self.assertIn("Real writer preserves original bytes when host verification fails after publication", generated)
+        self.assertIn("No-clobber publication preserves a competing file created after authorization", generated)
+
+        self.assertIn("Directory-component swap is detected before a write can escape through a symlink", generated)
+
         self.assertIn("Explicit exact-destination consent permits verified overwrite", generated)
         self.assertIn("Persisted question syntax and keyword overlap cannot establish task relevance", generated)
         self.assertIn("Model answer decision cannot bind an unrelated substantive response", generated)

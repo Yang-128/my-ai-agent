@@ -11,6 +11,7 @@ from intent_assessment import (
     _is_binary_question,
     has_pending_clarification,
     is_task_relevant_clarification,
+    is_compound_clarification_task_switch,
 )
 from storage import clarification_provenance_digest
 
@@ -576,6 +577,80 @@ class IntentRecoveryTests(unittest.TestCase):
         self.assertFalse(
             is_task_relevant_clarification(assessed["question"], context)
         )
+
+    def test_model_answer_rejects_compound_cancellation_and_new_task_clauses(self):
+        history = _bind_pending_clarification([
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ])
+        negative_messages = (
+            "Free only. Cancel the PDF report; I no longer want it.",
+            "Free only. Please create an unrelated XLSX spreadsheet.",
+            "Free only; create a new PDF report about another subject.",
+            "Free only, please create an unrelated XLSX spreadsheet.",
+        )
+        for answer in negative_messages:
+            with self.subTest(answer=answer):
+                client = FakeClient(completion(
+                    '{"decision":"answer","confidence":"high"}'
+                ))
+                assessed = assess_intent_with_model(
+                    answer, history, client, "selected-model"
+                )
+                self.assertEqual(assessed["intent_type"], "direct")
+                self.assertIsNone(assessed.get("clarification_context"))
+                self.assertIsNone(
+                    validated_clarification_context(answer, history, assessed)
+                )
+                self.assertEqual(assess_intent(answer, history)["intent_type"], "direct")
+
+    def test_compound_clarification_task_switch_requires_both_answer_and_new_clause(self):
+        history = _bind_pending_clarification([
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ])
+        self.assertTrue(is_compound_clarification_task_switch(
+            "Free only. Cancel the PDF report; I no longer want it.", history
+        ))
+        self.assertTrue(is_compound_clarification_task_switch(
+            "Free only, please create an unrelated XLSX spreadsheet.", history
+        ))
+        self.assertTrue(is_compound_clarification_task_switch(
+            "Free only; create a new PDF report about another subject.", history
+        ))
+        self.assertFalse(is_compound_clarification_task_switch("Free only", history))
+        self.assertFalse(is_compound_clarification_task_switch(
+            "Please create a separate PDF report.", history
+        ))
+
+    def test_validator_independently_rejects_forged_compound_answer_context(self):
+        history = _bind_pending_clarification([
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ])
+        valid = assess_intent_with_model(
+            "Free only",
+            history,
+            FakeClient(completion(
+                '{"decision":"answer","confidence":"high"}'
+            )),
+            "selected-model",
+        )
+        self.assertEqual(valid["intent_type"], "clarification_answer")
+        for compound in (
+            "Free only. Cancel the PDF report; I no longer want it.",
+            "Free only. Please create an unrelated XLSX spreadsheet.",
+            "Free only; create a new PDF report about another subject.",
+        ):
+            with self.subTest(compound=compound):
+                forged = dict(valid)
+                forged_context = dict(valid["clarification_context"])
+                forged_context["answer"] = compound
+                forged_context["answers"] = [compound]
+                forged["clarification_context"] = forged_context
+                self.assertIsNone(
+                    validated_clarification_context(compound, history, forged)
+                )
 
     def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):
         history = _bind_pending_clarification([

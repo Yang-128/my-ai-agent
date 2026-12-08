@@ -648,7 +648,19 @@ def verify_document_artifact(output, arguments):
                 "error": result_text or "The document tool returned no success confirmation.",
             }
 
-        reported_path = result_text[len(SUCCESS_PREFIX):].strip()
+        output_lines = result_text.splitlines()
+        reported_path = output_lines[0][len(SUCCESS_PREFIX):].strip()
+        transaction_id = None
+        if len(output_lines) > 2:
+            raise ValueError("The document tool returned unexpected publication metadata.")
+        if len(output_lines) == 2:
+            transaction_match = re.fullmatch(
+                r"Transaction:\s*([0-9a-f]{32})",
+                output_lines[1].strip(),
+            )
+            if not transaction_match:
+                raise ValueError("The document tool returned invalid transaction metadata.")
+            transaction_id = transaction_match.group(1)
         if not reported_path or "\n" in reported_path or "\r" in reported_path:
             raise ValueError("The document tool did not return one unambiguous saved file path.")
         candidate = Path(reported_path).expanduser()
@@ -718,6 +730,7 @@ def verify_document_artifact(output, arguments):
             "path": str(candidate),
             "size": size,
             "library_path": library_path,
+            **({"transaction_id": transaction_id} if transaction_id else {}),
         }
     except Exception as error:
         return {
@@ -948,17 +961,67 @@ _OVERWRITE_AUTH_RE = re.compile(r"\b(?:overwrite|replace|write over)\b", re.IGNO
 _OVERWRITE_EXT_RE = r"(?:pdf|docx|xlsx|pptx|csv|txt|md|html)"
 
 
+def _overwrite_clause_is_affirmative(user_message: str, action_start: int) -> bool:
+    """Require a direct user instruction; a mention, question or hypothetical is not consent."""
+    if "?" in user_message:
+        return False
+    prefix = user_message[:action_start]
+    quote_pairs = (("'", "'"), ('"', '"'), ("“", "”"), ("‘", "’"))
+    for opening, closing in quote_pairs:
+        if prefix.count(opening) > prefix.count(closing):
+            return False
+
+    clause_start = max(
+        prefix.rfind("."),
+        prefix.rfind("!"),
+        prefix.rfind("?"),
+        prefix.rfind(";"),
+        prefix.rfind("\n"),
+    )
+    clause_prefix = prefix[clause_start + 1:]
+    normalized = clause_prefix.casefold()
+    if re.search(
+        r"\b(?:if|whether|suppose|hypothetically|for\s+example|for\s+instance|"
+        r"e\.g\.|such\s+as|imagine|consider|wonder|advisable|sensible|"
+        r"should\s+(?:i|we|you)|would\s+it\s+(?:be|make)|"
+        r"could\s+(?:i|we|you)|do\s+you\s+think)\b",
+        normalized,
+    ):
+        return False
+    if re.search(
+        r"\b(?:do\s+not|don't|dont|never|avoid|without|not\s+to)\b[^.!?]{0,100}$",
+        normalized,
+    ):
+        return False
+
+    standalone = re.fullmatch(
+        r"\s*(?:(?:and|then|also)\s+)?(?:please\s+|kindly\s+)?"
+        r"(?:go\s+ahead\s+and\s+)?",
+        clause_prefix,
+        re.IGNORECASE,
+    )
+    combined_creation = re.fullmatch(
+        r"\s*(?:please\s+)?(?:create|generate|make|prepare|produce|save|write|draft)\b"
+        r"[^.!?;\n]{0,260}\b(?:and|then)\s+(?:please\s+)?",
+        clause_prefix,
+        re.IGNORECASE,
+    )
+    explicit_authorization = re.fullmatch(
+        r"\s*i\s+(?:authorize|authorise|approve|consent\s+to|"
+        r"want\s+you\s+to|need\s+you\s+to|would\s+like\s+you\s+to)\s+",
+        clause_prefix,
+        re.IGNORECASE,
+    )
+    return bool(standalone or combined_creation or explicit_authorization)
+
+
 def _explicit_overwrite_target(user_message):
-    """Extract an explicitly user-authorized overwrite target, if one is named."""
+    """Return a destination only for an unambiguous affirmative overwrite instruction."""
     if not isinstance(user_message, str) or not user_message.strip():
         return None
 
     for action in _OVERWRITE_AUTH_RE.finditer(user_message):
-        before = user_message[max(0, action.start() - 48):action.start()].casefold()
-        if re.search(
-            r"\b(?:do\s+not|don't|dont|never|avoid|without)\b[^.!?]{0,36}$",
-            before,
-        ):
+        if not _overwrite_clause_is_affirmative(user_message, action.start()):
             continue
         tail = user_message[action.end():action.end() + 360]
 
@@ -1005,7 +1068,6 @@ def _explicit_overwrite_target(user_message):
         except (OSError, TypeError, ValueError):
             continue
     return None
-
 
 def _authorize_overwrite_arguments(arguments, user_message, outcomes, fmt):
     """Require explicit consent for the exact existing destination before writing."""
@@ -1118,6 +1180,9 @@ def execute_tracked_document_tool(
         })
         raise
 
+    # The MCP writer keeps the original hard-link backup and an exclusive
+    # per-destination transaction lock until this host verifier finalizes it.
+    arguments["retain_transaction"] = True
     try:
         output = executor(name, arguments, user_message, reference_time)
     except Exception as error:
@@ -1129,6 +1194,11 @@ def execute_tracked_document_tool(
         })
         raise
 
+    transaction_match = re.search(
+        r"(?:^|\n)Transaction:\s*([0-9a-f]{32})\s*$",
+        str(output or ""),
+    )
+    transaction_id = transaction_match.group(1) if transaction_match else None
     try:
         outcome = verify_document_artifact(output, arguments)
     except Exception as error:
@@ -1149,9 +1219,34 @@ def execute_tracked_document_tool(
     outcome.setdefault("success", False)
     outcome.setdefault("status", "verified" if outcome["success"] else "verification_failed")
     outcomes.append(outcome)
+    transaction_id = outcome.get("transaction_id") or transaction_id
+    if transaction_id:
+        transaction_arguments = {
+            "path": str(outcome.get("path") or expected_document_path(arguments)[1]),
+            "transaction_id": transaction_id,
+        }
+        action = "finalize" if outcome["success"] else "rollback"
+        try:
+            executor(
+                f"mcp_mac_{action}_document_transaction",
+                transaction_arguments,
+                user_message,
+                reference_time,
+            )
+        except Exception as transaction_error:
+            outcome["transaction_error"] = (
+                f"Document transaction {action} failed: "
+                f"{type(transaction_error).__name__}: {transaction_error}"
+            )
+            if not outcome["success"]:
+                outcome["error"] = (
+                    f"{outcome.get('error') or 'Output verification failed.'} "
+                    f"Previous content remains in the hidden recovery backup when available. "
+                    f"{outcome['transaction_error']}"
+                )
     if not outcome["success"]:
         raise RuntimeError(outcome.get("error") or "Output verification failed.")
-    return output
+    return str(output).splitlines()[0]
 
 
 def build_document_completion_reply(request_contract, outcomes):

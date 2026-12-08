@@ -422,6 +422,10 @@ def generate_feature_code_map():
         (r"^def build_followup_clarification_provenance", "Validated answer extension for a continuing clarification chain"),
         (r"^def _task_relevant_clarification", "Deterministic task-slot relevance for model-proposed clarification questions"),
         (r"^def _model_answer_compatible", "Independent answer-slot validation before model-confirmed task restoration"),
+        (r"^def _clarification_message_clauses", "Complete-message clause splitting for compound clarification replies"),
+        (r"^def _contains_cancellation_clause", "Cancellation detection across every clause of a compound response"),
+        (r"^def _is_new_task_or_cancel", "Fail-closed rejection of cancellation and unrelated instructions anywhere in a reply"),
+        (r"^def is_compound_clarification_task_switch", "Suppresses document execution when a valid answer is compounded with cancellation or a new task"),
         (r"^def has_pending_clarification", "Validated provenance lookup before creating a new task anchor"),
         (r"^def _pending_clarification", "Persisted provenance, digest, task-relevant questions and exact message-sequence validation"),
         (r"^def validated_clarification_context", "Independent fail-closed context validation"),
@@ -441,6 +445,7 @@ def generate_feature_code_map():
         (r"is_task_relevant_clarification\(", "Host-side task relevance gate for initial and follow-up clarification provenance"),
         (r"pending_chain_exists = has_pending_clarification", "Existing pending task prevents unrelated questions from creating a replacement anchor"),
         (r"validated_clarification_context", "Restoration gated by provenance and answer-slot validation"),
+        (r"compound_clarification_task_switch", "Compound answer plus task-switch blocks the document execution boundary"),
     ])
 
     section("Chat document result contract", "document_contract.py", [
@@ -452,12 +457,19 @@ def generate_feature_code_map():
         (r"^def extract_research_source_references\b", "Actual search-result and fetched-page source references"),
         (r"^def validate_research_document_sources\b", "Citation URL and displayed-title provenance validation"),
         (r"^def _authorize_overwrite_arguments\b", "Exact-destination user authorization before overwrite-enabled tool execution"),
+        (r"^def _overwrite_clause_is_affirmative", "Rejects questions, advice, hypotheticals, conditions and quoted overwrite examples"),
+        (r"^def _explicit_overwrite_target", "Extracts only affirmatively authorized exact normalized destinations"),
         (r"^def execute_tracked_document_tool\b", "Chat authorization, exact overwrite consent, citation grounding, format and artifact-count enforcement"),
         (r"^def build_document_completion_reply\b", "Authoritative artifact completion response"),
     ])
 
     section("MCP document writer", "mcp_server.py", [
-        (r"^def mac_create_document\b", "All-format staged writer, PDF layout and verified publication"),
+        (r"^def _open_document_directory", "Pinned home-relative directory descriptors with no-follow traversal"),
+        (r"^def _assert_pinned_document_directory", "Detects destination-component replacement before publication"),
+        (r"^def _complete_document_transaction", "Host-verification finalization or atomic rollback of a published artifact"),
+        (r"^def mac_create_document\b", "All-format descriptor-staged writer with atomic no-clobber/replace publication"),
+        (r"^def mac_finalize_document_transaction", "Internal host verification commit of a pending publication"),
+        (r"^def mac_rollback_document_transaction", "Internal rollback when host artifact verification fails"),
     ])
 
     output.extend([
@@ -466,10 +478,11 @@ def generate_feature_code_map():
         "1. The chat route captures same-turn web-search results and fetched-page URLs/titles while tools execute.",
         "2. ~document_request_contract~ requires affirmative file-creation intent, resolves requested output formats, and tracks each requested artifact. General prose requests such as ~write about PDF documents~ are not file-creation authorization.",
         "3. Research citation URLs must be present in search results, the fetched page itself, or a user-supplied reference. A displayed Markdown citation label must match the retrieved or user-supplied title; an outgoing link on a fetched page is not itself a retrieved source.",
-        "4. ~mac_create_document~ generates into a temporary sibling directory, verifies the staged output, and only then publishes it using atomic replacement or no-clobber hard-link creation.",
-        "5. PDF long paragraphs and Markdown tables use page-aware layout. ~LongTable~ permits splitting oversized rows as well as rows between pages and repeats table headers.",
-        "6. Chat and manual tool execution use the same host-side artifact verifier before returning a successful document result.",
-        "7. CI checks parsing and extracted content; rendered macOS inspection is still needed for pixel-level clipping and readability.",
+        "4. ~mac_create_document~ traverses the destination with pinned directory descriptors and no-follow opens, writes to a private descriptor-pinned staging directory, validates staged bytes, and publishes with atomic replacement or no-clobber hard-link creation.",
+        "5. Overwrite publication retains the previous inode as a hard-link recovery backup under an exclusive per-destination transaction lock until host verification finalizes or rolls back the transaction.",
+        "6. PDF long paragraphs and Markdown tables use page-aware layout. ~LongTable~ permits splitting oversized rows as well as rows between pages and repeats table headers.",
+        "7. Chat and manual tool execution use the same host-side artifact verifier before returning a successful document result; verification failure triggers rollback when the published identity is unchanged.",
+        "8. CI checks parsing and extracted content; rendered macOS inspection is still needed for pixel-level clipping and readability.",
         "",
     ])
 
@@ -477,6 +490,8 @@ def generate_feature_code_map():
         (r"^\s+def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations\b", "Multi-page PDF paragraphs, large tables, repeated headers and source links"),
         (r"^\s+def test_pdf_splits_a_single_oversized_table_row_across_pages\b", "Single oversized row split across pages"),
         (r"^\s+def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures\b", "Staged non-PDF validation, write/permission failures and existing-file preservation"),
+        (r"^\s+def test_writer_rejects_final_and_intermediate_symlinks_without_following_them\b", "Final and intermediate symlinks are rejected without writing through them"),
+        (r"^\s+def test_pinned_directory_component_swap_is_detected_before_publication\b", "Directory-component swap is detected before a write can escape through a symlink"),
         (r"^\s+def test_strict_csv_failure_does_not_publish_or_replace_existing_file\b", "Malformed CSV does not publish or replace an existing file"),
     ])
 
@@ -498,7 +513,14 @@ def generate_feature_code_map():
         (r"^\s+def test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance\b", "Model continuation flag cannot extend provenance for an unrelated follow-up question"),
         (r"^\s+def test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization\b", "Model-classified unrelated response cannot restore prior document authorization"),
         (r"^\s+def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent\b", "Model overwrite flag cannot replace an existing file without exact-path consent"),
+        (r"^\s+def test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement\b", "Questions, advice, hypotheticals and quoted examples cannot authorize overwrite"),
+        (r"^\s+def test_affirmative_overwrite_consent_normalizes_supported_destination_forms\b", "Exact overwrite consent normalizes relative, home-relative and absolute destination forms"),
+        (r"^\s+def test_overwrite_traversal_does_not_resolve_to_an_authorized_target\b", "Traversal paths cannot resolve to overwrite authorization"),
         (r"^\s+def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat\b", "Explicit exact-destination consent permits verified overwrite"),
+        (r"^\s+def test_compound_clarification_answers_cannot_restore_pdf_or_xlsx_tools\b", "Compound clarification replies cannot restore pending PDF/XLSX task authorization"),
+        (r"^\s+def test_real_writer_rolls_back_existing_file_when_host_verifier_fails_after_publication\b", "Real writer preserves original bytes when host verification fails after publication"),
+        (r"^\s+def test_no_clobber_publication_preserves_a_competing_file_created_after_authorization\b", "No-clobber publication preserves a competing file created after authorization"),
+        (r"^\s+def test_unapproved_overwrite_for_missing_target_uses_no_clobber_writer_mode\b", "Unapproved overwrite on a missing destination is downgraded to no-clobber"),
         (r"^\s+def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary\b", "Unrelated assistant question cannot reach the writer or verifier"),
         (r"^\s+def test_ordinary_assistant_question_does_not_create_task_provenance\b", "Ordinary assistant questions do not acquire task clarification provenance"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
@@ -524,6 +546,8 @@ def generate_feature_code_map():
         (r"^\s+def test_persisted_question_shape_alone_cannot_establish_task_relevance\b", "Persisted question syntax and keyword overlap cannot establish task relevance"),
         (r"^\s+def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question\b", "Model continuation flag is not sufficient to authorize a follow-up question"),
         (r"^\s+def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response\b", "Model answer decision cannot bind an unrelated substantive response"),
+        (r"^\s+def test_model_answer_rejects_compound_cancellation_and_new_task_clauses\b", "High-confidence model answer cannot hide cancellation or independent task clauses"),
+        (r"^\s+def test_validator_independently_rejects_forged_compound_answer_context\b", "Host validator independently rejects a forged compound clarification answer"),
         (r"^\s+def test_unrelated_and_keyword_overlapping_questions_have_no_provenance\b", "Unrelated factual and keyword-overlapping questions remain unbound"),
         (r"^\s+def test_mutated_task_provenance_and_assessment_context_are_rejected\b", "Mutated task IDs, origins, question/answer chains and latest answers fail closed"),
         (r"^\s+def test_cancellation_and_new_assistant_question_break_persisted_chain\b", "Cancellation prevents a later question from inheriting the prior task"),

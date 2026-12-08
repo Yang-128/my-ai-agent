@@ -374,7 +374,7 @@ class PDFGenerationTests(unittest.TestCase):
                     )
             self.assertEqual(target.read_bytes(), original)
 
-            with patch.object(Path, "write_text", side_effect=PermissionError("write denied")):
+            with patch.object(mcp_server.os, "write", side_effect=PermissionError("write denied")):
                 with self.assertRaisesRegex(PermissionError, "write denied"):
                     mcp_server.mac_create_document(
                         "report", "Replacement text.", format="txt",
@@ -382,6 +382,67 @@ class PDFGenerationTests(unittest.TestCase):
                     )
             self.assertEqual(target.read_bytes(), original)
             self.assertEqual(list(Path(directory).glob(".document-*")), [])
+
+    def test_writer_rejects_final_and_intermediate_symlinks_without_following_them(self):
+        with tempfile.TemporaryDirectory(prefix="document-symlink-") as directory:
+            root = Path(directory)
+            home = root / "home"
+            outside = root / "outside"
+            home.mkdir()
+            outside.mkdir()
+            outside_file = outside / "victim.txt"
+            outside_file.write_bytes(b"outside bytes must remain untouched")
+            (home / "redirect").symlink_to(outside, target_is_directory=True)
+            (home / "final.txt").symlink_to(outside_file)
+            with patch.object(mcp_server, "MAC_HOME", home):
+                with self.assertRaises((OSError, ValueError)):
+                    mcp_server.mac_create_document(
+                        "report", "New content.", format="txt", folder="redirect"
+                    )
+                with self.assertRaisesRegex(ValueError, "symbolic link"):
+                    mcp_server.mac_create_document(
+                        "final", "New content.", format="txt", folder=".", overwrite=True
+                    )
+            self.assertEqual(outside_file.read_bytes(), b"outside bytes must remain untouched")
+            self.assertFalse((outside / "report.txt").exists())
+
+    def test_pinned_directory_component_swap_is_detected_before_publication(self):
+        with tempfile.TemporaryDirectory(prefix="document-directory-swap-") as directory:
+            root = Path(directory)
+            home = root / "home"
+            target_directory = home / "target"
+            outside = root / "outside"
+            home.mkdir()
+            target_directory.mkdir()
+            outside.mkdir()
+            outside_file = outside / "report.txt"
+            outside_file.write_bytes(b"outside must remain unchanged")
+            real_assert = mcp_server._assert_pinned_document_directory
+            calls = []
+
+            def swap_after_staging(descriptors, names):
+                calls.append(1)
+                if len(calls) == 2:
+                    moved = home / "target-original"
+                    target_directory.rename(moved)
+                    target_directory.symlink_to(outside, target_is_directory=True)
+                return real_assert(descriptors, names)
+
+            with patch.object(mcp_server, "MAC_HOME", home), patch.object(
+                mcp_server,
+                "_assert_pinned_document_directory",
+                side_effect=swap_after_staging,
+            ):
+                with self.assertRaisesRegex(ValueError, "directory changed"):
+                    mcp_server.mac_create_document(
+                        "report", "Replacement must not escape.", format="txt",
+                        folder="target",
+                    )
+
+            self.assertTrue(target_directory.is_symlink())
+            self.assertEqual(outside_file.read_bytes(), b"outside must remain unchanged")
+            self.assertFalse((outside / "report.txt").exists())
+            self.assertFalse((home / "target-original" / "report.txt").exists())
 
     def test_strict_csv_failure_does_not_publish_or_replace_existing_file(self):
         with tempfile.TemporaryDirectory(prefix="document-csv-") as directory, patch.object(

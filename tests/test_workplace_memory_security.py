@@ -2366,16 +2366,24 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "config: {*k: flow-map-alias-key-secret-20261207, safe: keep-flow-sibling}\n"
                 "notes: keep-flow-map-outer-sibling\n",
                 ["flow-map-alias-key-secret-20261207"],
-                ["notes: keep-flow-map-outer-sibling"],
+                ["safe: keep-flow-sibling", "notes: keep-flow-map-outer-sibling"],
             ),
             (
                 "deployment: architecture\n"
                 "credential_key: &k api_key\n"
                 "config:\n"
-                "  {*k: continuation-flow-alias-key-secret-20261207}\n"
+                "  {*k: continuation-flow-alias-key-secret-20261207, safe: keep-continuation-flow-safe}\n"
                 "notes: keep-continuation-flow-map-sibling\n",
                 ["continuation-flow-alias-key-secret-20261207"],
-                ["notes: keep-continuation-flow-map-sibling"],
+                ["safe: keep-continuation-flow-safe", "notes: keep-continuation-flow-map-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: same-line-redefinition-secret-20261207, replacement: &k safe_name, safe: keep-redefinition-flow-sibling}\n"
+                "notes: keep-same-line-redefinition-sibling\n",
+                ["same-line-redefinition-secret-20261207"],
+                ["safe: keep-redefinition-flow-sibling", "notes: keep-same-line-redefinition-sibling"],
             ),
             (
                 "deployment: architecture\n"
@@ -2387,6 +2395,15 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "notes: keep-explicit-plain-sibling\n",
                 ["explicit-plain-shadow-secret-20261207"],
                 ["notes: keep-explicit-plain-sibling", "&credential fake-anchor-text"],
+            ),
+            (
+                "deployment: architecture\n"
+                "source_value: &credential same-line-shadow-secret-20261207\n"
+                "description: harmless &credential decoy\n"
+                "api_key: *credential\n"
+                "notes: keep-same-line-shadow-sibling\n",
+                ["same-line-shadow-secret-20261207"],
+                ["description: harmless &credential decoy", "notes: keep-same-line-shadow-sibling"],
             ),
             (
                 "deployment: architecture\n"
@@ -2403,6 +2420,29 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "notes: ambiguous-malformed-tail\n",
                 ["unindented-block-secret-20261207"],
                 [],
+            ),
+            (
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "- dash-prefixed-block-secret-20261207\n"
+                "notes: ambiguous-dash-tail\n",
+                ["dash-prefixed-block-secret-20261207"],
+                [],
+            ),
+            (
+                "deployment: architecture\n"
+                "token: bare-token-secret-20261207\n"
+                "secret: bare-secret-value-20261207\n"
+                "github_token: vendor-token-secret-20261207\n"
+                "oauth_token: oauth-token-secret-20261207\n"
+                "notes: keep-generic-token-sibling\n",
+                [
+                    "bare-token-secret-20261207",
+                    "bare-secret-value-20261207",
+                    "vendor-token-secret-20261207",
+                    "oauth-token-secret-20261207",
+                ],
+                ["notes: keep-generic-token-sibling"],
             ),
             (
                 "deployment: architecture\n"
@@ -2448,17 +2488,26 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "config: {*k: retrieval-flow-map-alias-secret-20261207, safe: keep-flow-map-safe-value}\n"
                 "notes: keep-retrieval-flow-map-sibling\n",
                 "retrieval-flow-map-alias-secret-20261207",
-                "keep-retrieval-flow-map-sibling",
+                ("keep-flow-map-safe-value", "keep-retrieval-flow-map-sibling"),
             ),
             (
                 "continuation-flow-map-alias",
                 "deployment: architecture\n"
                 "credential_key: &k api_key\n"
                 "config:\n"
-                "  {*k: retrieval-continuation-flow-map-secret-20261207}\n"
+                "  {*k: retrieval-continuation-flow-map-secret-20261207, safe: keep-continuation-flow-map-safe}\n"
                 "notes: keep-retrieval-continuation-flow-map-sibling\n",
                 "retrieval-continuation-flow-map-secret-20261207",
-                "keep-retrieval-continuation-flow-map-sibling",
+                ("keep-continuation-flow-map-safe", "keep-retrieval-continuation-flow-map-sibling"),
+            ),
+            (
+                "same-line-flow-redefinition",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: retrieval-same-line-redefinition-secret-20261207, replacement: &k safe_name, safe: keep-retrieval-redefinition-flow-sibling}\n"
+                "notes: keep-retrieval-same-line-redefinition\n",
+                "retrieval-same-line-redefinition-secret-20261207",
+                ("keep-retrieval-redefinition-flow-sibling", "keep-retrieval-same-line-redefinition"),
             ),
             (
                 "explicit-plain-shadow",
@@ -2471,6 +2520,16 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "notes: keep-retrieval-explicit-plain-sibling\n",
                 "retrieval-explicit-plain-shadow-secret-20261207",
                 "keep-retrieval-explicit-plain-sibling",
+            ),
+            (
+                "same-line-plain-shadow",
+                "deployment: architecture\n"
+                "source_value: &credential retrieval-same-line-shadow-secret-20261207\n"
+                "description: harmless &credential decoy\n"
+                "api_key: *credential\n"
+                "notes: keep-retrieval-same-line-description\n",
+                "retrieval-same-line-shadow-secret-20261207",
+                ("description: harmless &credential decoy", "keep-retrieval-same-line-description"),
             ),
             (
                 "malformed-explicit-key",
@@ -2489,6 +2548,31 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "notes: ambiguous-malformed-retrieval-tail\n",
                 "retrieval-unindented-block-secret-20261207",
                 None,
+            ),
+            (
+                "malformed-dash-block-scalar",
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "- retrieval-dash-prefixed-block-secret-20261207\n"
+                "notes: ambiguous-dash-retrieval-tail\n",
+                "retrieval-dash-prefixed-block-secret-20261207",
+                None,
+            ),
+            (
+                "generic-token-secret-keys",
+                "deployment: architecture\n"
+                "token: retrieval-bare-token-secret-20261207\n"
+                "secret: retrieval-bare-secret-value-20261207\n"
+                "github_token: retrieval-vendor-token-secret-20261207\n"
+                "oauth_token: retrieval-oauth-token-secret-20261207\n"
+                "notes: keep-generic-token-retrieval-sibling\n",
+                (
+                    "retrieval-bare-token-secret-20261207",
+                    "retrieval-bare-secret-value-20261207",
+                    "retrieval-vendor-token-secret-20261207",
+                    "retrieval-oauth-token-secret-20261207",
+                ),
+                "keep-generic-token-retrieval-sibling",
             ),
             (
                 "normalized-keys",
@@ -2522,7 +2606,12 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertNotIn(secret, rendered)
             preserved = fixture[3]
             if preserved:
-                self.assertIn(preserved, rendered)
+                preserved_values = (
+                    preserved if isinstance(preserved, (tuple, list))
+                    else (preserved,)
+                )
+                for preserved_value in preserved_values:
+                    self.assertIn(preserved_value, rendered)
             self.assertTrue(result["results"])
             self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
 

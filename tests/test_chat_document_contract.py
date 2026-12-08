@@ -99,11 +99,11 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertEqual(
             document_request_contract("What is a PDF?"),
-            {"requested": False, "formats": ("pdf",)},
+            {"requested": False, "formats": (), "artifacts": ()},
         )
         self.assertEqual(
             document_request_contract("How do I create a PDF?"),
-            {"requested": False, "formats": ("pdf",)},
+            {"requested": False, "formats": (), "artifacts": ()},
         )
 
     def test_pdf_result_is_verified_from_disk(self):
@@ -254,7 +254,8 @@ class DocumentRequestContractTests(unittest.TestCase):
     def test_mixed_positive_and_negative_formats_preserve_each_instruction(self):
         contract = document_request_contract("Create a PDF but do not create a DOCX.")
         self.assertTrue(contract["requested"], contract)
-        self.assertEqual(contract["formats"], ("pdf", "docx"))
+        self.assertEqual(contract["formats"], ("pdf",))
+        self.assertEqual(contract["artifacts"], ("pdf",))
         self.assertEqual(contract["prohibited_formats"], ("docx",))
 
         executor = Mock()
@@ -270,6 +271,285 @@ class DocumentRequestContractTests(unittest.TestCase):
                 outcomes,
             )
         executor.assert_not_called()
+
+    def test_negative_language_and_combined_instructional_questions_are_not_authorized(self):
+        prompts = (
+            "There is no need to create a PDF.",
+            "You must not create a PDF.",
+            "You mustn't create a PDF.",
+            "What is a PDF and how do I create one?",
+            "Explain what a PDF is and show me how to create one.",
+        )
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                contract = document_request_contract(prompt)
+                self.assertFalse(contract["requested"], contract)
+                self.assertEqual(contract["artifacts"], ())
+                executor = Mock()
+                with self.assertRaises(ValueError):
+                    execute_tracked_document_tool(
+                        executor,
+                        "mcp_mac_create_document",
+                        {"filename": "report", "format": "pdf"},
+                        prompt,
+                        None,
+                        contract,
+                        [],
+                    )
+                executor.assert_not_called()
+
+    def test_mixed_positive_request_does_not_block_the_permitted_pdf(self):
+        prompt = "Create a PDF but do not create any other documents."
+        contract = document_request_contract(prompt)
+        self.assertTrue(contract["requested"], contract)
+        self.assertEqual(contract["formats"], ("pdf",))
+        self.assertEqual(contract["artifacts"], ("pdf",))
+        self.assertNotIn("prohibited", contract)
+
+        executor = Mock(return_value="Document created successfully: /unused")
+        outcomes = []
+        with patch("document_contract.verify_document_artifact", return_value={
+            "success": True,
+            "format": "pdf",
+            "path": "/tmp/report.pdf",
+            "size": 10,
+            "library_path": None,
+        }):
+            execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                {"filename": "report", "format": "pdf"},
+                prompt,
+                None,
+                contract,
+                outcomes,
+            )
+        executor.assert_called_once()
+
+        with self.assertRaisesRegex(ValueError, "requested PDF"):
+            execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                {"filename": "extra", "format": "docx"},
+                prompt,
+                None,
+                contract,
+                outcomes,
+            )
+
+    def test_source_first_conversion_requests_keep_the_target_format(self):
+        cases = {
+            "Using the uploaded PDF as source, create an Excel spreadsheet.": ("xlsx",),
+            "Based on this PDF, create a Word document.": ("docx",),
+            "Using the DOCX as input, generate a PDF.": ("pdf",),
+        }
+        for prompt, expected in cases.items():
+            with self.subTest(prompt=prompt):
+                contract = document_request_contract(prompt)
+                self.assertTrue(contract["requested"], contract)
+                self.assertEqual(contract["formats"], expected)
+                self.assertEqual(contract["artifacts"], expected)
+
+    def test_separate_output_clauses_are_all_preserved(self):
+        contract = document_request_contract(
+            "Create a report as PDF. Also create a DOCX copy."
+        )
+        self.assertTrue(contract["requested"], contract)
+        self.assertEqual(contract["formats"], ("pdf", "docx"))
+        self.assertEqual(contract["artifacts"], ("pdf", "docx"))
+
+    def test_multiple_same_format_artifacts_have_separate_expectations(self):
+        contract = document_request_contract(
+            "Create two separate PDF reports: one for sales and one for marketing."
+        )
+        self.assertTrue(contract["requested"], contract)
+        self.assertEqual(contract["formats"], ("pdf",))
+        self.assertEqual(contract["artifacts"], ("pdf", "pdf"))
+
+        report_a = str(Path.home() / "Documents" / "My AI Agent" / "sales.pdf")
+        report_b = str(Path.home() / "Documents" / "My AI Agent" / "marketing.pdf")
+        duplicated = build_document_completion_reply(contract, [
+            {"success": True, "format": "pdf", "path": report_a, "size": 100},
+            {"success": True, "format": "pdf", "path": report_a, "size": 100},
+        ])
+        self.assertIn("1 remaining", duplicated)
+        self.assertIn("Not created or not verified", duplicated)
+
+        complete = build_document_completion_reply(contract, [
+            {"success": True, "format": "pdf", "path": report_a, "size": 100},
+            {"success": True, "format": "pdf", "path": report_b, "size": 120},
+        ])
+        self.assertIn("Created and verified:", complete)
+        self.assertEqual(complete.count("**PDF**"), 2)
+        self.assertNotIn("Not created or not verified", complete)
+
+    def test_execution_wrapper_limits_attempts_to_requested_same_format_count(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-count-", dir=str(documents_root)) as directory:
+            folder = Path(directory).relative_to(Path.home()).as_posix()
+            prompt = "Create two separate TXT files."
+            contract = document_request_contract(prompt)
+            self.assertEqual(contract["artifacts"], ("txt", "txt"))
+            outcomes = []
+
+            def create(name, arguments, user_message, reference_time):
+                return mcp_server.mac_create_document(
+                    arguments["filename"],
+                    arguments["content"],
+                    format=arguments["format"],
+                    folder=arguments["folder"],
+                )
+
+            for filename, content in (
+                ("sales", "Sales report body."),
+                ("marketing", "Marketing report body."),
+            ):
+                execute_tracked_document_tool(
+                    create,
+                    "mcp_mac_create_document",
+                    {
+                        "filename": filename,
+                        "content": content,
+                        "format": "txt",
+                        "folder": folder,
+                    },
+                    prompt,
+                    None,
+                    contract,
+                    outcomes,
+                )
+
+            with self.assertRaisesRegex(ValueError, "contains 2"):
+                execute_tracked_document_tool(
+                    create,
+                    "mcp_mac_create_document",
+                    {
+                        "filename": "extra",
+                        "content": "Unrequested third file.",
+                        "format": "txt",
+                        "folder": folder,
+                    },
+                    prompt,
+                    None,
+                    contract,
+                    outcomes,
+                )
+            self.assertEqual(len([item for item in outcomes if item["success"]]), 2)
+            self.assertFalse((Path(directory) / "extra.txt").exists())
+
+    def test_writer_rejects_symlink_destination_before_overwrite(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-symlink-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            protected = root / "original.pdf"
+            protected.write_bytes(b"original bytes must remain unchanged")
+            (root / "report.pdf").symlink_to(protected)
+
+            with self.assertRaisesRegex(ValueError, "symbolic link"):
+                mcp_server.mac_create_document(
+                    "report",
+                    "# Replacement\n\nThis must not overwrite the target.",
+                    format="pdf",
+                    folder=root.relative_to(Path.home()).as_posix(),
+                    overwrite=True,
+                )
+            self.assertEqual(
+                protected.read_bytes(),
+                b"original bytes must remain unchanged",
+            )
+            self.assertTrue((root / "report.pdf").is_symlink())
+
+    def test_verifier_rejects_a_structurally_valid_but_incomplete_docx(self):
+        from docx import Document
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-incomplete-docx-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            path = root / "partial.docx"
+            document = Document()
+            document.add_paragraph("Only the first heading is present.")
+            document.save(path)
+            outcome = verify_document_artifact(
+                f"Document created successfully: {path}",
+                {
+                    "format": "docx",
+                    "filename": "partial",
+                    "folder": root.relative_to(Path.home()).as_posix(),
+                    "content": "Only the first heading is present.\nThe required conclusion is missing.",
+                },
+            )
+        self.assertFalse(outcome["success"])
+        self.assertIn("does not contain all requested content", outcome["error"])
+
+    def test_verifier_rejects_script_only_html(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-script-html-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            path = root / "script-only.html"
+            path.write_text(
+                "<html><body><script>hidden payload</script></body></html>",
+                encoding="utf-8",
+            )
+            outcome = verify_document_artifact(
+                f"Document created successfully: {path}",
+                {
+                    "format": "html",
+                    "filename": "script-only",
+                    "folder": root.relative_to(Path.home()).as_posix(),
+                    "content": "<html><body><script>hidden payload</script></body></html>",
+                },
+            )
+        self.assertFalse(outcome["success"])
+        self.assertIn("no visible text", outcome["error"])
+
+    def test_verifier_rejects_malformed_csv_quotes(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-bad-csv-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            path = root / "malformed.csv"
+            malformed = 'name,value\n"unterminated,value\n'
+            path.write_text(malformed, encoding="utf-8")
+            outcome = verify_document_artifact(
+                f"Document created successfully: {path}",
+                {
+                    "format": "csv",
+                    "filename": "malformed",
+                    "folder": root.relative_to(Path.home()).as_posix(),
+                    "content": malformed,
+                },
+            )
+        self.assertFalse(outcome["success"])
+        self.assertIn("csv.Error", outcome["error"])
+
+    def test_formula_only_xlsx_is_verified_without_cached_values(self):
+        from openpyxl import Workbook
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-formula-xlsx-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            path = root / "formula.xlsx"
+            workbook = Workbook()
+            workbook.active["A1"] = "=1+1"
+            workbook.save(path)
+            content = json.dumps({
+                "sheets": [{"name": "Sheet", "rows": [["=1+1"]]}]
+            })
+            outcome = verify_document_artifact(
+                f"Document created successfully: {path}",
+                {
+                    "format": "xlsx",
+                    "filename": "formula",
+                    "folder": root.relative_to(Path.home()).as_posix(),
+                    "content": content,
+                },
+            )
+        self.assertTrue(outcome["success"], outcome)
 
     def test_partial_multi_format_success_reports_missing_format(self):
         reply = build_document_completion_reply(

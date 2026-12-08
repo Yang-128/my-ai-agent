@@ -2363,7 +2363,7 @@ SECRET_PATTERNS = (
     # closing delimiters fail closed through the end of the source.
     (re.compile(
         r"(?is)(?:-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----.*?(?:-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----|\Z)|"
-        r"-----BEGIN[ \t]+PGP[ \t]+(?P<kind>PRIVATE|SECRET)[ \t]+(?:(?P<sub>SUB))?KEY[ \t]+BLOCK-----.*?(?:-----END[ \t]+PGP[ \t]+(?P=kind)[ \t]+(?:(?P=sub))?KEY[ \t]+BLOCK-----|\Z))"
+        r"-----BEGIN[ \t]+PGP[ \t]+(?P<kind>PRIVATE|SECRET)[ \t]+(?:(?P<sub>SUB))?KEY[ \t]+BLOCK-----[^\r\n]*(?:\r\n|\r|\n|\Z).*?(?:(?<![^\r\n])[ \t]*-----END[ \t]+PGP[ \t]+(?P=kind)[ \t]+(?:(?P=sub))?KEY[ \t]+BLOCK-----[ \t]*(?=[\r\n]|\Z)|\Z))"
     ), "[REDACTED_PRIVATE_KEY]"),
     (re.compile(r"(?i)\b(authorization\s*[:=]\s*)(?:bearer|basic)\s+[^\s,;]+"),
      r"\1[REDACTED_AUTH_CREDENTIAL]"),

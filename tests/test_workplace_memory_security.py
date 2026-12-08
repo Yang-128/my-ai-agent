@@ -3024,7 +3024,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
              "prefix\n-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
              "PGP_MISMATCHED_PRIVATE_SENTINEL\n"
              "-----END PGP SECRET KEY BLOCK-----\n"
-             "PGP_MISMATCHED_TRAILING_SENTINEL\n"),
+             "-----END PGP PRIVATE KEY BLOCK-----PGP_MALFORMED_FOOTER_SUFFIX_SENTINEL_PGP_MISMATCHED_TRAILING_SENTINEL\n"),
         ]
         for label, source in cases:
             with self.subTest(label=label):
@@ -3055,7 +3055,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         rendered = _redact(source)
 
         self.assertNotIn("PGP_CRLF_PRIVATE_SENTINEL", rendered)
-        self.assertNotIn("BEGIN PGP", rendered.split("PGP_PUBLIC_MATERIAL_PRESERVE_SENTINEL")[0])
+        self.assertNotIn(private, rendered)
         self.assertIn(public, rendered)
         self.assertIn("SAFE_BEFORE_CRLF_BLOCK", rendered)
         self.assertIn("SAFE_BETWEEN_BLOCKS", rendered)

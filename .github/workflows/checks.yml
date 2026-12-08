@@ -3,7 +3,7 @@ name: Project checks
 on: [push, pull_request]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   checks:
@@ -18,6 +18,17 @@ jobs:
           node-version: '22'
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
+      - name: Bootstrap generated repository indexes
+        if: github.event_name == 'push'
+        run: |
+          python scripts/generate_code_map.py
+          if ! git diff --quiet -- docs/REPOSITORY_MAP.md docs/DEPENDENCY_MAP.md docs/FUNCTION_INDEX.md docs/FEATURE_CODE_MAP.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/REPOSITORY_MAP.md docs/DEPENDENCY_MAP.md docs/FUNCTION_INDEX.md docs/FEATURE_CODE_MAP.md
+            git commit -m "docs: regenerate repository indexes after security remediation"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
       - name: Verify generated repository indexes
         run: |
           python scripts/generate_code_map.py

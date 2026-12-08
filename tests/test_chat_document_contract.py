@@ -811,6 +811,7 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertIn("not created or could not be verified", reply)
         self.assertIn("refusing to create a Word document substitute", reply)
+        self.assertEqual(outcomes[0]["required_formats"], ["pdf"])
 
     def test_explicit_prohibition_blocks_document_tool_execution(self):
         outcomes = []

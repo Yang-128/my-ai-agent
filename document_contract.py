@@ -978,7 +978,13 @@ def execute_tracked_document_tool(
             f"The user requested {expected}; refusing to create a "
             f"{FORMAT_LABELS.get(fmt, fmt.upper())} substitute."
         )
-        outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
+        outcomes.append({
+            "success": False,
+            "format": fmt,
+            "required_formats": list(requested_formats),
+            "status": "skipped",
+            "error": error,
+        })
         raise ValueError(error)
 
     expected_artifacts = request_contract.get("artifacts", ())
@@ -1127,7 +1133,9 @@ def build_document_completion_reply(request_contract, outcomes):
             if not count:
                 continue
             format_outcomes = [
-                item for item in outcomes if item.get("format") == fmt
+                item for item in outcomes
+                if item.get("format") == fmt
+                or fmt in item.get("required_formats", ())
             ]
             failure = next(
                 (item for item in reversed(format_outcomes) if not item.get("success")),

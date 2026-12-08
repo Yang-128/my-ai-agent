@@ -60,6 +60,7 @@ def file_purpose(name):
         'docs/PROVIDER_CONFIGURATION.md': 'Provider configuration.',
         'docs/GMAIL_AND_TOOL_LOADING.md': 'docs GMAIL AND TOOL LOADING.',
         ".github/workflows/checks.yml": "Runs offline checks on pushes and pull requests.",
+        ".github/workflows/issue-117-regenerate-docs.yml": "Temporary PR artifact export for regenerated documentation indexes.",
         "scripts/check.py": "Checks source syntax and runs the offline unit suite.",
         "tests/test_storage.py": "Tests conversation persistence with a temporary database.",
         ".env.example": "Template for local environment variables.",

@@ -2503,11 +2503,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "keep-retrieval-normalized-key-sibling",
             ),
         ]
-        list_conversations.return_value = [
-            {"id": fixture[0]} for fixture in fixtures
-        ]
-        get_conversation.side_effect = [
-            {
+        for fixture in fixtures:
+            list_conversations.return_value = [{"id": fixture[0]}]
+            get_conversation.return_value = {
                 "title": "Deployment architecture",
                 "updated_at": "2026-12-07",
                 "messages": [{
@@ -2516,21 +2514,17 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     "content": fixture[1],
                 }],
             }
-            for fixture in fixtures
-        ]
 
-        result = search_project_memory("deployment architecture")
-        rendered = str(result)
-
-        for fixture in fixtures:
+            result = search_project_memory("deployment architecture")
+            rendered = str(result)
             secrets = fixture[2]
             for secret in secrets if isinstance(secrets, tuple) else (secrets,):
                 self.assertNotIn(secret, rendered)
             preserved = fixture[3]
             if preserved:
                 self.assertIn(preserved, rendered)
-        self.assertTrue(result["results"])
-        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+            self.assertTrue(result["results"])
+            self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
 
 if __name__ == "__main__":
     unittest.main()

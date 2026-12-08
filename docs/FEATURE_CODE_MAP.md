@@ -61,14 +61,14 @@
 ### Clarification provenance and validation — `intent_assessment.py`
 
 - **L166** Deterministic task-slot relevance for model-proposed clarification questions: `def _task_relevant_clarification(`
-- **L318** Independent answer-slot validation before model-confirmed task restoration: `def _model_answer_compatible(answer: str, pending: dict[str, Any]) -> bool:`
-- **L375** Validated provenance lookup before creating a new task anchor: `def has_pending_clarification(`
-- **L493** Server-owned provenance anchored to the originating user message: `def build_initial_clarification_provenance(`
-- **L519** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
-- **L563** Independent fail-closed context validation: `def validated_clarification_context(`
-- **L642** Persisted provenance, digest, task-relevant questions and exact message-sequence validation: `def _pending_clarification(`
-- **L801** Deterministic pending-answer classification: `def assess_intent(`
-- **L888** Deterministic pending-answer classification: `def assess_intent_with_model(`
+- **L325** Independent answer-slot validation before model-confirmed task restoration: `def _model_answer_compatible(answer: str, pending: dict[str, Any]) -> bool:`
+- **L392** Validated provenance lookup before creating a new task anchor: `def has_pending_clarification(`
+- **L510** Server-owned provenance anchored to the originating user message: `def build_initial_clarification_provenance(`
+- **L536** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
+- **L580** Independent fail-closed context validation: `def validated_clarification_context(`
+- **L659** Persisted provenance, digest, task-relevant questions and exact message-sequence validation: `def _pending_clarification(`
+- **L819** Deterministic pending-answer classification: `def assess_intent(`
+- **L906** Deterministic pending-answer classification: `def assess_intent_with_model(`
 
 ### Clarification provenance persistence — `storage.py`
 
@@ -80,8 +80,6 @@
 
 - **L42** Restoration gated by provenance and answer-slot validation: `validated_clarification_context,`
 - **L44** Continuation state appended only after task relevance is validated: `build_followup_clarification_provenance,`
-- **L45** Existing pending task prevents unrelated questions from creating a replacement anchor: `has_pending_clarification,`
-- **L46** Host-side task relevance gate for initial and follow-up clarification provenance: `is_task_relevant_clarification,`
 - **L567** Validation before restoring the original task and document authorization: `def chat(request: ChatRequest):`
 - **L687** Restoration gated by provenance and answer-slot validation: `clarification_context = validated_clarification_context(`
 - **L700** Existing pending task prevents unrelated questions from creating a replacement anchor: `pending_chain_exists = has_pending_clarification(`
@@ -168,12 +166,12 @@
 - **L403** Cancellation terminates the old clarification chain: `def test_cancellation_between_clarifications_terminates_the_old_chain(self):`
 - **L414** Task context is independently matched before restoration: `def test_stale_or_mutated_assessment_context_is_rejected(self):`
 - **L430** Unrelated factual and keyword-overlapping questions remain unbound: `def test_unrelated_and_keyword_overlapping_questions_have_no_provenance(self):`
-- **L451** Mutated task IDs, origins, question/answer chains and latest answers fail closed: `def test_mutated_task_provenance_and_assessment_context_are_rejected(self):`
-- **L496** Cancellation prevents a later question from inheriting the prior task: `def test_cancellation_and_new_assistant_question_break_persisted_chain(self):`
-- **L515** Persisted question syntax and keyword overlap cannot establish task relevance: `def test_persisted_question_shape_alone_cannot_establish_task_relevance(self):`
-- **L534** Model continuation flag is not sufficient to authorize a follow-up question: `def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question(self):`
-- **L555** Model answer decision cannot bind an unrelated substantive response: `def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):`
-- **L770** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
+- **L476** Mutated task IDs, origins, question/answer chains and latest answers fail closed: `def test_mutated_task_provenance_and_assessment_context_are_rejected(self):`
+- **L521** Cancellation prevents a later question from inheriting the prior task: `def test_cancellation_and_new_assistant_question_break_persisted_chain(self):`
+- **L540** Persisted question syntax and keyword overlap cannot establish task relevance: `def test_persisted_question_shape_alone_cannot_establish_task_relevance(self):`
+- **L559** Model continuation flag is not sufficient to authorize a follow-up question: `def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question(self):`
+- **L580** Model answer decision cannot bind an unrelated substantive response: `def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):`
+- **L795** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 

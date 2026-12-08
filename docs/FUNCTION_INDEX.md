@@ -538,20 +538,20 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 26 | function | `git_output` |
 | 33 | function | `safe_path` |
 | 41 | function | `file_purpose` |
-| 162 | function | `inventory` |
-| 195 | function | `python_symbols` |
-| 203 | function | `python_symbols.walk` |
-| 226 | function | `js_symbols` |
-| 261 | function | `rust_symbols` |
-| 294 | function | `imports` |
-| 308 | function | `javascript_imports` |
-| 324 | function | `rust_imports` |
-| 333 | function | `frontend_external_assets` |
-| 340 | function | `declared_dependencies` |
-| 369 | function | `generate_feature_code_map` |
-| 392 | function | `generate_feature_code_map.read_lines` |
-| 399 | function | `generate_feature_code_map.section` |
-| 505 | function | `main` |
+| 166 | function | `inventory` |
+| 199 | function | `python_symbols` |
+| 207 | function | `python_symbols.walk` |
+| 230 | function | `js_symbols` |
+| 265 | function | `rust_symbols` |
+| 298 | function | `imports` |
+| 312 | function | `javascript_imports` |
+| 328 | function | `rust_imports` |
+| 337 | function | `frontend_external_assets` |
+| 344 | function | `declared_dependencies` |
+| 373 | function | `generate_feature_code_map` |
+| 396 | function | `generate_feature_code_map.read_lines` |
+| 403 | function | `generate_feature_code_map.section` |
+| 509 | function | `main` |
 
 ### `scripts/smoke_coding_sandbox.py`
 

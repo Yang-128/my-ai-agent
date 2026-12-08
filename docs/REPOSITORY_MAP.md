@@ -23,9 +23,9 @@ Inventory entries: **128** (tracked and visible untracked files).
 | `coding_chain.py` | Python | Bounded multi-provider coding stages and workplace-memory handoff. | tracked |
 | `coding_checkpoints.py` | Python | Persistent checkpoints for resumable isolated coding sessions. | tracked |
 | `coding_routes.py` | Python | Local coding-mode API routes, run lifecycle, and approvals. | tracked |
-| `coding_sandbox/Dockerfile` | Other | Repository support asset at coding_sandbox/Dockerfile. | tracked |
-| `coding_sandbox/policy.py` | Python | Python module for policy. | tracked |
-| `coding_sandbox/worker.py` | Python | Python module for worker. | tracked |
+| `coding_sandbox/Dockerfile` | Other | Builds the isolated coding workspace image with pinned Node.js and Python runtimes, trusted worker helpers, and a non-root writable workspace. | tracked |
+| `coding_sandbox/policy.py` | Python | Defines the coding workspace source allowlist, path-safety checks, and per-file and aggregate source limits. | tracked |
+| `coding_sandbox/worker.py` | Python | Implements trusted in-container file listing, reading, searching, snapshotting, and bounded edits for the isolated coding workspace. | tracked |
 | `dist/backend` | Other | Packaged backend executable for desktop distribution. | tracked |
 | `docs/ARCHITECTURE.md` | Documentation | Implemented system components and architectural boundaries. | tracked |
 | `docs/CLEANUP_AUDIT.md` | Documentation | Cleanup findings, risks, and investigation candidates. | tracked |
@@ -63,7 +63,7 @@ Inventory entries: **128** (tracked and visible untracked files).
 | `scripts/check.py` | Python | Checks source syntax and runs the offline unit suite. | tracked |
 | `scripts/generate_code_map.py` | Python | Generates repository, symbol, feature, and dependency indexes. | tracked |
 | `scripts/smoke_coding_sandbox.py` | Python | Project maintenance script for smoke coding sandbox. | tracked |
-| `scripts/start-coding.sh` | Other | Repository support asset at scripts/start-coding.sh. | tracked |
+| `scripts/start-coding.sh` | Other | Starts the separate loopback-only Coding Mode listener on port 8001 and issues a per-session token without restarting the main application. | tracked |
 | `scripts/start-web.sh` | Other | Starts the local web development workflow. | tracked |
 | `src-tauri/.gitignore` | Other | Excludes generated Rust and Tauri build artifacts. | tracked |
 | `src-tauri/Cargo.lock` | Other | Locked Rust dependency versions. | tracked |

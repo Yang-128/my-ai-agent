@@ -19,6 +19,7 @@ class GeneratedCodeMapTests(unittest.TestCase):
                 generate_code_map.DOCS = previous_docs
 
         self.assertNotIn("Lnull", generated)
+        self.assertEqual(generated.count("### Chat document result contract"), 1)
         self.assertIn("Chat research source capture", generated)
         self.assertIn("Chat document result contract", generated)
         self.assertIn("validate_research_document_sources", generated)

@@ -413,13 +413,6 @@ def generate_feature_code_map():
         (r'\b(?:get_daily_usage|get_turn_usage|record_usage)\(', "Storage interaction"),
     ])
 
-    section("Chat document result contract", "document_contract.py", [
-        (r"^def document_request_contract", "Document creation request and output-format classifier"),
-        (r"^def verify_document_artifact", "Saved path and output-format verification"),
-        (r"^def execute_tracked_document_tool", "MCP execution and verified-result tracking"),
-        (r"^def build_document_completion_reply", "Authoritative artifact completion response"),
-    ])
-
     section("Chat research source capture", "chat.py", [
         (r"^\s*def execute_with_research_capture\b", "Request-scoped source URL/title capture from search/fetch tool results"),
     ])

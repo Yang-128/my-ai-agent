@@ -818,7 +818,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1488 | function | `ChatDocumentOutcomeIntegrationTests.test_multiturn_clarification_restores_both_document_writers` |
 | 1612 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
 | 1649 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
-| 1673 | function | `ChatDocumentOutcomeIntegrationTests.test_ordinary_assistant_question_does_not_extend_document_task_provenance` |
+| 1673 | function | `ChatDocumentOutcomeIntegrationTests.test_ordinary_assistant_question_does_not_create_task_provenance` |
 | 1743 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary` |
 | 1798 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary.select_tools` |
 | 1833 | class | `ManualDocumentToolVerificationTests` |

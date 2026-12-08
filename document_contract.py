@@ -140,8 +140,9 @@ def document_request_contract(message):
 
     # A negative-only request is not a creation request. Mixed instructions
     # such as "create a PDF but do not create a DOCX" retain the positive PDF.
-    contract = {"requested": requested, "formats": formats}
-    if prohibited_all or (negative_matches and not requested):
+    negative_only = bool(negative_matches and not requested)
+    contract = {"requested": requested, "formats": () if negative_only else formats}
+    if prohibited_all or negative_only:
         contract["prohibited"] = True
     elif prohibited_formats:
         contract["prohibited_formats"] = prohibited_formats

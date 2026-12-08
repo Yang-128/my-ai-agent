@@ -162,6 +162,223 @@ def _is_single_pending_question(content: str) -> bool:
     )
 
 
+
+def _task_relevant_clarification(
+    question: str,
+    original_request: str,
+    accepted_answers: list[str] | None = None,
+) -> bool:
+    """Accept only clarification questions that elicit a task-relevant missing input.
+
+    This is a deterministic host-side boundary. Question shape, topical keyword
+    overlap, and a model's continuation flag are not evidence of task relevance.
+    """
+    if (
+        not isinstance(original_request, str)
+        or not original_request.strip()
+        or not _is_single_pending_question(question)
+    ):
+        return False
+
+    question_text = _pending_question_text(question)
+    q = " ".join(question_text.casefold().split())
+    task = " ".join(original_request.casefold().split())
+    answers = " ".join(
+        item.casefold() for item in (accepted_answers or [])
+        if isinstance(item, str)
+    )
+    context = f"{task} {answers}"
+
+    if re.search(
+        r"\b(?:quick explanation|more information|advice about|advice on|"
+        r"explain(?:ation)?|tell me about|overview of|learn about|"
+        r"what is the best|which .{1,60} are best)\b",
+        q,
+    ):
+        return False
+
+    if not re.match(
+        r"^(?:what|which|who|where|when|how|does|do|is|are|would|could|can|should)\b",
+        q,
+    ):
+        return False
+
+    comparison_task = bool(re.search(
+        r"\b(?:research|compare|comparison|evaluate|assess|analy[sz]e|"
+        r"shortlist|review|tools?|software|vendors?|solutions?|products?|"
+        r"services?|options|alternatives)\b",
+        task,
+    ))
+    group_or_project_task = bool(re.search(
+        r"\b(?:group|team|organization|organisation|nonprofit|charit|"
+        r"volunteer|project|business|company|community)\w*\b",
+        task,
+    ))
+    document_task = bool(re.search(
+        r"\b(?:document|report|file|pdf|docx|xlsx|spreadsheet|memo|"
+        r"essay|email|letter|presentation|slides?)\b",
+        task,
+    ))
+    writing_task = bool(re.search(
+        r"\b(?:write|draft|compose|edit|correct|revise|rewrite|summari[sz]e|"
+        r"essay|memo|email|letter|report|document|presentation)\b",
+        task,
+    ))
+    interview_task = bool(re.search(
+        r"\b(?:interview|resume|résumé|cv|career|job|hiring|recruit|"
+        r"occupation|position)\b",
+        task,
+    ))
+    research_scope = comparison_task or bool(re.search(
+        r"\b(?:research|study|investigate|analysis|analy[sz]e|travel|trip|"
+        r"market|regional|geographic|location)\b",
+        task,
+    ))
+
+    if re.search(r"\b(?:budget|cost|price|pricing|spend|funding|free|paid)\b", q):
+        return comparison_task or (group_or_project_task and document_task)
+
+    if re.search(
+        r"\b(?:nonprofit|non-profit|charit(?:y|able)|tax[- ]exempt|"
+        r"registered status|organization status)\b",
+        q,
+    ):
+        return group_or_project_task and document_task
+
+    if re.search(r"\b(?:province|provinces|state|states|country|countries|region|regions|city|cities|location)\b", q):
+        return research_scope
+
+    if re.search(r"\b(?:role|position|job|occupation|career)\b", q):
+        return interview_task
+
+    if re.search(r"\b(?:seniority|level)\b", q):
+        return interview_task
+
+    if re.search(r"\b(?:programming language|coding language|tech stack)\b", q):
+        return interview_task or bool(re.search(
+            r"\b(?:software|programming|coding|developer|engineering|technical)\b",
+            context,
+        ))
+
+    if re.search(r"\b(?:privacy|security|data access|data retention|permissions?)\b", q):
+        return bool(re.search(
+            r"\b(?:privacy|security|permissions?|data access|data retention)\b",
+            task,
+        ))
+
+    if re.search(
+        r"\b(?:format|style|tone|length|structure|full revision|"
+        r"targeted suggestions|email or memo|memo or email)\b",
+        q,
+    ):
+        task_already_specifies_format = bool(re.search(
+            r"\b(?:pdf|docx|xlsx|pptx|csv|markdown|word document|"
+            r"excel workbook|powerpoint presentation)\b",
+            task,
+        ))
+        return writing_task and not task_already_specifies_format
+
+    if re.search(r"\b(?:audience|readers?|age range|reading level)\b", q):
+        return writing_task or document_task
+
+    if re.search(
+        r"\b(?:what should (?:the )?(?:report|document|file|presentation) "
+        r"(?:cover|include|focus on)|what (?:content|subject|topic) "
+        r"(?:should|would)|which (?:folder|directory)|where should "
+        r"(?:i|we) save|what (?:file )?name should)\b",
+        q,
+    ):
+        return document_task
+
+    if re.search(
+        r"\b(?:which .{1,70} should (?:i|we) compare|which .{1,70} "
+        r"should (?:the )?(?:comparison|research) cover|what criteria|"
+        r"which criteria|what factors|which factors|what priorities)\b",
+        q,
+    ):
+        return comparison_task
+
+    if re.search(r"\b(?:shortlist|free options|paid options|selection criteria)\b", q):
+        return comparison_task or (group_or_project_task and document_task)
+
+    return False
+
+
+def is_task_relevant_clarification(question: str, context: dict[str, Any] | None) -> bool:
+    """Public host check for a model-proposed question against validated task context."""
+    if not isinstance(context, dict):
+        return False
+    return _task_relevant_clarification(
+        question,
+        context.get("original_request"),
+        context.get("answers") if isinstance(context.get("answers"), list) else [],
+    )
+
+
+def _model_answer_compatible(answer: str, pending: dict[str, Any]) -> bool:
+    """Independently constrain model-confirmed answers to the pending question's slot."""
+    if not isinstance(answer, str) or not answer.strip() or not isinstance(pending, dict):
+        return False
+    question = pending.get("clarification_question") or pending.get("pending_question_content") or ""
+    question = _pending_question_text(str(question))
+    normalized = " ".join(answer.casefold().split()).strip(" .,!;:")
+    if not normalized or "?" in normalized:
+        return False
+
+    if (
+        _is_unambiguous_answer_fragment(answer, question)
+        or _is_contextual_format_answer(answer, question)
+    ):
+        return True
+
+    q = question.casefold()
+    if re.search(r"\b(?:budget|cost|price|pricing|spend|funding)\b", q):
+        return bool(re.search(
+            r"\b(?:free|no cost|zero cost|low cost|paid|unlimited budget|"
+            r"no fixed budget|under \d+|less than \d+|up to \d+)\b|"
+            r"(?:[$£€]\s?\d|\b\d+(?:\.\d+)?\s?(?:usd|cad|aud|eur|gbp|dollars?|per month|per year))",
+            normalized,
+        ))
+
+    if re.search(r"\b(?:country|countries|province|provinces|state|states|region|regions)\b", q):
+        locations = {
+            "canada", "united states", "usa", "us", "united kingdom", "uk",
+            "australia", "new zealand", "ireland", "france", "germany",
+            "japan", "india", "singapore", "europe", "north america",
+            "british columbia", "alberta", "saskatchewan", "manitoba",
+            "ontario", "quebec", "québec", "new brunswick",
+            "nova scotia", "prince edward island", "newfoundland and labrador",
+            "yukon", "northwest territories", "nunavut",
+        }
+        return normalized in locations
+
+    if re.search(r"\b(?:role|position|job|occupation|career)\b", q):
+        return bool(re.search(
+            r"\b(?:engineer(?:ing)?|developer|analyst|designer|manager|"
+            r"researcher|consultant|accountant|nurse|teacher|technician|"
+            r"administrator|architect|coordinator|director|specialist|"
+            r"scientist|assistant|sales|marketing|product|operations|support|"
+            r"intern(?:ship)?|software|hardware|finance|human resources)\b",
+            normalized,
+        ))
+
+    if re.search(r"\b(?:privacy|security|data access|permissions?|aspect|area)\b", q):
+        return normalized in {
+            "data access", "access controls", "permissions", "sharing",
+            "data sharing", "data retention", "encryption", "authentication",
+            "authorization", "account security", "privacy settings",
+        }
+
+    return False
+
+
+def has_pending_clarification(
+    history: list[dict[str, Any]] | None,
+    conversation_id: str | None = None,
+) -> bool:
+    """Return whether the latest assistant turn has valid task-bound provenance."""
+    return _pending_clarification(history, conversation_id) is not None
+
 def _is_contextual_format_answer(message: str, question: str | None) -> bool:
     """Keep format/style instructions as answers when that is what was asked."""
     if not question or not _FORMAT_QUESTION_RE.search(question):
@@ -402,6 +619,8 @@ def validated_clarification_context(
             or _is_contextual_format_answer(answer, pending["clarification_question"])
         ):
             return None
+    elif not _model_answer_compatible(answer, pending):
+        return None
     return {
         **pending,
         "answer": answer,
@@ -502,7 +721,15 @@ def _pending_clarification(
     ]
     questions: list[str] = []
     answers: list[str] = []
-    for record in question_history:
+    for record in answer_history:
+        if not isinstance(record, dict):
+            return None
+        answer_text = record.get("content")
+        if not isinstance(answer_text, str) or not answer_text.strip():
+            return None
+        answers.append(answer_text)
+
+    for index, record in enumerate(question_history):
         if not isinstance(record, dict):
             return None
         question_id = record.get("message_id")
@@ -512,23 +739,28 @@ def _pending_clarification(
             or question_id <= 0
             or not isinstance(question_text, str)
             or not _is_single_pending_question(question_text)
+            or not _task_relevant_clarification(
+                question_text, original_request, answers[:index]
+            )
+        ):
+            return None
+        if index < len(answers) and not _model_answer_compatible(
+            answers[index],
+            {
+                "clarification_question": _pending_question_text(question_text),
+                "answers": answers[:index],
+                "original_request": original_request,
+            },
         ):
             return None
         expected_sequence.append((question_id, "assistant", question_text))
         questions.append(_pending_question_text(question_text))
+
     for index, record in enumerate(answer_history):
-        if not isinstance(record, dict):
-            return None
         answer_id = record.get("message_id")
         answer_text = record.get("content")
-        if (
-            not isinstance(answer_id, int)
-            or answer_id <= 0
-            or not isinstance(answer_text, str)
-            or not answer_text.strip()
-        ):
+        if not isinstance(answer_id, int) or answer_id <= 0:
             return None
-        answers.append(answer_text)
         expected_sequence.insert(
             2 + index * 2,
             (answer_id, "user", answer_text),
@@ -730,11 +962,7 @@ def assess_intent_with_model(
             and not _is_new_task_or_cancel(
                 answer, pending.get("clarification_question")
             )
-            and "?" not in answer
-            and (
-                not _is_yes_no_fragment(answer)
-                or _is_binary_question(pending["clarification_question"])
-            )
+            and _model_answer_compatible(answer, pending)
         )
         result = (
             _result(

@@ -13,12 +13,34 @@ import app
 import chat
 import mcp_server
 from storage import clarification_provenance_digest
+from intent_assessment import assess_intent_with_model, validated_clarification_context
 from document_contract import (
     build_document_completion_reply,
     document_request_contract,
     execute_tracked_document_tool,
     verify_document_artifact,
 )
+
+
+
+class FakeIntentAssessmentClient:
+    def __init__(self, content):
+        self.content = content
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(create=self.create)
+        )
+
+    def with_options(self, **kwargs):
+        return self
+
+    def create(self, **kwargs):
+        return SimpleNamespace(
+            choices=[SimpleNamespace(
+                message=SimpleNamespace(content=self.content)
+            )],
+            usage=None,
+        )
+
 
 
 class FakeToolCall:
@@ -1485,6 +1507,130 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             return consume_stream(response)
 
 
+
+    def _run_security_boundary_turn(
+        self,
+        history,
+        conversation_id,
+        message,
+        assessment_result,
+        tool_arguments=None,
+        writer=None,
+        verify_with_host=False,
+    ):
+        folder = "Documents/My AI Agent"
+        if tool_arguments is None:
+            tool_arguments = [
+                {
+                    "filename": "comparison",
+                    "content": "# Comparison report",
+                    "format": "pdf",
+                    "folder": folder,
+                },
+                {
+                    "filename": "comparison",
+                    "content": json.dumps({
+                        "sheets": [{"name": "Comparison", "rows": [["Tool", "Price"]]}]
+                    }),
+                    "format": "xlsx",
+                    "folder": folder,
+                },
+            ]
+        calls = [
+            FakeToolCall("mcp_mac_create_document", arguments, f"document-{index}")
+            for index, arguments in enumerate(tool_arguments)
+        ]
+        responses = iter([
+            FakeRawResponse(FakeMessage(tool_calls=calls)),
+            FakeRawResponse(FakeMessage(
+                content="The requested PDF and Excel workbook were created successfully."
+            )),
+        ])
+        provider = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    with_raw_response=SimpleNamespace(
+                        create=lambda **kwargs: next(responses)
+                    )
+                )
+            )
+        )
+        tool_definition = {
+            "type": "function",
+            "function": {
+                "name": "mcp_mac_create_document",
+                "description": "Create a document.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        }
+        saved = []
+        next_id = [max((item.get("id", 0) for item in history), default=0) + 1]
+
+        def save(conversation_id_arg, role, content, **kwargs):
+            message_id = next_id[0]
+            next_id[0] += 1
+            record = {"id": message_id, "role": role, "content": content, **kwargs}
+            provenance = kwargs.get("clarification_provenance")
+            if isinstance(provenance, dict):
+                record["clarification_digest"] = clarification_provenance_digest(provenance)
+            history.append(record)
+            saved.append((role, content, dict(kwargs)))
+            return message_id
+
+        def fetch_conversation(*args, **kwargs):
+            return {
+                "id": conversation_id,
+                "messages": [dict(item) for item in history],
+            }
+
+        selected_messages = []
+        if writer is None:
+            writer = Mock()
+        verifier = None if verify_with_host else Mock()
+
+        def select_tools(effective_message, definitions, **kwargs):
+            selected_messages.append(effective_message)
+            return [tool_definition], "full"
+
+        request = chat.ChatRequest(
+            conversation_id=conversation_id,
+            message=message,
+            provider="groq",
+            model="test-model",
+        )
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(chat, "get_conversation", side_effect=fetch_conversation))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+            stack.enter_context(patch.object(chat, "get_provider_client", return_value=provider))
+            stack.enter_context(patch.object(chat, "assess_intent", return_value={
+                "needs_clarification": False,
+                "intent_type": "direct",
+            }))
+            stack.enter_context(patch.object(
+                chat, "assess_intent_with_model", return_value=assessment_result
+            ))
+            stack.enter_context(patch.object(chat, "save_message", side_effect=save))
+            stack.enter_context(patch.object(chat, "start_execution"))
+            stack.enter_context(patch.object(chat, "append_execution_event", return_value=1))
+            stack.enter_context(patch.object(chat, "get_all_tool_definitions", return_value=[tool_definition]))
+            stack.enter_context(patch.object(chat, "select_initial_tools", side_effect=select_tools))
+            stack.enter_context(patch.object(
+                chat, "execute_tool",
+                return_value="Local time: 2026-12-08T12:00:00-08:00",
+            ))
+            stack.enter_context(patch.object(chat, "save_provider_headers"))
+            stack.enter_context(patch.object(chat, "record_provider_request"))
+            stack.enter_context(patch.object(chat, "record_usage"))
+            stack.enter_context(patch.object(chat, "record_turn_usage"))
+            stack.enter_context(patch.object(chat, "execute_chat_tool", side_effect=writer))
+            if not verify_with_host:
+                stack.enter_context(patch("document_contract.verify_document_artifact", verifier))
+            body = consume_stream(chat.chat(request))
+
+        return body, writer, verifier, selected_messages, saved
+
+
+
     def test_multiturn_clarification_restores_both_document_writers(self):
         documents_root = Path.home() / "Documents" / "My AI Agent"
         documents_root.mkdir(parents=True, exist_ok=True)
@@ -1828,6 +1974,222 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
         self.assertIn("not created or could not be verified", body)
         self.assertNotIn("Created and verified", body)
         self.assertNotIn("created successfully", body.casefold())
+
+
+
+    def test_initial_photosynthesis_clarification_cannot_create_or_restore_document_provenance(self):
+        original = "Create a PDF report comparing volunteer tools."
+        conversation_id = "initial-photosynthesis-question"
+        history = []
+        clarification = {
+            "needs_clarification": True,
+            "intent_type": "semantic_clarification",
+            "question": "Would you like a quick explanation of photosynthesis?",
+        }
+        first_body, _, _, _, first_saves = self._run_security_boundary_turn(
+            history, conversation_id, original, clarification, tool_arguments=[]
+        )
+        self.assertIn("photosynthesis", first_body.casefold())
+        assistant_saves = [item for item in first_saves if item[0] == "assistant"]
+        self.assertEqual(len(assistant_saves), 1)
+        self.assertIsNone(assistant_saves[0][2].get("clarification_provenance"))
+
+        body, writer, verifier, selected, _ = self._run_security_boundary_turn(
+            history, conversation_id, "no",
+            {"needs_clarification": False, "intent_type": "direct"},
+        )
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        self.assertEqual(selected[0], "no")
+        self.assertNotIn(original, selected[0])
+        self.assertIn("not created or could not be verified", body)
+        self.assertNotIn("created successfully", body.casefold())
+
+    def test_keyword_overlapping_advisory_clarification_cannot_restore_document_provenance(self):
+        original = "Create a PDF report comparing volunteer tools."
+        conversation_id = "keyword-overlap-question"
+        history = []
+        question = "Would you like more information about volunteer group management tools?"
+        first_body, _, _, _, first_saves = self._run_security_boundary_turn(
+            history,
+            conversation_id,
+            original,
+            {
+                "needs_clarification": True,
+                "intent_type": "semantic_clarification",
+                "question": question,
+            },
+            tool_arguments=[],
+        )
+        self.assertIn(question, first_body)
+        assistant_saves = [item for item in first_saves if item[0] == "assistant"]
+        self.assertEqual(len(assistant_saves), 1)
+        self.assertIsNone(assistant_saves[0][2].get("clarification_provenance"))
+
+        body, writer, verifier, selected, _ = self._run_security_boundary_turn(
+            history, conversation_id, "no",
+            {"needs_clarification": False, "intent_type": "direct"},
+        )
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        self.assertEqual(selected[0], "no")
+        self.assertNotIn(original, selected[0])
+        self.assertIn("not created or could not be verified", body)
+        self.assertNotIn("created successfully", body.casefold())
+
+    def test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance(self):
+        conversation_id = "unrelated-followup-question"
+        original = "Create a PDF report comparing volunteer tools."
+        history = _bind_pending_clarification([
+            {"role": "user", "content": original},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ], conversation_id)
+        answer_assessment = assess_intent_with_model(
+            "free only",
+            history,
+            FakeIntentAssessmentClient('{"decision":"answer","confidence":"high"}'),
+            "selected-model",
+            conversation_id=conversation_id,
+        )
+        answer_context = validated_clarification_context(
+            "free only", history, answer_assessment, conversation_id
+        )
+        self.assertIsNotNone(answer_context)
+
+        unrelated_question = "Would you like a quick explanation of volunteer management tools?"
+        followup_result = {
+            "needs_clarification": True,
+            "intent_type": "clarification_followup",
+            "question": unrelated_question,
+            "clarification_context": answer_context,
+        }
+        first_body, _, _, _, first_saves = self._run_security_boundary_turn(
+            history, conversation_id, "free only", followup_result, tool_arguments=[]
+        )
+        self.assertIn(unrelated_question, first_body)
+        assistant_saves = [item for item in first_saves if item[0] == "assistant"]
+        self.assertEqual(len(assistant_saves), 1)
+        self.assertIsNone(assistant_saves[0][2].get("clarification_provenance"))
+
+        body, writer, verifier, selected, _ = self._run_security_boundary_turn(
+            history, conversation_id, "no",
+            {"needs_clarification": False, "intent_type": "direct"},
+        )
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        self.assertEqual(selected[0], "no")
+        self.assertNotIn(original, selected[0])
+        self.assertIn("not created or could not be verified", body)
+        self.assertNotIn("created successfully", body.casefold())
+
+    def test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization(self):
+        conversation_id = "unrelated-model-answer"
+        original = "Create a PDF report comparing volunteer tools."
+        history = _bind_pending_clarification([
+            {"role": "user", "content": original},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ], conversation_id)
+        unrelated = "Photosynthesis converts sunlight into chemical energy."
+        model_assessment = assess_intent_with_model(
+            unrelated,
+            history,
+            FakeIntentAssessmentClient('{"decision":"answer","confidence":"high"}'),
+            "selected-model",
+            conversation_id=conversation_id,
+        )
+        self.assertEqual(model_assessment["intent_type"], "direct")
+        body, writer, verifier, selected, _ = self._run_security_boundary_turn(
+            history, conversation_id, unrelated, model_assessment
+        )
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        self.assertEqual(selected[0], unrelated)
+        self.assertNotIn(original, selected[0])
+        self.assertIn("not created or could not be verified", body)
+        self.assertNotIn("created successfully", body.casefold())
+
+    def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="chat-overwrite-denied-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            target = root / "report.pdf"
+            original_bytes = b"existing report must remain byte-for-byte unchanged"
+            target.write_bytes(original_bytes)
+            folder = root.relative_to(Path.home()).as_posix()
+            arguments = {
+                "filename": "report",
+                "content": "# Replacement report",
+                "format": "pdf",
+                "folder": folder,
+                "overwrite": True,
+            }
+            writer = Mock()
+            body, writer, verifier, _, _ = self._run_security_boundary_turn(
+                [],
+                "overwrite-without-consent",
+                "Create a new PDF report.",
+                {"needs_clarification": False, "intent_type": "direct"},
+                tool_arguments=[arguments],
+                writer=writer,
+            )
+            writer.assert_not_called()
+            verifier.assert_not_called()
+            self.assertEqual(target.read_bytes(), original_bytes)
+            self.assertIn("not created or could not be verified", body)
+            self.assertNotIn("Created and verified", body)
+
+    def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="chat-overwrite-approved-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            target = root / "report.pdf"
+            original_bytes = b"previous report bytes"
+            target.write_bytes(original_bytes)
+            folder = root.relative_to(Path.home()).as_posix()
+            relative_target = (root / "report.pdf").relative_to(Path.home()).as_posix()
+            arguments = {
+                "filename": "report",
+                "content": "# Replacement report\n\nThis is the explicitly approved replacement.",
+                "format": "pdf",
+                "folder": folder,
+                "overwrite": True,
+            }
+            user_message = (
+                "Create a PDF report and overwrite the existing file at "
+                f"'{relative_target}'."
+            )
+
+            def create_document(name, supplied, effective_message, reference_time=None):
+                return mcp_server.mac_create_document(
+                    supplied["filename"],
+                    supplied["content"],
+                    format=supplied["format"],
+                    folder=supplied["folder"],
+                    overwrite=supplied["overwrite"],
+                )
+
+            writer = Mock(side_effect=create_document)
+            body, writer, _, _, _ = self._run_security_boundary_turn(
+                [],
+                "overwrite-with-exact-consent",
+                user_message,
+                {"needs_clarification": False, "intent_type": "direct"},
+                tool_arguments=[arguments],
+                writer=writer,
+                verify_with_host=True,
+            )
+            writer.assert_called_once()
+            self.assertNotEqual(target.read_bytes(), original_bytes)
+            self.assertTrue(target.read_bytes().startswith(b"%PDF-"))
+            self.assertIn("Created and verified:", body)
+            self.assertIn(str(target), body)
+
 
 
 class ManualDocumentToolVerificationTests(unittest.TestCase):

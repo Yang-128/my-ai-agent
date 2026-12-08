@@ -9,6 +9,8 @@ from intent_assessment import (
     _validated_options,
     _is_single_pending_question,
     _is_binary_question,
+    has_pending_clarification,
+    is_task_relevant_clarification,
 )
 from storage import clarification_provenance_digest
 
@@ -400,7 +402,7 @@ class IntentRecoveryTests(unittest.TestCase):
 
     def test_cancellation_between_clarifications_terminates_the_old_chain(self):
         history = [
-            {"role": "user", "content": "Create a PDF report."},
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools for the group."},
             {"role": "assistant", "content": "What is the budget?"},
             {"role": "user", "content": "Cancel that."},
             {"role": "assistant", "content": "Does the group have nonprofit status?"},
@@ -507,6 +509,65 @@ class IntentRecoveryTests(unittest.TestCase):
         assessed = assess_intent("no", history)
         self.assertEqual(assessed["intent_type"], "direct")
         self.assertIsNone(assessed["clarification_context"])
+
+
+
+    def test_persisted_question_shape_alone_cannot_establish_task_relevance(self):
+        original = "Create a PDF report comparing volunteer tools."
+        questions = (
+            "Would you like a quick explanation of photosynthesis?",
+            "Would you like more information about volunteer group management tools?",
+            "Would you like advice about choosing a gardening class?",
+            "Which volunteer tools are best?",
+        )
+        for question in questions:
+            history = _bind_pending_clarification([
+                {"role": "user", "content": original},
+                {"role": "assistant", "content": question},
+            ])
+            with self.subTest(question=question):
+                self.assertFalse(has_pending_clarification(history))
+                assessed = assess_intent("no", history)
+                self.assertEqual(assessed["intent_type"], "direct")
+                self.assertIsNone(assessed["clarification_context"])
+
+    def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question(self):
+        history = _bind_pending_clarification([
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ])
+        client = FakeClient(completion(json.dumps({
+            "decision": "clarify",
+            "confidence": "high",
+            "question": "Would you like a quick explanation of volunteer management tools?",
+            "continues_pending_task": True,
+        })))
+        assessed = assess_intent_with_model(
+            "free only", history, client, "selected-model"
+        )
+        self.assertEqual(assessed["intent_type"], "clarification_followup")
+        context = validated_clarification_context("free only", history, assessed)
+        self.assertIsNotNone(context)
+        self.assertFalse(
+            is_task_relevant_clarification(assessed["question"], context)
+        )
+
+    def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):
+        history = _bind_pending_clarification([
+            {"role": "user", "content": "Create a PDF report comparing volunteer tools."},
+            {"role": "assistant", "content": "What is the maximum budget?"},
+        ])
+        answer = "Photosynthesis converts sunlight into chemical energy."
+        client = FakeClient(completion(
+            '{"decision":"answer","confidence":"high"}'
+        ))
+        assessed = assess_intent_with_model(
+            answer, history, client, "selected-model"
+        )
+        self.assertEqual(assessed["intent_type"], "direct")
+        self.assertIsNone(assessed["clarification_context"])
+        self.assertIsNone(validated_clarification_context(answer, history, assessed))
+
 
 
 class ModelAssessmentTests(unittest.TestCase):

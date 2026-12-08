@@ -943,6 +943,104 @@ def validate_research_document_sources(content, user_message, source_references)
                 )
 
 
+
+_OVERWRITE_AUTH_RE = re.compile(r"\b(?:overwrite|replace|write over)\b", re.IGNORECASE)
+_OVERWRITE_EXT_RE = r"(?:pdf|docx|xlsx|pptx|csv|txt|md|html)"
+
+
+def _explicit_overwrite_target(user_message):
+    """Extract an explicitly user-authorized overwrite target, if one is named."""
+    if not isinstance(user_message, str) or not user_message.strip():
+        return None
+
+    for action in _OVERWRITE_AUTH_RE.finditer(user_message):
+        before = user_message[max(0, action.start() - 48):action.start()].casefold()
+        if re.search(
+            r"\b(?:do\s+not|don't|dont|never|avoid|without)\b[^.!?]{0,36}$",
+            before,
+        ):
+            continue
+        tail = user_message[action.end():action.end() + 360]
+
+        quoted = re.search(
+            r"""['"]((?:~/|/)?[^'"\n]{1,260}\.(?:""" + _OVERWRITE_EXT_RE + r"""))['"]""",
+            tail,
+            re.IGNORECASE,
+        )
+        raw_target = quoted.group(1).strip() if quoted else None
+
+        if raw_target is None:
+            path_after_intro = re.search(
+                r"\b(?:at|to|named|called)\s+((?:~/|/)?[^,;!?\n]{1,260}?\." + _OVERWRITE_EXT_RE + r")(?=$|[\s,;!?])",
+                tail,
+                re.IGNORECASE,
+            )
+            simple_filename = re.search(
+                r"(?<![\w./])([A-Za-z0-9_.-]+\." + _OVERWRITE_EXT_RE + r")(?![\w.-])",
+                tail,
+                re.IGNORECASE,
+            )
+            candidate = path_after_intro.group(1) if path_after_intro else (
+                simple_filename.group(1) if simple_filename else None
+            )
+            raw_target = candidate.strip().strip("'\"") if candidate else None
+
+        if not raw_target:
+            continue
+        try:
+            if ".." in Path(raw_target).parts:
+                continue
+            home = Path.home().resolve()
+            if raw_target.startswith("~/"):
+                target = home / raw_target[2:]
+            elif Path(raw_target).is_absolute():
+                target = Path(raw_target)
+            elif "/" in raw_target or "\\" in raw_target:
+                target = home / raw_target
+            else:
+                target = home / "Documents" / "My AI Agent" / raw_target
+            target = Path(os.path.abspath(os.fspath(target)))
+            if target.is_relative_to(home):
+                return target
+        except (OSError, TypeError, ValueError):
+            continue
+    return None
+
+
+def _authorize_overwrite_arguments(arguments, user_message, outcomes, fmt):
+    """Require explicit consent for the exact existing destination before writing."""
+    overwrite = arguments.get("overwrite", False)
+    if type(overwrite) is not bool:
+        error = "Document overwrite authorization must be a boolean."
+        outcomes.append({
+            "success": False, "format": fmt, "status": "skipped", "error": error,
+        })
+        raise ValueError(error)
+    if not overwrite:
+        return
+
+    _, destination = expected_document_path(arguments)
+    authorized_target = _explicit_overwrite_target(user_message)
+    if destination.exists() and authorized_target != destination:
+        error = (
+            "Overwrite was rejected because the user did not explicitly authorize "
+            f"replacement of this exact destination: {destination}"
+        )
+        outcomes.append({
+            "success": False,
+            "format": fmt,
+            "status": "skipped",
+            "error": error,
+        })
+        raise ValueError(error)
+
+    # Preserve no-clobber creation if the model requested overwrite but there
+    # is no existing file and the user did not authorize this exact path. A
+    # concurrent file appearing after this check will therefore not be replaced.
+    if authorized_target != destination:
+        arguments["overwrite"] = False
+
+
 def execute_tracked_document_tool(
     executor, name, arguments, user_message, reference_time,
     request_contract, outcomes, source_references=None,
@@ -970,6 +1068,8 @@ def execute_tracked_document_tool(
         error = f"The user explicitly prohibited creating a {FORMAT_LABELS.get(fmt, fmt.upper())}."
         outcomes.append({"success": False, "format": fmt, "status": "skipped", "error": error})
         raise ValueError(error)
+
+    _authorize_overwrite_arguments(arguments, user_message, outcomes, fmt)
 
     requested_formats = request_contract.get("formats", ())
     if requested_formats and fmt not in requested_formats:

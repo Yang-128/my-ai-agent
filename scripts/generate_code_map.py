@@ -420,7 +420,10 @@ def generate_feature_code_map():
     section("Clarification provenance and validation", "intent_assessment.py", [
         (r"^def build_initial_clarification_provenance", "Server-owned provenance anchored to the originating user message"),
         (r"^def build_followup_clarification_provenance", "Validated answer extension for a continuing clarification chain"),
-        (r"^def _pending_clarification", "Persisted provenance, digest and exact message-sequence validation"),
+        (r"^def _task_relevant_clarification", "Deterministic task-slot relevance for model-proposed clarification questions"),
+        (r"^def _model_answer_compatible", "Independent answer-slot validation before model-confirmed task restoration"),
+        (r"^def has_pending_clarification", "Validated provenance lookup before creating a new task anchor"),
+        (r"^def _pending_clarification", "Persisted provenance, digest, task-relevant questions and exact message-sequence validation"),
         (r"^def validated_clarification_context", "Independent fail-closed context validation"),
         (r"^def assess_intent", "Deterministic pending-answer classification"),
         (r"^def assess_intent_with_model", "Model assessment constrained by validated pending-task state"),
@@ -434,8 +437,10 @@ def generate_feature_code_map():
 
     section("Chat clarification and authorization boundary", "chat.py", [
         (r"^def chat", "Validation before restoring the original task and document authorization"),
-        (r"build_followup_clarification_provenance", "Continuation state appended to the assistant follow-up"),
-        (r"validated_clarification_context", "Restoration gated by provenance validation"),
+        (r"build_followup_clarification_provenance", "Continuation state appended only after task relevance is validated"),
+        (r"is_task_relevant_clarification", "Host-side task relevance gate for initial and follow-up clarification provenance"),
+        (r"has_pending_clarification", "Existing pending task prevents unrelated questions from creating a replacement anchor"),
+        (r"validated_clarification_context", "Restoration gated by provenance and answer-slot validation"),
     ])
 
     section("Chat document result contract", "document_contract.py", [
@@ -446,7 +451,8 @@ def generate_feature_code_map():
         (r"^def verify_document_artifact\b", "Exact-path, descriptor and file-identity verification"),
         (r"^def extract_research_source_references\b", "Actual search-result and fetched-page source references"),
         (r"^def validate_research_document_sources\b", "Citation URL and displayed-title provenance validation"),
-        (r"^def execute_tracked_document_tool\b", "Chat authorization, citation grounding, format and artifact-count enforcement"),
+        (r"^def _authorize_overwrite_arguments\b", "Exact-destination user authorization before overwrite-enabled tool execution"),
+        (r"^def execute_tracked_document_tool\b", "Chat authorization, exact overwrite consent, citation grounding, format and artifact-count enforcement"),
         (r"^def build_document_completion_reply\b", "Authoritative artifact completion response"),
     ])
 
@@ -487,6 +493,12 @@ def generate_feature_code_map():
         (r"^\s+def test_writer_verifier_boundary_has_distinct_outcome_states\b", "Skipped, writer-failed, verification-failed and verified outcomes remain distinct"),
         (r"^\s+def test_multiturn_clarification_restores_both_document_writers\b", "Exact multi-turn clarification reaches both authorized document writers"),
         (r"^\s+def test_third_format_rejection_is_never_attributed_to_both_requested_outputs\b", "Third-format rejection stays separate from each requested output's own state"),
+        (r"^\s+def test_initial_photosynthesis_clarification_cannot_create_or_restore_document_provenance\b", "Initial unrelated clarification cannot establish document authorization provenance"),
+        (r"^\s+def test_keyword_overlapping_advisory_clarification_cannot_restore_document_provenance\b", "Keyword-overlapping advisory clarification cannot revive a document task"),
+        (r"^\s+def test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance\b", "Model continuation flag cannot extend provenance for an unrelated follow-up question"),
+        (r"^\s+def test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization\b", "Model-classified unrelated response cannot restore prior document authorization"),
+        (r"^\s+def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent\b", "Model overwrite flag cannot replace an existing file without exact-path consent"),
+        (r"^\s+def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat\b", "Explicit exact-destination consent permits verified overwrite"),
         (r"^\s+def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary\b", "Unrelated assistant question cannot reach the writer or verifier"),
         (r"^\s+def test_ordinary_assistant_question_does_not_create_task_provenance\b", "Ordinary assistant questions do not acquire task clarification provenance"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
@@ -509,6 +521,9 @@ def generate_feature_code_map():
         (r"^\s+def test_exact_multiturn_document_incident_preserves_task_and_both_answers\b", "Exact multi-turn PDF/spreadsheet incident preserves original task and both answers"),
         (r"^\s+def test_unrelated_task_breaks_old_document_clarification_scope\b", "Unrelated new task breaks stale document authorization"),
         (r"^\s+def test_unrelated_no_cannot_recover_authorization_from_old_document_request\b", "Unrelated yes/no cannot inherit an earlier document request"),
+        (r"^\s+def test_persisted_question_shape_alone_cannot_establish_task_relevance\b", "Persisted question syntax and keyword overlap cannot establish task relevance"),
+        (r"^\s+def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question\b", "Model continuation flag is not sufficient to authorize a follow-up question"),
+        (r"^\s+def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response\b", "Model answer decision cannot bind an unrelated substantive response"),
         (r"^\s+def test_unrelated_and_keyword_overlapping_questions_have_no_provenance\b", "Unrelated factual and keyword-overlapping questions remain unbound"),
         (r"^\s+def test_mutated_task_provenance_and_assessment_context_are_rejected\b", "Mutated task IDs, origins, question/answer chains and latest answers fail closed"),
         (r"^\s+def test_cancellation_and_new_assistant_question_break_persisted_chain\b", "Cancellation prevents a later question from inheriting the prior task"),

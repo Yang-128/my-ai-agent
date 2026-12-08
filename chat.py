@@ -42,6 +42,8 @@ from intent_assessment import (
     validated_clarification_context,
     build_initial_clarification_provenance,
     build_followup_clarification_provenance,
+    has_pending_clarification,
+    is_task_relevant_clarification,
 )
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
@@ -695,12 +697,32 @@ def chat(request: ChatRequest):
         if options:
             clarification_reply += "\nOptions: " + " / ".join(options)
         provenance = None
+        pending_chain_exists = has_pending_clarification(
+            prior_history, request.conversation_id
+        )
         if user_message_id is not None:
             if intent_result.get("intent_type") == "clarification_followup":
-                provenance = build_followup_clarification_provenance(
-                    clarification_context, user_message_id, user_message
+                # A model continuation flag is advisory only. The host requires
+                # the existing chain to validate and the new question to elicit
+                # a task-relevant missing input before extending its provenance.
+                if (
+                    clarification_context is not None
+                    and is_task_relevant_clarification(
+                        clarification_reply, clarification_context
+                    )
+                ):
+                    provenance = build_followup_clarification_provenance(
+                        clarification_context, user_message_id, user_message
+                    )
+            elif (
+                not pending_chain_exists
+                and is_task_relevant_clarification(
+                    clarification_reply,
+                    {"original_request": user_message, "answers": []},
                 )
-            if provenance is None:
+            ):
+                # Syntactic question validation is not sufficient to establish
+                # document authorization provenance for a new user task.
                 provenance = build_initial_clarification_provenance(
                     request.conversation_id, user_message_id, user_message
                 )

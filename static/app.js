@@ -1984,6 +1984,11 @@ async function restoreExecutionProgress(conversationId) {
 async function sendMessage(text) {
   if ((!text.trim() && !pendingImages.length) || busy) return;
 
+  const projectMemoryToggle = document.getElementById("project-memory-toggle");
+  const projectKey = projectMemoryToggle?.checked ? "my-ai-agent" : null;
+  // Consume the one-turn association before validation or setup can return.
+  if (projectMemoryToggle) projectMemoryToggle.checked = false;
+
   if (!selectedProvider || !providerConfigs[selectedProvider]?.enabled) {
     alert("Enable a provider before sending a message.");
     return;
@@ -2051,7 +2056,8 @@ async function sendMessage(text) {
         images: imageData,
         document_path: documentPath,
         provider: selectedProvider,
-        model: selectedModel
+        model: selectedModel,
+        project_key: projectKey
       })
     });
 

@@ -24,6 +24,11 @@ from storage import (
     get_latest_execution,
 )
 from tools import get_all_tool_definitions, execute_tool
+from document_contract import (
+    document_request_contract,
+    execute_tracked_document_tool,
+    build_document_completion_reply,
+)
 from tool_loading import (
     EXPAND_TOOL_NAME,
     select_initial_tools,
@@ -704,6 +709,7 @@ def chat(request: ChatRequest):
         if last_user_message and not last_user_message.get("document"):
             last_user_message["document"] = document
     messages = _build_execution_messages(updated)
+    document_contract = document_request_contract(message)
 
     run_id = str(uuid.uuid4())
     start_execution(run_id, request.conversation_id)
@@ -714,6 +720,7 @@ def chat(request: ChatRequest):
         turn_output_tokens = assessment_output_tokens
         has_turn_usage = isinstance(assessment_usage, dict)
         assistant_saved = False
+        document_outcomes = []
         event_seq = 0
 
         def progress(kind, status, step_id=None, detail=None):
@@ -1399,7 +1406,15 @@ def chat(request: ChatRequest):
                             else:
                                 try:
                                     arguments = json.loads(call.function.arguments)
-                                    output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                                    output = execute_tracked_document_tool(
+                            execute_chat_tool,
+                            call.function.name,
+                            arguments,
+                            message,
+                            calendar_reference_time,
+                            document_contract,
+                            document_outcomes,
+                        )
                                     progress(
                                         "tool_end", "completed",
                                         step_id=call.id, detail=call.function.name,
@@ -1832,7 +1847,15 @@ def chat(request: ChatRequest):
                         + "-->"
                     )
 
-            full_reply = "\n\n".join(proposal_parts) if proposal_parts else (result.content or "")
+            document_reply = build_document_completion_reply(
+                document_contract, document_outcomes
+            )
+            if document_reply is not None:
+                full_reply = document_reply
+                if proposal_parts:
+                    full_reply += "\n\n" + "\n\n".join(proposal_parts)
+            else:
+                full_reply = "\n\n".join(proposal_parts) if proposal_parts else (result.content or "")
             if daily_digest is not None and not proposal_parts:
                 full_reply = ensure_digest_coverage(full_reply, daily_digest)
 

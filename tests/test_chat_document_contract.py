@@ -95,7 +95,7 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertEqual(
             document_request_contract("Do not create a PDF."),
-            {"requested": False, "formats": ()},
+            {"requested": False, "formats": (), "prohibited": True},
         )
         self.assertEqual(
             document_request_contract("What is a PDF?"),
@@ -155,6 +155,23 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertIn("not created or could not be verified", reply)
         self.assertIn("refusing to create a DOCX substitute", reply)
+
+    def test_explicit_prohibition_blocks_document_tool_execution(self):
+        outcomes = []
+        executor = Mock()
+        contract = document_request_contract("Do not create a PDF.")
+        with self.assertRaisesRegex(ValueError, "explicitly asked not"):
+            execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                {"filename": "report", "format": "pdf"},
+                "Do not create a PDF.",
+                None,
+                contract,
+                outcomes,
+            )
+        executor.assert_not_called()
+        self.assertFalse(outcomes[0]["success"])
 
     def test_requested_document_without_tool_result_cannot_claim_success(self):
         reply = build_document_completion_reply(

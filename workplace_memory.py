@@ -2548,7 +2548,7 @@ def _redact_pgp_private_key_armor(value):
         armor_start = start + candidate.start()
         opening = _PGP_PRIVATE_OPEN_LINE.fullmatch(line)
         if opening is None:
-            return value[:armor_start] + replacement
+            return "".join(output) + value[cursor:armor_start] + replacement
         expected = (
             opening.group("kind").casefold(),
             opening.group("variant").replace(" ", "").replace("\t", "").casefold(),
@@ -2559,23 +2559,23 @@ def _redact_pgp_private_key_armor(value):
             body_start, body_content_end, _ = spans[body_index]
             body_line = value[body_start:body_content_end]
             if _PGP_ANY_BEGIN_CANDIDATE.search(body_line):
-                return value[:armor_start] + replacement
+                return "".join(output) + value[cursor:armor_start] + replacement
             end_candidate = _PGP_ANY_END_CANDIDATE.search(body_line)
             if end_candidate is None:
                 continue
             footer = _PGP_PRIVATE_CLOSE_LINE.fullmatch(body_line)
             if footer is None:
-                return value[:armor_start] + replacement
+                return "".join(output) + value[cursor:armor_start] + replacement
             actual = (
                 footer.group("kind").casefold(),
                 footer.group("variant").replace(" ", "").replace("\t", "").casefold(),
             )
             if actual != expected:
-                return value[:armor_start] + replacement
+                return "".join(output) + value[cursor:armor_start] + replacement
             closing_index = body_index
             break
         if closing_index is None:
-            return value[:armor_start] + replacement
+            return "".join(output) + value[cursor:armor_start] + replacement
 
         # A second footer before any fresh BEGIN is evidence of a premature END.
         for later_index in range(closing_index + 1, len(spans)):
@@ -2586,7 +2586,7 @@ def _redact_pgp_private_key_armor(value):
             if next_end is not None and (
                 next_begin is None or next_end.start() < next_begin.start()
             ):
-                return value[:armor_start] + replacement
+                return "".join(output) + value[cursor:armor_start] + replacement
             if next_begin is not None:
                 break
 

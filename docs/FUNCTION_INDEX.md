@@ -1292,7 +1292,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2311 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
 | 2326 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
 | 2353 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses` |
-| 2414 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
+| 2431 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
 ### `tool_loading.py`
 
 | Line | Kind | Symbol |
@@ -1368,16 +1368,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 803 | function | `_yaml_scan_indicator_names` |
 | 860 | function | `_yaml_anchor_names_in_text` |
 | 864 | function | `_yaml_alias_names_in_text` |
-| 868 | function | `_yaml_flow_collection_end` |
-| 940 | function | `_yaml_credential_value_end` |
-| 1006 | function | `_yaml_collect_credential_aliases` |
-| 1045 | function | `_yaml_collect_credential_aliases.mask_block_body` |
-| 1261 | function | `_yaml_collect_credential_aliases.collect_value` |
-| 1435 | function | `_redact_yaml_block_scalars` |
-| 1627 | constant | `SECRET_PATTERNS` |
-| 1657 | function | `_redact` |
-| 1666 | function | `_snippet` |
-| 1684 | function | `search_project_memory` |
+| 868 | function | `_yaml_flow_alias_key_is_credential` |
+| 937 | function | `_yaml_value_has_credential_flow_alias_key` |
+| 949 | function | `_yaml_flow_collection_end` |
+| 1021 | function | `_yaml_credential_value_end` |
+| 1087 | function | `_yaml_collect_credential_aliases` |
+| 1126 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+| 1342 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 1554 | function | `_redact_yaml_block_scalars` |
+| 1746 | constant | `SECRET_PATTERNS` |
+| 1776 | function | `_redact` |
+| 1785 | function | `_snippet` |
+| 1803 | function | `search_project_memory` |
 ## JavaScript
 
 ### `static/app.js`

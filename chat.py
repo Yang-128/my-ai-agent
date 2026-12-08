@@ -554,7 +554,9 @@ def decide_extensions(request: ExtensionDecisionRequest):
 @router.post("/api/chat")
 def chat(request: ChatRequest):
     conversation = get_conversation(
-        request.conversation_id, include_project_metadata=True
+        request.conversation_id,
+        include_documents=True,
+        include_project_metadata=True,
     )
 
     if not conversation:
@@ -562,19 +564,22 @@ def chat(request: ChatRequest):
 
     message = request.message.strip()
     project_key_for_turn = request.project_key
+    retry_user_message = None
     if request.retry_without_saving:
-        last_user_message = next(
+        retry_user_message = next(
             (item for item in reversed(conversation.get("messages", []))
              if item.get("role") == "user"),
             None,
         )
         if (
-            not last_user_message
-            or str(last_user_message.get("content") or "").strip() != message
+            not retry_user_message
+            or str(retry_user_message.get("content") or "").strip() != message
         ):
-            project_key_for_turn = None
-        else:
-            project_key_for_turn = last_user_message.get("project_key")
+            raise HTTPException(
+                status_code=409,
+                detail="Retry must match the latest persisted user message.",
+            )
+        project_key_for_turn = retry_user_message.get("project_key")
     images = validate_images(request.images)
 
     if not message and not images:
@@ -589,6 +594,25 @@ def chat(request: ChatRequest):
         document = read_document_content(request.document_path)
         if len(document["content"]) > 12000:
             raise HTTPException(413, "The document exceeds the 12,000 character chat attachment limit.")
+
+    if retry_user_message is not None:
+        persisted_images = retry_user_message.get("images") or []
+        if images and images != persisted_images:
+            raise HTTPException(
+                status_code=409,
+                detail="Retry image attachments must match the persisted user turn.",
+            )
+        if not images:
+            images = persisted_images
+
+        persisted_document = retry_user_message.get("document")
+        if document is not None and document != persisted_document:
+            raise HTTPException(
+                status_code=409,
+                detail="Retry document attachment must match the persisted user turn.",
+            )
+        if document is None:
+            document = persisted_document
 
     if images:
         from providers import get_available_models
@@ -716,13 +740,6 @@ def chat(request: ChatRequest):
     # Load private attachment metadata only for execution. The public
     # conversation endpoint deliberately omits document contents.
     updated = get_conversation(request.conversation_id, include_documents=True)
-    if document and request.retry_without_saving:
-        last_user_message = next(
-            (item for item in reversed(updated["messages"]) if item["role"] == "user"),
-            None,
-        )
-        if last_user_message and not last_user_message.get("document"):
-            last_user_message["document"] = document
     messages = _build_execution_messages(updated)
 
     run_id = str(uuid.uuid4())

@@ -40,50 +40,82 @@
 
 ### Backend API and refresh — `app.py`
 
-- **L607** Manual tool API and document-output verification: `def run_tool(tool_name: str, arguments: dict):`
+- **L607** Manual MCP tool API and document-output verification: `def run_tool(tool_name: str, arguments: dict):`
+- **L634** Usage route: `@app.get("/api/usage")`
 - **L635** Usage API handler: `def daily_usage():`
+- **L637** Storage interaction: `"daily": get_daily_usage(),`
+- **L638** Storage interaction: `"turns": get_turn_usage()`
 - **L641** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L654** Usage route: `@app.post("/api/usage/refresh")`
 - **L655** Provider refresh handler: `def refresh_usage():`
+- **L670** Storage interaction: `record_usage(`
+- **L694** Storage interaction: `record_usage(`
+- **L711** Storage interaction: `"usage": get_daily_usage(),`
+- **L712** Storage interaction: `"turns": get_turn_usage()`
 - **L716** Provider header parser: `def _int_header(headers, name):`
-
-### Chat research source capture — `chat.py`
-
-- **Lnull** Request-scoped collection of source references returned by web search/fetch tools: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
-
-### Chat research source capture — `chat.py`
-
-- **L735** Request-scoped collection of source references returned by web-search/fetch tools: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
 
 ### Chat document result contract — `document_contract.py`
 
-- **L108** Affirmative intent, source/target formats, prohibitions and per-artifact expectations: `def document_request_contract(message):`
-- **L240** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
-- **L416** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
-- **L530** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
-- **L558** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
-- **L680** Source URLs and titles collected from same-turn search/fetch results: `def extract_research_source_references(tool_name, output):`
-- **L715** Citation URL grounding against retrieval results/user-supplied references: `def validate_research_document_sources(content, user_message, source_references):`
-- **L756** Chat authorization, source grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L827** Distinct artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L127** Document creation request and output-format classifier: `def document_request_contract(message):`
+- **L577** Saved path and output-format verification: `def verify_document_artifact(output, arguments):`
+- **L843** MCP execution and verified-result tracking: `def execute_tracked_document_tool(`
+- **L914** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+
+### Chat research source capture — `chat.py`
+
+- **L735** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+
+### Chat document result contract — `document_contract.py`
+
+- **L127** Affirmative creation intent, target formats, prohibitions and artifact counts: `def document_request_contract(message):`
+- **L259** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
+- **L435** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
+- **L549** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
+- **L577** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
+- **L719** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
+- **L755** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
+- **L843** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L914** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
-- **L898** All-format staged writer, PDF layout flow, output verification and publication: `def mac_create_document(`
+- **L898** All-format staged writer, PDF layout and verified publication: `def mac_create_document(`
 
-### Writer, citation and manual-tool regression coverage
+## Document generation and artifact delivery
 
-- **L224** `tests/test_document_generation.py`: multi-page PDF paragraph flow, large tables, repeated headers and source-link annotations.
-- **L313** `tests/test_document_generation.py`: staged non-PDF validation, write/permission failures and existing-file preservation.
-- **L75** `tests/test_chat_document_contract.py`: exact source-URL preservation.
-- **L85** `tests/test_chat_document_contract.py`: source-reference collection from search/fetch results.
-- **L121** `tests/test_chat_document_contract.py`: fabricated citation rejected before the writer runs.
-- **L164** `tests/test_chat_document_contract.py`: retrieved and user-supplied citations accepted.
-- **L881** `tests/test_chat_document_contract.py`: manual output verification success and mismatched-path rejection.
+1. The chat route captures same-turn web-search results and fetched-page URLs/titles while tools execute.
+2. `document_request_contract` requires affirmative file-creation intent, resolves requested output formats, and tracks each requested artifact. General prose requests such as `write about PDF documents` are not file-creation authorization.
+3. Research citation URLs must be present in search results, the fetched page itself, or a user-supplied reference. A displayed Markdown citation label must match the retrieved or user-supplied title; an outgoing link on a fetched page is not itself a retrieved source.
+4. `mac_create_document` generates into a temporary sibling directory, verifies the staged output, and only then publishes it using atomic replacement or no-clobber hard-link creation.
+5. PDF long paragraphs and Markdown tables use page-aware layout. `LongTable` permits splitting oversized rows as well as rows between pages and repeats table headers.
+6. Chat and manual tool execution use the same host-side artifact verifier before returning a successful document result.
+7. CI checks parsing and extracted content; rendered macOS inspection is still needed for pixel-level clipping and readability.
+
+### PDF layout and writer regression coverage — `tests/test_document_generation.py`
+
+- **L224** Multi-page PDF paragraphs, large tables, repeated headers and source links: `def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations(self):`
+- **L290** Single oversized row split across pages: `def test_pdf_splits_a_single_oversized_table_row_across_pages(self):`
+- **L349** Staged non-PDF validation, write/permission failures and existing-file preservation: `def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures(self):`
+- **L386** Malformed CSV does not publish or replace an existing file: `def test_strict_csv_failure_does_not_publish_or_replace_existing_file(self):`
+
+### Authorization, citation and manual-tool regression coverage — `tests/test_chat_document_contract.py`
+
+- **L75** Exact source URL preservation: `def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations(self):`
+- **L85** Actual search/fetch source-reference collection: `def test_research_source_references_are_collected_from_search_and_fetch_results(self):`
+- **L120** Unsupported citation rejected before writer invocation: `def test_research_document_rejects_fabricated_citation_before_writer_runs(self):`
+- **L163** Retrieved and explicitly titled user-supplied sources: `def test_research_document_accepts_retrieved_and_user_supplied_urls(self):`
+- **L187** Mismatched displayed source title rejected: `def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source(self):`
+- **L214** Unfetched outgoing links rejected as source provenance: `def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source(self):`
+- **L249** Bare user URL cannot justify a descriptive citation title: `def test_user_supplied_url_requires_a_matching_explicit_source_title(self):`
+- **L285** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
+- **L318** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
+- **L1007** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1045** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 
 - **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L114** Turn usage table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L114** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
 - **L125** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
 - **L134** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
 - **L135** Rolling usage event table/query: `ON usage_events(created_at);`
@@ -107,10 +139,10 @@
 - **L568** Rolling usage event table/query: `FROM usage_events`
 - **L580** Rolling usage event table/query: `FROM usage_events`
 - **L758** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L764** Turn usage table/query: `INSERT INTO usage_turns (`
+- **L764** Turn statistics table/query: `INSERT INTO usage_turns (`
 - **L775** Turn statistics aggregation: `def get_turn_usage():`
 - **L796** Rolling usage event table/query: `FROM usage_events`
-- **L811** Turn usage table/query: `FROM usage_turns AS t`
+- **L811** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
@@ -148,53 +180,6 @@
 - **L2445** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L2509** Responsive breakpoint: `@media (max-width: 390px) {`
 - **L2515** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
-
-## Provider model catalogs and picker eligibility
-
-### Account-specific catalogs and compatible chat capabilities
-
-- **L769–L782** `static/app.js` refreshes provider status from `GET /api/providers`; **L354–L374** `populateModelSelector()` combines the authenticated model list with the separate free-model catalog.
-- **L548–L569** `app.py` returns provider configuration, default model, and account-visible model entries; **L430–L441** exposes the independent free-model discovery endpoint.
-- **L474** `providers.py` is the shared account-specific model-discovery entry point.
-- **L488–L505** `providers.py` enumerates the authenticated Groq Models API list, retaining active general chat models rather than relying on a stale short allowlist. Tool-call support is enabled for hosted chat models; vision capability is tracked separately.
-- **L516–L525** `providers.py` requests OpenRouter text-output models that advertise the `tools` parameter and returns both paid and zero-priced compatible chat models. **L310–L368** separates all chat models from the free-only variant; **L86 / L326–L329** excludes only expired or explicitly deprecated models, not future retirement dates.
-- **L527–L579** `providers.py` intersects Google's paginated OpenAI-compatible model list (the endpoint this application actually calls) with the native paginated ListModels data and `generateContent`. It canonicalizes through `baseModelId`; Gemini 3.8 Flash and 3.7 Flash remain exact account-specific exclusions.
-- **L69–L98 / L423–L434** `providers.py` filters task-specific endpoints using token-aware model-name checks, avoiding broad substring exclusions.
-- **L443–L470** `discover_free_models()` applies the same eligibility rules to the free-model picker; **L81–L115** `provider_ranking.py` assembles public free-provider recommendations.
-- **L12–L25** `coding_chain.py` uses only free, tool-capable discoveries for the optional coding fallback catalog.
-- **L58** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and variants; **L181** checks active Groq models; **L247 / L362** check paid/free OpenRouter chat retention and image pricing.
-
-## Conversation history and titles
-
-### Draft creation, summaries, and cleanup
-
-- **L1883** `static/app.js` resets the composer to a client-side draft without creating a history record.
-- **L2135** `static/app.js` loads history on startup without creating an empty conversation.
-- **L2013** `static/app.js` creates the server-side conversation only after the first message is validated.
-- **L33** `chat.py` imports the intent assessment and summary generator.
-- **L553** `chat.py` handles `POST /api/chat`.
-- **L601 / L603** `chat.py` assesses the turn and generates an updated short title using the selected model.
-- **L328** `storage.py` persists message content and compact summary metadata.
-- **L216** `storage.py` migrates legacy prompt-based titles to short labels.
-- **L270** `storage.py` removes only untouched empty placeholder conversations.
-- **L21 / L502** `intent_assessment.py` specifies and validates the 3–6 word title summary.
-- **L200** `tests/test_chat_intent_assessment.py` covers title propagation from assessment to persistence.
-- **L407** `tests/test_intent_assessment.py` covers valid and invalid summary metadata.
-- **L50 / L62** `tests/test_storage.py` covers summary updates and safe placeholder cleanup.
-
-## Purposeful clarification (#149)
-
-### Request assessment and clarification recovery
-
-- **L33** `chat.py` imports the provider-agnostic assessment functions.
-- **L553** `chat.py` handles `POST /api/chat`.
-- **L601 / L603** `chat.py` performs deterministic recovery and then a bounded assessment with the selected provider/model; assessment errors fail open.
-- **L662–L685** `chat.py` persists clarification turns as assistant messages and reconstructs the original request with accumulated answers.
-- **L270** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
-- **L330** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
-- **L413** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
-- **L31–L185** `tests/test_chat_intent_assessment.py` covers clarification persistence, usage accounting, and fail-open behavior.
-- **L33–L222** `tests/test_intent_assessment.py` covers pending-turn recovery and selected-model assessment behavior.
 
 ## Current redesign targets
 

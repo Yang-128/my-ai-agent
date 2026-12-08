@@ -1327,6 +1327,11 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2392 | function | `_redact` |
 | 2401 | function | `_snippet` |
 | 2419 | function | `search_project_memory` |
+| 2489 | constant | `_PGP_PRIVATE_BEGIN_CANDIDATE` |
+| 2492 | constant | `_PGP_ANY_BEGIN_CANDIDATE` |
+| 2493 | constant | `_PGP_ANY_END_CANDIDATE` |
+| 2494 | constant | `_PGP_PRIVATE_OPEN_LINE` |
+| 2500 | constant | `_PGP_PRIVATE_CLOSE_LINE` |
 | 2509 | function | `_redact_pgp_private_key_armor` |
 
 ## JavaScript

@@ -269,7 +269,7 @@ class CodingChainTests(unittest.TestCase):
                     previous_calls = len(
                         provider_client.chat.completions.create.call_args_list
                     )
-                    run_chain(
+                    result = run_chain(
                         30, threading.Event(), Mock(), [FIRST],
                         store=self.store,
                         source=lambda: (REV, BASE),
@@ -299,6 +299,7 @@ class CodingChainTests(unittest.TestCase):
                     self.assertIn(public_material, serialized_request)
                     self.assertIn("[REDACTED_PRIVATE_KEY]", serialized_request)
                     self.assertIn("untrusted historical evidence", serialized_request)
+                    self.store.delete(result["checkpoint_id"])
 
 if __name__ == "__main__":
     unittest.main()

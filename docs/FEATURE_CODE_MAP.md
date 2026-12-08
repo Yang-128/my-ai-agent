@@ -53,6 +53,13 @@
 - **L700** Storage interaction: `"turns": get_turn_usage()`
 - **L704** Provider header parser: `def _int_header(headers, name):`
 
+### Chat document result contract — `document_contract.py`
+
+- **L105** Document creation request and output-format classifier: `def document_request_contract(message):`
+- **L277** Saved path and output-format verification: `def verify_document_artifact(output, arguments):`
+- **L359** MCP execution and verified-result tracking: `def execute_tracked_document_tool(`
+- **L413** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+
 ### Usage persistence and aggregation — `storage.py`
 
 - **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`

@@ -131,5 +131,34 @@ class CodingChainTests(unittest.TestCase):
             self.store.save("b" * 32, 30, REV, {".env": "secret"}, [])
 
 
+
+    def test_pgp_private_key_is_absent_from_opted_in_coding_provider_context(self):
+        sentinel = "PGP_CODING_PROVIDER_PRIVATE_SENTINEL_987654321"
+        content = (
+            "deployment architecture coding-memory fixture\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "Version: OpenPGP test implementation\n"
+            + sentinel + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "deployment architecture follow-up context\n"
+        )
+        memory_rows = [{
+            "conversation_id": "project-memory",
+            "role": "user",
+            "content": content,
+            "created_at": "2026-12-08T12:00:00+00:00",
+        }]
+
+        with patch("workplace_memory.list_project_memory_messages", return_value=memory_rows), \
+             patch("coding_chain.fetch_issue", return_value={
+                 "title": "deployment", "body": "architecture"
+             }):
+            self.run_fixture([FIRST], include_workplace_memory=True)
+
+        provider_context = "\n".join(self.additional_contexts)
+        self.assertNotIn(sentinel, provider_context)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", provider_context)
+        self.assertIn("untrusted historical evidence", provider_context)
+
 if __name__ == "__main__":
     unittest.main()

@@ -2359,11 +2359,11 @@ def _redact_yaml_block_scalars(value):
 
 
 SECRET_PATTERNS = (
-    # If a private-key block is truncated or malformed, redact from its header
-    # through the end of the source rather than exposing a clipped fragment.
+    # PEM and OpenPGP private-key armor is removed in full. Missing or mismatched
+    # closing delimiters fail closed through the end of the source.
     (re.compile(
-        r"(?is)-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----"
-        r".*?(?:-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----|\Z)"
+        r"(?is)(?:-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----.*?(?:-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----|\Z)|"
+        r"-----BEGIN[ \t]+PGP[ \t]+(?P<kind>PRIVATE|SECRET)[ \t]+(?:(?P<sub>SUB))?KEY[ \t]+BLOCK-----.*?(?:-----END[ \t]+PGP[ \t]+(?P=kind)[ \t]+(?:(?P=sub))?KEY[ \t]+BLOCK-----|\Z))"
     ), "[REDACTED_PRIVATE_KEY]"),
     (re.compile(r"(?i)\b(authorization\s*[:=]\s*)(?:bearer|basic)\s+[^\s,;]+"),
      r"\1[REDACTED_AUTH_CREDENTIAL]"),

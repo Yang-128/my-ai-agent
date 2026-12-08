@@ -2,7 +2,7 @@ import unittest
 from functools import wraps
 from unittest.mock import patch
 
-from workplace_memory import _redact, search_project_memory
+from workplace_memory import _redact, _snippet, search_project_memory
 
 
 def with_project_memory_row_adapter(test_method):
@@ -2986,6 +2986,135 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             self.assertNotIn(secret, rendered)
         self.assertIn("PROJECT_NEWER_MATCH_SENTINEL", result["results"][0]["excerpts"][0])
         self.assertIn("PROJECT_OLDER_MATCH_SENTINEL", result["results"][1]["excerpts"][0])
+
+
+    def test_redacts_multiple_pgp_private_secret_and_subkey_blocks(self):
+        armor_blocks = [
+            ("PGP PRIVATE KEY BLOCK", "PGP_PRIVATE_KEY_SENTINEL_A"),
+            ("PGP SECRET KEY BLOCK", "PGP_SECRET_KEY_SENTINEL_B"),
+            ("PGP SECRET SUBKEY BLOCK", "PGP_SECRET_SUBKEY_SENTINEL_C"),
+        ]
+        source = "SAFE_SIBLING_BEFORE_PGP_BLOCKS\n"
+        for label, sentinel in armor_blocks:
+            source += (
+                "-----BEGIN " + label + "-----\n"
+                "Version: OpenPGP test implementation\n"
+                "Comment: armor metadata is part of the protected block\n"
+                + sentinel + "\n"
+                "-----END " + label + "-----\n"
+            )
+        source += "SAFE_SIBLING_AFTER_PGP_BLOCKS\n"
+
+        rendered = _redact(source)
+
+        self.assertEqual(rendered.count("[REDACTED_PRIVATE_KEY]"), 3)
+        self.assertIn("SAFE_SIBLING_BEFORE_PGP_BLOCKS", rendered)
+        self.assertIn("SAFE_SIBLING_AFTER_PGP_BLOCKS", rendered)
+        for label, sentinel in armor_blocks:
+            self.assertNotIn(sentinel, rendered)
+            self.assertNotIn("-----BEGIN " + label + "-----", rendered)
+            self.assertNotIn("-----END " + label + "-----", rendered)
+
+    def test_unterminated_or_mismatched_pgp_footer_redacts_through_eof(self):
+        cases = [
+            ("unterminated",
+             "prefix\n-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+             "PGP_UNTERMINATED_PRIVATE_SENTINEL\nPGP_UNTERMINATED_TAIL_SENTINEL\n"),
+            ("mismatched-footer",
+             "prefix\n-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+             "PGP_MISMATCHED_PRIVATE_SENTINEL\n"
+             "-----END PGP SECRET KEY BLOCK-----\n"
+             "PGP_MISMATCHED_TRAILING_SENTINEL\n"),
+        ]
+        for label, source in cases:
+            with self.subTest(label=label):
+                rendered = _redact(source)
+                self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+                for sentinel in (
+                    "PGP_UNTERMINATED_PRIVATE_SENTINEL",
+                    "PGP_UNTERMINATED_TAIL_SENTINEL",
+                    "PGP_MISMATCHED_PRIVATE_SENTINEL",
+                    "PGP_MISMATCHED_TRAILING_SENTINEL",
+                ):
+                    self.assertNotIn(sentinel, rendered)
+
+    def test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved(self):
+        private = (
+            "  -----BEGIN PGP\tPRIVATE KEY BLOCK-----\r\n"
+            "Version: OpenPGP test implementation\r\n"
+            "PGP_CRLF_PRIVATE_SENTINEL\r\n"
+            "  -----END PGP PRIVATE KEY BLOCK-----\r\n"
+        )
+        public = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\r\n"
+            "Version: public key fixture\r\n"
+            "PGP_PUBLIC_MATERIAL_PRESERVE_SENTINEL\r\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\r\n"
+        )
+        source = "SAFE_BEFORE_CRLF_BLOCK\r\n" + private + "SAFE_BETWEEN_BLOCKS\r\n" + public + "SAFE_AFTER_PUBLIC_BLOCK"
+        rendered = _redact(source)
+
+        self.assertNotIn("PGP_CRLF_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("BEGIN PGP", rendered.split("PGP_PUBLIC_MATERIAL_PRESERVE_SENTINEL")[0])
+        self.assertIn(public, rendered)
+        self.assertIn("SAFE_BEFORE_CRLF_BLOCK", rendered)
+        self.assertIn("SAFE_BETWEEN_BLOCKS", rendered)
+        self.assertIn("SAFE_AFTER_PUBLIC_BLOCK", rendered)
+
+    def test_snippet_redacts_pgp_material_before_before_inside_and_after_queries(self):
+        payload = "\n".join(
+            "PGP_SNIPPET_PRIVATE_SENTINEL_%02d" % index
+            for index in range(80)
+        )
+        source = (
+            "BEFORE_QUERY_SENTINEL\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "Version: OpenPGP test implementation\n"
+            + payload + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "AFTER_QUERY_SENTINEL\n"
+        )
+
+        before = _snippet(source, ["before_query_sentinel"])
+        inside = _snippet(source, ["pgp"])
+        after = _snippet(source, ["after_query_sentinel"])
+
+        self.assertIn("BEFORE_QUERY_SENTINEL", before)
+        self.assertEqual(inside, "")
+        self.assertIn("AFTER_QUERY_SENTINEL", after)
+        for snippet in (before, inside, after):
+            self.assertNotIn("PGP_SNIPPET_PRIVATE_SENTINEL", snippet)
+            self.assertNotIn("BEGIN PGP PRIVATE KEY", snippet)
+            self.assertNotIn("END PGP PRIVATE KEY", snippet)
+
+    @patch("workplace_memory.list_project_memory_messages")
+    def test_pgp_private_material_never_reaches_final_memory_results(self, messages):
+        sentinel = "PGP_FINAL_MEMORY_PRIVATE_SENTINEL_123456789"
+        content = (
+            "deployment architecture SAFE_PROJECT_CONTEXT_BEFORE\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "Version: OpenPGP test implementation\n"
+            + sentinel + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "SAFE_PROJECT_CONTEXT_AFTER deployment architecture\n"
+        )
+        messages.return_value = [{
+            "conversation_id": "project-memory",
+            "role": "user",
+            "content": content,
+            "created_at": "2026-12-08T12:00:00+00:00",
+        }]
+
+        result = search_project_memory("deployment architecture")
+        serialized = repr(result)
+        self.assertNotIn(sentinel, serialized)
+        self.assertNotIn("BEGIN PGP PRIVATE KEY", serialized)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", serialized)
+        self.assertIn("SAFE_PROJECT_CONTEXT_BEFORE", serialized)
+
+        header_query_result = search_project_memory("PGP PRIVATE KEY BLOCK")
+        self.assertEqual(header_query_result["results"], [])
+        self.assertNotIn(sentinel, repr(header_query_result))
 
 if __name__ == "__main__":
     unittest.main()

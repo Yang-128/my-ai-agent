@@ -246,7 +246,7 @@ def build_document_completion_reply(request_contract, outcomes):
                 continue
             import html
             path = html.escape(str(item["path"])).replace(chr(96), "&#96;")
-            line = f"- **{FORMAT_LABELS.get(fmt, fmt.upper())}** — <code>{path}</code> ({item['size']:,} bytes)
+            line = f"- **{FORMAT_LABELS.get(fmt, fmt.upper())}** — <code>{path}</code> ({item['size']:,} bytes)"
             library_path = item.get("library_path")
             if library_path:
                 encoded = quote(library_path, safe="/")

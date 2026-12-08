@@ -276,6 +276,7 @@
 
 - `chat`
 - `intent_assessment`
+- `storage`
 
 ### `tests/test_provider_compatibility.py`
 

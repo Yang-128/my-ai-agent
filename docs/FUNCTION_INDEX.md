@@ -1066,20 +1066,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 9 | class | `NewTaskIsolationRegressionTests` |
-| 10 | function | `NewTaskIsolationRegressionTests.test_new_task_phrasings_do_not_attach_to_pending_clarification` |
-| 31 | function | `NewTaskIsolationRegressionTests.test_imperative_format_instruction_answers_format_question` |
-| 43 | function | `NewTaskIsolationRegressionTests.test_imperative_format_instruction_is_new_task_for_unrelated_question` |
-| 52 | function | `NewTaskIsolationRegressionTests.test_malformed_options_suffixes_are_not_pending_questions` |
-| 63 | function | `NewTaskIsolationRegressionTests.test_valid_serialized_options_remain_recoverable` |
-| 70 | function | `NewTaskIsolationRegressionTests.test_unrelated_single_token_and_yes_no_do_not_attach_to_open_question` |
-| 81 | function | `NewTaskIsolationRegressionTests.test_question_compatible_single_token_and_binary_answers_stay_deterministic` |
-| 104 | function | `NewTaskIsolationRegressionTests.test_yes_no_does_not_answer_either_or_clarification` |
-| 121 | function | `NewTaskIsolationRegressionTests.test_yes_no_remains_valid_for_polar_question` |
-| 131 | function | `NewTaskIsolationRegressionTests.test_yes_no_remains_valid_for_or_not_polar_constructions` |
-| 150 | function | `NewTaskIsolationRegressionTests.test_yes_no_does_not_answer_nonterminal_or_not_alternatives` |
-| 166 | class | `DocumentRetryRegressionTests` |
-| 167 | function | `DocumentRetryRegressionTests.test_unsaved_retry_document_is_attached_to_execution_history` |
+| 10 | function | `_bind_pending` |
+| 39 | class | `NewTaskIsolationRegressionTests` |
+| 40 | function | `NewTaskIsolationRegressionTests.test_new_task_phrasings_do_not_attach_to_pending_clarification` |
+| 61 | function | `NewTaskIsolationRegressionTests.test_imperative_format_instruction_answers_format_question` |
+| 73 | function | `NewTaskIsolationRegressionTests.test_imperative_format_instruction_is_new_task_for_unrelated_question` |
+| 82 | function | `NewTaskIsolationRegressionTests.test_malformed_options_suffixes_are_not_pending_questions` |
+| 93 | function | `NewTaskIsolationRegressionTests.test_valid_serialized_options_remain_recoverable` |
+| 100 | function | `NewTaskIsolationRegressionTests.test_unrelated_single_token_and_yes_no_do_not_attach_to_open_question` |
+| 111 | function | `NewTaskIsolationRegressionTests.test_question_compatible_single_token_and_binary_answers_stay_deterministic` |
+| 134 | function | `NewTaskIsolationRegressionTests.test_yes_no_does_not_answer_either_or_clarification` |
+| 151 | function | `NewTaskIsolationRegressionTests.test_yes_no_remains_valid_for_polar_question` |
+| 161 | function | `NewTaskIsolationRegressionTests.test_yes_no_remains_valid_for_or_not_polar_constructions` |
+| 180 | function | `NewTaskIsolationRegressionTests.test_yes_no_does_not_answer_nonterminal_or_not_alternatives` |
+| 196 | class | `DocumentRetryRegressionTests` |
+| 197 | function | `DocumentRetryRegressionTests.test_unsaved_retry_document_is_attached_to_execution_history` |
 
 ### `tests/test_provider_compatibility.py`
 

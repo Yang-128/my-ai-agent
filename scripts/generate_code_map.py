@@ -417,6 +417,27 @@ def generate_feature_code_map():
         (r"^\s*def execute_with_research_capture\b", "Request-scoped source URL/title capture from search/fetch tool results"),
     ])
 
+    section("Clarification provenance and validation", "intent_assessment.py", [
+        (r"^def build_initial_clarification_provenance", "Server-owned provenance anchored to the originating user message"),
+        (r"^def build_followup_clarification_provenance", "Validated answer extension for a continuing clarification chain"),
+        (r"^def _pending_clarification", "Persisted provenance, digest and exact message-sequence validation"),
+        (r"^def validated_clarification_context", "Independent fail-closed context validation"),
+        (r"^def assess_intent", "Deterministic pending-answer classification"),
+        (r"^def assess_intent_with_model", "Model assessment constrained by validated pending-task state"),
+    ])
+
+    section("Clarification provenance persistence", "storage.py", [
+        (r"^def clarification_provenance_digest", "Canonical metadata integrity digest"),
+        (r"^def get_conversation", "Internal read of message IDs and provenance metadata"),
+        (r"^def save_message", "Server persistence of assistant-question provenance"),
+    ])
+
+    section("Chat clarification and authorization boundary", "chat.py", [
+        (r"^def chat", "Validation before restoring the original task and document authorization"),
+        (r"build_followup_clarification_provenance", "Continuation state appended to the assistant follow-up"),
+        (r"validated_clarification_context", "Restoration gated by provenance validation"),
+    ])
+
     section("Chat document result contract", "document_contract.py", [
         (r"^def document_request_contract\b", "Affirmative creation intent, target formats, prohibitions and artifact counts"),
         (r"^def expected_document_path\b", "Lexical requested destination and symlink-component checks"),
@@ -465,6 +486,8 @@ def generate_feature_code_map():
         (r"^\s+def test_multi_output_execution_matrix_keeps_expected_outputs_independent\b", "PDF and XLSX writers and missing outputs are accounted for independently"),
         (r"^\s+def test_writer_verifier_boundary_has_distinct_outcome_states\b", "Skipped, writer-failed, verification-failed and verified outcomes remain distinct"),
         (r"^\s+def test_multiturn_clarification_restores_both_document_writers\b", "Exact multi-turn clarification reaches both authorized document writers"),
+        (r"^\s+def test_third_format_rejection_is_never_attributed_to_both_requested_outputs\b", "Third-format rejection stays separate from each requested output's own state"),
+        (r"^\s+def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary\b", "Unrelated assistant question cannot reach the writer or verifier"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
         (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),
         (r"^\s+def test_research_document_rejects_fabricated_citation_before_writer_runs\b", "Unsupported citation rejected before writer invocation"),
@@ -485,6 +508,9 @@ def generate_feature_code_map():
         (r"^\s+def test_exact_multiturn_document_incident_preserves_task_and_both_answers\b", "Exact multi-turn PDF/spreadsheet incident preserves original task and both answers"),
         (r"^\s+def test_unrelated_task_breaks_old_document_clarification_scope\b", "Unrelated new task breaks stale document authorization"),
         (r"^\s+def test_unrelated_no_cannot_recover_authorization_from_old_document_request\b", "Unrelated yes/no cannot inherit an earlier document request"),
+        (r"^\s+def test_unrelated_and_keyword_overlapping_questions_have_no_provenance\b", "Unrelated factual and keyword-overlapping questions remain unbound"),
+        (r"^\s+def test_mutated_task_provenance_and_assessment_context_are_rejected\b", "Mutated task IDs, origins, question/answer chains and latest answers fail closed"),
+        (r"^\s+def test_cancellation_and_new_assistant_question_break_persisted_chain\b", "Cancellation prevents a later question from inheriting the prior task"),
         (r"^\s+def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer\b", "Yes/no cannot resolve genuine either-or questions"),
         (r"^\s+def test_cancellation_between_clarifications_terminates_the_old_chain\b", "Cancellation terminates the old clarification chain"),
         (r"^\s+def test_stale_or_mutated_assessment_context_is_rejected\b", "Task context is independently matched before restoration"),

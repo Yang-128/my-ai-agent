@@ -978,13 +978,18 @@ def execute_tracked_document_tool(
             f"The user requested {expected}; refusing to create a "
             f"{FORMAT_LABELS.get(fmt, fmt.upper())} substitute."
         )
-        outcomes.append({
+        substitution_outcome = {
             "success": False,
             "format": fmt,
-            "required_formats": list(requested_formats),
             "status": "skipped",
             "error": error,
-        })
+        }
+        # Preserve single-output attribution (for example, PDF vs Word).
+        # With multiple requested outputs, no particular replacement target
+        # has been established, so this event remains independent.
+        if len(requested_formats) == 1:
+            substitution_outcome["required_formats"] = list(requested_formats)
+        outcomes.append(substitution_outcome)
         raise ValueError(error)
 
     expected_artifacts = request_contract.get("artifacts", ())
@@ -1154,5 +1159,30 @@ def build_document_completion_reply(request_contract, outcomes):
             label = FORMAT_LABELS.get(fmt, fmt.upper())
             suffix = f" ({count} remaining)"
             lines.append(f"- **{label}**{suffix} — {reason}")
+
+    expected_format_set = set(expected_counts)
+    unrelated_substitutions = [
+        item for item in outcomes
+        if (
+            item.get("status") == "skipped"
+            and item.get("format")
+            and item.get("format") not in expected_format_set
+            and "substitute" in str(item.get("error", "")).casefold()
+            and not item.get("required_formats")
+        )
+    ]
+    if unrelated_substitutions:
+        lines.append(
+            "Rejected additional format attempts "
+            "(not attributed to requested outputs):"
+        )
+        for item in unrelated_substitutions:
+            rejected_label = FORMAT_LABELS.get(
+                item["format"], item["format"].upper()
+            )
+            rejected_reason = " ".join(
+                str(item.get("error") or "The format was not requested.").split()
+            )[:700]
+            lines.append(f"- **{rejected_label}** — {rejected_reason}")
 
     return "\n\n".join(lines)

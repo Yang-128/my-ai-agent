@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 import app
 import chat
 import mcp_server
+from storage import clarification_provenance_digest
 from document_contract import (
     build_document_completion_reply,
     document_request_contract,
@@ -69,6 +70,42 @@ def consume_stream(response):
         return b"".join(chunks).decode("utf-8")
 
     return asyncio.run(collect())
+
+
+def _bind_pending_clarification(history, conversation_id):
+    """Attach the persisted clarification metadata required by the chat route."""
+    bound = [dict(item) for item in history]
+    for message_id, item in enumerate(bound, 1):
+        item["id"] = message_id
+    questions = []
+    answers = []
+    want = "assistant"
+    for item in bound[1:]:
+        if item.get("role") != want:
+            raise AssertionError("history must alternate clarification questions and answers")
+        record = {"message_id": item["id"], "content": item["content"]}
+        if want == "assistant":
+            questions.append(record)
+            want = "user"
+        else:
+            answers.append(record)
+            want = "assistant"
+    if want != "user" or len(questions) != len(answers) + 1:
+        raise AssertionError("history must end with one pending assistant question")
+    provenance = {
+        "version": 1,
+        "task_id": "b" * 32,
+        "conversation_id": conversation_id,
+        "originating_user_message_id": bound[0]["id"],
+        "original_request": bound[0]["content"],
+        "question_history": questions,
+        "answer_history": answers,
+        "pending_question_message_id": questions[-1]["message_id"],
+        "pending_question_content": questions[-1]["content"],
+    }
+    bound[-1]["clarification_provenance"] = provenance
+    bound[-1]["clarification_digest"] = clarification_provenance_digest(provenance)
+    return bound
 
 
 class DocumentRequestContractTests(unittest.TestCase):
@@ -697,6 +734,109 @@ class DocumentRequestContractTests(unittest.TestCase):
         self.assertIn("PDF writer failed", pdf_failure)
         self.assertIn("This requested output was not attempted.", xlsx_missing)
         self.assertNotIn("PDF writer failed", xlsx_missing)
+
+
+    def test_third_format_rejection_is_never_attributed_to_both_requested_outputs(self):
+        prompt = "Create a polished PDF and an editable comparison spreadsheet."
+        contract = document_request_contract(prompt)
+        pdf_path = str(Path.home() / "Documents" / "My AI Agent" / "comparison.pdf")
+        xlsx_path = str(Path.home() / "Documents" / "My AI Agent" / "comparison.xlsx")
+
+        def verified(fmt, path):
+            return {
+                "success": True,
+                "status": "verified",
+                "format": fmt,
+                "path": path,
+                "size": 1024,
+            }
+
+        def attempt(fmt, writer, outcomes):
+            try:
+                return execute_tracked_document_tool(
+                    writer,
+                    "mcp_mac_create_document",
+                    {"filename": "comparison", "format": fmt, "content": "content"},
+                    prompt,
+                    None,
+                    contract,
+                    outcomes,
+                )
+            except (ValueError, OSError):
+                return None
+
+        # (1) PPTX alone: neither requested output was attempted.
+        outcomes = []
+        writer = Mock()
+        with patch("document_contract.verify_document_artifact") as verifier:
+            attempt("pptx", writer, outcomes)
+            reply = build_document_completion_reply(contract, outcomes)
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        pdf_line = next(line for line in reply.splitlines() if "**PDF**" in line)
+        xlsx_line = next(line for line in reply.splitlines() if "**Excel workbook**" in line)
+        self.assertIn("not attempted", pdf_line)
+        self.assertIn("not attempted", xlsx_line)
+        self.assertIn("Rejected additional format attempts", reply)
+        self.assertIn("PowerPoint", reply)
+        self.assertNotIn("refusing to create a PowerPoint substitute", pdf_line)
+        self.assertNotIn("refusing to create a PowerPoint substitute", xlsx_line)
+
+        # (2) PDF verified, PPTX rejected, XLSX never attempted.
+        outcomes = []
+        pdf_writer = Mock(return_value="Document created successfully: comparison.pdf")
+        with patch(
+            "document_contract.verify_document_artifact",
+            return_value=verified("pdf", pdf_path),
+        ) as verifier:
+            attempt("pdf", pdf_writer, outcomes)
+            attempt("pptx", pdf_writer, outcomes)
+            reply = build_document_completion_reply(contract, outcomes)
+        self.assertEqual(pdf_writer.call_count, 1)
+        self.assertEqual(verifier.call_count, 1)
+        self.assertIn("Created and verified", reply)
+        self.assertIn("This requested output was not attempted.", reply)
+        self.assertIn("PowerPoint", reply)
+        self.assertNotIn("refusing to create a PowerPoint substitute", next(
+            line for line in reply.splitlines() if "**Excel workbook**" in line
+        ))
+
+        # (3) XLSX verified, PPTX rejected, PDF never attempted.
+        outcomes = []
+        xlsx_writer = Mock(return_value="Document created successfully: comparison.xlsx")
+        with patch(
+            "document_contract.verify_document_artifact",
+            return_value=verified("xlsx", xlsx_path),
+        ) as verifier:
+            attempt("xlsx", xlsx_writer, outcomes)
+            attempt("pptx", xlsx_writer, outcomes)
+            reply = build_document_completion_reply(contract, outcomes)
+        self.assertEqual(xlsx_writer.call_count, 1)
+        self.assertEqual(verifier.call_count, 1)
+        self.assertIn("Created and verified", reply)
+        self.assertIn("This requested output was not attempted.", reply)
+        self.assertIn("PowerPoint", reply)
+        self.assertNotIn("refusing to create a PowerPoint substitute", next(
+            line for line in reply.splitlines() if "**PDF**" in line
+        ))
+
+        # (4) PDF writer failed, PPTX rejected, XLSX never attempted.
+        outcomes = []
+        failed_writer = Mock(side_effect=OSError("PDF writer failed"))
+        with patch("document_contract.verify_document_artifact") as verifier:
+            attempt("pdf", failed_writer, outcomes)
+            attempt("pptx", failed_writer, outcomes)
+            reply = build_document_completion_reply(contract, outcomes)
+        self.assertEqual(failed_writer.call_count, 1)
+        verifier.assert_not_called()
+        pdf_line = next(line for line in reply.splitlines() if "**PDF**" in line)
+        xlsx_line = next(line for line in reply.splitlines() if "**Excel workbook**" in line)
+        self.assertIn("PDF writer failed", pdf_line)
+        self.assertIn("not attempted", xlsx_line)
+        self.assertIn("PowerPoint", reply)
+        self.assertNotIn("refusing to create a PowerPoint substitute", pdf_line)
+        self.assertNotIn("refusing to create a PowerPoint substitute", xlsx_line)
+
 
     def test_writer_verifier_boundary_has_distinct_outcome_states(self):
         prompt = "Create a PDF report."
@@ -1355,7 +1495,7 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             "and a recommendation with citations. Create a polished PDF and an "
             "editable comparison spreadsheet."
         )
-        history = [
+        history = _bind_pending_clarification([
             {"role": "user", "content": original},
             {"role": "assistant", "content": "What is the maximum budget for the group?"},
             {"role": "user", "content": "Prefer a completely free solution."},
@@ -1363,7 +1503,7 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
                 "role": "assistant",
                 "content": "Does the group have formal nonprofit or charitable status?",
             },
-        ]
+        ], conversation_id="multiturn-incident")
         with tempfile.TemporaryDirectory(
             prefix="chat-multiturn-document-", dir=str(documents_root)
         ) as directory:
@@ -1526,6 +1666,96 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             self.assertIn("write denied by test", body)
             self.assertNotIn("/fake/not-the-real-file.pdf", body)
             self.assertFalse((root / "report.pdf").exists())
+
+
+    def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):
+        original = "Create a PDF report comparing volunteer tools."
+        history = [
+            {"role": "user", "content": original},
+            {
+                "role": "assistant",
+                "content": "Would you like a quick explanation of photosynthesis?",
+            },
+        ]
+        folder = "Documents/My AI Agent"
+        pdf_args = {
+            "filename": "comparison",
+            "content": "# Comparison report",
+            "format": "pdf",
+            "folder": folder,
+        }
+        xlsx_args = {
+            "filename": "comparison",
+            "content": json.dumps({"sheets": [{"name": "Comparison", "rows": [["Tool", "Price"]]}]}),
+            "format": "xlsx",
+            "folder": folder,
+        }
+        tool_definition = {
+            "type": "function",
+            "function": {
+                "name": "mcp_mac_create_document",
+                "description": "Create a document.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        }
+        responses = iter([
+            FakeRawResponse(FakeMessage(tool_calls=[
+                FakeToolCall("mcp_mac_create_document", pdf_args, "pdf-call"),
+                FakeToolCall("mcp_mac_create_document", xlsx_args, "xlsx-call"),
+            ])),
+            FakeRawResponse(FakeMessage(content="No requested file was created.")),
+        ])
+        provider = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    with_raw_response=SimpleNamespace(create=lambda **kwargs: next(responses))
+                )
+            )
+        )
+        conversation = {"id": "unrelated-question", "messages": history}
+        request = chat.ChatRequest(
+            conversation_id="unrelated-question",
+            message="no",
+            provider="groq",
+            model="test-model",
+        )
+        selected_messages = []
+        writer = Mock()
+        verifier = Mock()
+
+        def select_tools(effective_message, definitions, **kwargs):
+            selected_messages.append(effective_message)
+            return [tool_definition], "full"
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(chat, "get_conversation", return_value=conversation))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+            stack.enter_context(patch.object(chat, "get_provider_client", return_value=provider))
+            stack.enter_context(patch.object(chat, "assess_intent_with_model", return_value={
+                "needs_clarification": False,
+                "intent_type": "direct",
+            }))
+            stack.enter_context(patch.object(chat, "save_message", return_value=99))
+            stack.enter_context(patch.object(chat, "start_execution"))
+            stack.enter_context(patch.object(chat, "append_execution_event", return_value=1))
+            stack.enter_context(patch.object(chat, "get_all_tool_definitions", return_value=[tool_definition]))
+            stack.enter_context(patch.object(chat, "select_initial_tools", side_effect=select_tools))
+            stack.enter_context(patch.object(chat, "execute_tool", return_value="Local time: 2026-12-08T11:00:00-08:00"))
+            stack.enter_context(patch.object(chat, "save_provider_headers"))
+            stack.enter_context(patch.object(chat, "record_provider_request"))
+            stack.enter_context(patch.object(chat, "record_usage"))
+            stack.enter_context(patch.object(chat, "record_turn_usage"))
+            stack.enter_context(patch.object(chat, "execute_chat_tool", writer))
+            stack.enter_context(patch("document_contract.verify_document_artifact", verifier))
+            body = consume_stream(chat.chat(request))
+
+        writer.assert_not_called()
+        verifier.assert_not_called()
+        self.assertEqual(selected_messages[0], "no")
+        self.assertNotIn(original, selected_messages[0])
+        self.assertIn("not created or could not be verified", body)
+        self.assertNotIn("Created and verified", body)
+        self.assertNotIn("created successfully", body.casefold())
 
 
 class ManualDocumentToolVerificationTests(unittest.TestCase):

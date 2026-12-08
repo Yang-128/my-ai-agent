@@ -2,6 +2,7 @@ import sqlite3
 import json
 import uuid
 import re
+import hashlib
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from runtime import DB_PATH
@@ -56,6 +57,17 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def clarification_provenance_digest(value):
+    """Return a stable integrity digest for server-owned clarification metadata."""
+    canonical = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def usage_day(provider, current_time=None):
     current_time = current_time or datetime.now(timezone.utc)
     if provider == "gemini":
@@ -92,6 +104,8 @@ def init_db():
                 content TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 document TEXT NOT NULL DEFAULT 'null',
+                clarification_provenance TEXT NOT NULL DEFAULT 'null',
+                clarification_digest TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY (conversation_id)
                     REFERENCES conversations(id)
                     ON DELETE CASCADE
@@ -187,6 +201,14 @@ def init_db():
         if "document" not in columns:
             db.execute(
                 "ALTER TABLE messages ADD COLUMN document TEXT NOT NULL DEFAULT 'null'"
+            )
+        if "clarification_provenance" not in columns:
+            db.execute(
+                "ALTER TABLE messages ADD COLUMN clarification_provenance TEXT NOT NULL DEFAULT 'null'"
+            )
+        if "clarification_digest" not in columns:
+            db.execute(
+                "ALTER TABLE messages ADD COLUMN clarification_digest TEXT NOT NULL DEFAULT ''"
             )
 
         if db.execute("PRAGMA user_version").fetchone()[0] == 0:
@@ -289,7 +311,12 @@ def list_conversations():
     return [dict(row) for row in rows]
 
 
-def get_conversation(conversation_id, *, include_documents=False):
+def get_conversation(
+    conversation_id,
+    *,
+    include_documents=False,
+    include_clarification=False,
+):
     with connect() as db:
         conversation = db.execute(
             "SELECT * FROM conversations WHERE id = ?",
@@ -302,6 +329,9 @@ def get_conversation(conversation_id, *, include_documents=False):
         message_columns = "role, content, images"
         if include_documents:
             message_columns += ", document"
+        if include_clarification:
+            message_columns = "id, " + message_columns
+            message_columns += ", clarification_provenance, clarification_digest"
         messages = db.execute(
             f"""SELECT {message_columns} FROM messages
                 WHERE conversation_id = ? ORDER BY id""",
@@ -321,20 +351,37 @@ def get_conversation(conversation_id, *, include_documents=False):
                 item["document"] = json.loads(item.get("document") or "null")
             except (TypeError, ValueError):
                 item["document"] = None
+        if include_clarification:
+            try:
+                provenance = json.loads(
+                    item.get("clarification_provenance") or "null"
+                )
+            except (TypeError, ValueError):
+                provenance = None
+            item["clarification_provenance"] = (
+                provenance if isinstance(provenance, dict) else None
+            )
         result["messages"].append(item)
     return result
 
 
 def save_message(
-    conversation_id, role, content, images=None, document=None, title=None
+    conversation_id,
+    role,
+    content,
+    images=None,
+    document=None,
+    title=None,
+    clarification_provenance=None,
 ):
     timestamp = now()
 
     with connect() as db:
-        db.execute(
+        cursor = db.execute(
             """INSERT INTO messages
-               (conversation_id, role, content, images, document, created_at)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+               (conversation_id, role, content, images, document,
+                clarification_provenance, clarification_digest, created_at)
+               VALUES (?, ?, ?, ?, ?, 'null', '', ?)""",
             (
                 conversation_id,
                 role,
@@ -344,6 +391,35 @@ def save_message(
                 timestamp,
             )
         )
+        message_id = cursor.lastrowid
+
+        # Provenance is attached only by this server-side persistence path.
+        # The question's database ID is assigned after insertion and included
+        # in the integrity digest; callers cannot nominate a different ID.
+        if role == "assistant" and isinstance(clarification_provenance, dict):
+            stored_provenance = dict(clarification_provenance)
+            question_history = stored_provenance.get("question_history")
+            if not isinstance(question_history, list):
+                question_history = []
+            stored_provenance["question_history"] = [
+                *question_history,
+                {"message_id": message_id, "content": str(content or "")},
+            ]
+            stored_provenance["pending_question_message_id"] = message_id
+            stored_provenance["pending_question_content"] = str(content or "")
+            encoded_provenance = json.dumps(
+                stored_provenance,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            digest = clarification_provenance_digest(stored_provenance)
+            db.execute(
+                """UPDATE messages
+                   SET clarification_provenance = ?, clarification_digest = ?
+                   WHERE id = ? AND conversation_id = ?""",
+                (encoded_provenance, digest, message_id, conversation_id),
+            )
 
         if role == "user":
             conversation = db.execute(
@@ -367,6 +443,7 @@ def save_message(
             "UPDATE conversations SET updated_at = ? WHERE id = ?",
             (timestamp, conversation_id)
         )
+    return message_id
 
 
 def parse_reset_seconds(value):

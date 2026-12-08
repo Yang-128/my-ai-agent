@@ -40,6 +40,9 @@ from intent_assessment import (
     assess_intent,
     assess_intent_with_model,
     validated_clarification_context,
+    build_initial_clarification_provenance,
+    build_followup_clarification_provenance,
+    is_clarification_question,
 )
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
@@ -561,12 +564,15 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
 @router.post("/api/chat")
 def chat(request: ChatRequest):
-    conversation = get_conversation(request.conversation_id)
+    conversation = get_conversation(
+        request.conversation_id, include_clarification=True
+    )
 
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     message = request.message.strip()
+    user_message = message
     images = validate_images(request.images)
 
     if not message and not images:
@@ -608,8 +614,12 @@ def chat(request: ChatRequest):
     intent_result = {"needs_clarification": False, "intent_type": "direct"}
     if not request.retry_without_saving:
         try:
-            intent_result = assess_intent(message, prior_history)
-            if intent_result.get("intent_type") != "clarification_answer":
+            intent_result = assess_intent(
+                message, prior_history, conversation_id=request.conversation_id
+            )
+            if intent_result.get("intent_type") not in {
+                "clarification_answer", "clarification_followup"
+            }:
                 intent_result = assess_intent_with_model(
                     message,
                     prior_history,
@@ -617,6 +627,7 @@ def chat(request: ChatRequest):
                     selected_model,
                     document=document,
                     has_images=bool(images),
+                    conversation_id=request.conversation_id,
                 )
         except Exception as error:
             # Assessment is advisory. Preserve the ordinary chat path on any
@@ -659,8 +670,9 @@ def chat(request: ChatRequest):
         except Exception as error:
             print(f"[INTENT ASSESSMENT] Request tracking failed: {type(error).__name__}", flush=True)
 
+    user_message_id = None
     if not request.retry_without_saving:
-        save_message(
+        user_message_id = save_message(
             request.conversation_id,
             "user",
             message,
@@ -669,15 +681,35 @@ def chat(request: ChatRequest):
             title=intent_result.get("title"),
         )
 
+    # Validate persisted provenance before either continuing a clarification
+    # or restoring its original task and document-creation authorization.
+    clarification_context = validated_clarification_context(
+        user_message,
+        prior_history,
+        intent_result,
+        conversation_id=request.conversation_id,
+    )
+
     if intent_result.get("needs_clarification"):
         clarification_reply = intent_result["question"].strip()
         options = intent_result.get("options") or []
         if options:
             clarification_reply += "\nOptions: " + " / ".join(options)
+        provenance = None
+        if user_message_id is not None:
+            if intent_result.get("intent_type") == "clarification_followup":
+                provenance = build_followup_clarification_provenance(
+                    clarification_context, user_message_id, user_message
+                )
+            if provenance is None:
+                provenance = build_initial_clarification_provenance(
+                    request.conversation_id, user_message_id, user_message
+                )
         save_message(
             request.conversation_id,
             "assistant",
             clarification_reply,
+            clarification_provenance=provenance,
         )
         # Clarification is a normal persisted assistant turn, not an execution.
         if isinstance(assessment_usage, dict):
@@ -692,11 +724,6 @@ def chat(request: ChatRequest):
                 print(f"[INTENT ASSESSMENT] Turn usage update failed: {type(error).__name__}", flush=True)
         return StreamingResponse(iter([clarification_reply]), media_type="text/plain")
 
-    # Only a context independently matched to the exact pending clarification
-    # may restore the original task and its file-creation authorization.
-    clarification_context = validated_clarification_context(
-        message, prior_history, intent_result
-    )
     if clarification_context:
         original_request = clarification_context["original_request"].strip()
         answers = clarification_context["answers"]
@@ -1898,10 +1925,20 @@ def chat(request: ChatRequest):
                 )
 
             if full_reply:
+                assistant_provenance = None
+                if (
+                    clarification_context
+                    and user_message_id is not None
+                    and is_clarification_question(full_reply)
+                ):
+                    assistant_provenance = build_followup_clarification_provenance(
+                        clarification_context, user_message_id, user_message
+                    )
                 save_message(
                     request.conversation_id,
                     "assistant",
                     full_reply,
+                    clarification_provenance=assistant_provenance,
                 )
                 assistant_saved = True
 

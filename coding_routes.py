@@ -15,7 +15,6 @@ from coding_checkpoints import CheckpointStore
 from external_development import export_prompt, import_response, saved_patch
 from runtime import RESOURCE_DIR
 from terminal_runner import CodingError, CodingCancelled
-from workplace_memory import search_project_memory
 
 router = APIRouter()
 LOCK = threading.Lock()

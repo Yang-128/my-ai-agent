@@ -1,3 +1,9 @@
+## 2026-12-08 — Exact-head retry security CI validation
+
+- Exact integrated code head `920865e3c867a43185eafd3d2bfc5560e3711f04` passed GitHub Actions push run [#48020892390](https://github.com/Yang-128/my-ai-agent/actions/runs/48020892390) and pull-request run [#48020901725](https://github.com/Yang-128/my-ai-agent/actions/runs/48020901725).
+- Both workflows executed `python scripts/check.py`; each reported `Ran 322 tests` followed by `OK`. The passing suite includes the new document/image attachment runtime regressions, the existing edited-retry regression, and the workplace-memory system-prompt regression.
+- The only subsequent change in this commit is this validation record. The PR remains unmerged and awaits Agent B's fresh independent security disposition.
+
 ## 2026-12-08 — Retry attachment hardening and prompt boundary CI validation
 
 - Finalized retry semantics: a retry matching the latest persisted user text may inherit that turn's project key only when supplied attachment payloads match the persisted snapshot. Omitted attachments reuse the persisted snapshot. Edited unsaved retries remain supported but do not inherit the previous turn's project association.

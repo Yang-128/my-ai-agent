@@ -137,16 +137,16 @@ class CodingChainTests(unittest.TestCase):
         inner_sentinel = "PGP_CODING_PROVIDER_INNER_SENTINEL_987654321"
         outer_sentinel = "PGP_CODING_PROVIDER_OUTER_AFTER_INNER_SENTINEL_123456789"
         content = (
-            "deployment architecture coding-memory fixture\\n"
-            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-            "outer private material before nested armor\\n"
-            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-            "Version: OpenPGP test implementation\\n"
-            + inner_sentinel + "\\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\\n"
-            + outer_sentinel + "\\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\\n"
-            "deployment architecture follow-up context\\n"
+            "deployment architecture coding-memory fixture\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "outer private material before nested armor\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "Version: OpenPGP test implementation\n"
+            + inner_sentinel + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + outer_sentinel + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "deployment architecture follow-up context\n"
         )
         memory_rows = [{
             "conversation_id": "project-memory",

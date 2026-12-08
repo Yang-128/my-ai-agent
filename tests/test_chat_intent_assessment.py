@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import patch
 
+from fastapi import HTTPException
+
 import chat
 
 
@@ -50,6 +52,57 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             save.call_args_list[1].args[1:3],
             ("assistant", "Which section should I focus on?\nOptions: Introduction / Conclusion"),
         )
+
+    def test_retry_rejects_a_different_document_attachment_for_matching_text(self):
+        cases = [
+            (
+                None,
+                "documents/new.txt",
+                {"path": "documents/new.txt", "content": "Unrelated new document."},
+            ),
+            (
+                {"path": "documents/original.txt", "content": "Original saved content."},
+                "documents/original.txt",
+                {"path": "documents/original.txt", "content": "Changed file content."},
+            ),
+        ]
+        for persisted_document, request_path, loaded_document in cases:
+            with self.subTest(request_path=request_path, persisted_document=persisted_document):
+                conversation = {
+                    "id": "conversation-1",
+                    "messages": [{
+                        "role": "user",
+                        "content": "Please review this document.",
+                        "project_key": "my-ai-agent",
+                        "images": [],
+                        "document": persisted_document,
+                    }],
+                }
+                request = chat.ChatRequest(
+                    conversation_id="conversation-1",
+                    message="Please review this document.",
+                    provider="groq",
+                    model="selected-model",
+                    retry_without_saving=True,
+                    document_path=request_path,
+                )
+                with (
+                    patch.object(chat, "get_conversation", return_value=conversation) as get,
+                    patch.object(chat, "validate_images", return_value=[]),
+                    patch("app.read_document_content", return_value=loaded_document),
+                    patch.object(chat, "get_provider_client") as get_client,
+                ):
+                    with self.assertRaises(HTTPException) as raised:
+                        chat.chat(request)
+
+                self.assertEqual(raised.exception.status_code, 409)
+                self.assertIn("document attachment must match", raised.exception.detail)
+                get.assert_called_once_with(
+                    "conversation-1",
+                    include_documents=True,
+                    include_project_metadata=True,
+                )
+                get_client.assert_not_called()
 
     def test_document_is_persisted_with_original_clarification_turn(self):
         document = {

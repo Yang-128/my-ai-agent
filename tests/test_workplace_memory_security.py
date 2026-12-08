@@ -2362,6 +2362,23 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             ),
             (
                 "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: flow-map-alias-key-secret-20261207, safe: keep-flow-sibling}\n"
+                "notes: keep-flow-map-outer-sibling\n",
+                ["flow-map-alias-key-secret-20261207"],
+                ["notes: keep-flow-map-outer-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config:\n"
+                "  {*k: continuation-flow-alias-key-secret-20261207}\n"
+                "notes: keep-continuation-flow-map-sibling\n",
+                ["continuation-flow-alias-key-secret-20261207"],
+                ["notes: keep-continuation-flow-map-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
                 "source: &credential explicit-plain-shadow-secret-20261207\n"
                 "? description\n"
                 ": ordinary plain\n"
@@ -2423,6 +2440,25 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "notes: keep-retrieval-implicit-alias\n",
                 "retrieval-implicit-alias-secret-20261207",
                 "keep-retrieval-implicit-alias",
+            ),
+            (
+                "flow-map-alias",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: retrieval-flow-map-alias-secret-20261207, safe: keep-flow-map-safe-value}\n"
+                "notes: keep-retrieval-flow-map-sibling\n",
+                "retrieval-flow-map-alias-secret-20261207",
+                "keep-retrieval-flow-map-sibling",
+            ),
+            (
+                "continuation-flow-map-alias",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config:\n"
+                "  {*k: retrieval-continuation-flow-map-secret-20261207}\n"
+                "notes: keep-retrieval-continuation-flow-map-sibling\n",
+                "retrieval-continuation-flow-map-secret-20261207",
+                "keep-retrieval-continuation-flow-map-sibling",
             ),
             (
                 "explicit-plain-shadow",

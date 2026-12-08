@@ -34,7 +34,7 @@ Inventory entries: **102** (tracked and visible untracked files).
 | `docs/PROVIDER_CREDENTIALS.md` | Documentation | Provider credentials. | tracked |
 | `docs/README.md` | Documentation | Documentation index and maintenance instructions. | tracked |
 | `docs/REPOSITORY_MAP.md` | Documentation | Generated file inventory with purpose and Git state. | tracked |
-| `document_contract.py` | Python | Chat request format contract, document verification, and artifact result rendering. | tracked |
+| `document_contract.py` | Python | Chat request authorization, per-artifact accounting, content verification, and result rendering. | tracked |
 | `gmail_approval.py` | Python | Pending Gmail messages and attachment approval handling. | tracked |
 | `gmail_digest.py` | Python | Gmail digest. | tracked |
 | `intent_assessment.py` | Python | Provider-agnostic intent assessment and clarification recovery. | tracked |

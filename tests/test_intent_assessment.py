@@ -413,7 +413,7 @@ class IntentRecoveryTests(unittest.TestCase):
 
     def test_stale_or_mutated_assessment_context_is_rejected(self):
         history = _bind_pending_clarification([
-            {"role": "user", "content": "Create a PDF report."},
+            {"role": "user", "content": "Create a PDF report about the volunteer group."},
             {"role": "assistant", "content": "Does the group have nonprofit status?"},
         ])
         assessed = assess_intent("yes", history)

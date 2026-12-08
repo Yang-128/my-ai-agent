@@ -1,3 +1,11 @@
+## 2026-12-08 — Retry attachment hardening and prompt boundary CI validation
+
+- Finalized retry semantics: a retry matching the latest persisted user text may inherit that turn's project key only when supplied attachment payloads match the persisted snapshot. Omitted attachments reuse the persisted snapshot. Edited unsaved retries remain supported but do not inherit the previous turn's project association.
+- Initial document retrieval now requests private document contents only when `retry_without_saving` is enabled; ordinary chat requests retrieve only project metadata.
+- Exact integrated head `1961e0d110b6f7739de0a2d5ec305e8d0a1895aa` passed GitHub Actions push run [#48020766739](https://github.com/Yang-128/my-ai-agent/actions/runs/48020766739) and pull-request run [#48020780988](https://github.com/Yang-128/my-ai-agent/actions/runs/48020780988).
+- Both runs executed `python scripts/check.py`; unittest discovery reported `Ran 322 tests` followed by `OK`. Runtime regressions cover a new document on an attachment-free persisted turn, changed contents under the same path, changed image payloads, and continued support for the existing edited-retry transient-document path. The coding system-prompt boundary regression also passed.
+- Agent B's medium-severity retry attachment finding is addressed in the implementation and runtime coverage. The lower-severity instruction-level prompt boundary is strengthened and documented; it remains defense in depth rather than structural isolation. A fresh independent security re-review is required before merge.
+
 ## 2026-12-08 — Preserve edited retry compatibility without inheriting project scope
 
 - The first retry-attachment implementation also rejected edited unsaved retry text. CI exposed an existing supported path in `tests/test_intent_recovery_review_regressions.py` that uses `retry_without_saving` to try a changed prompt with a new transient document.

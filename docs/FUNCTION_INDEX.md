@@ -109,6 +109,32 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1924 | function | `execution_status` |
 | 1932 | function | `latest_conversation_execution` |
 
+### `document_contract.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | constant | `FORMAT_LABELS` |
+| 21 | constant | `FORMAT_PATTERNS` |
+| 31 | constant | `CREATION_VERBS` |
+| 32 | constant | `CREATION_OBJECTS` |
+| 36 | constant | `SUCCESS_PREFIX` |
+| 37 | constant | `_NEGATED_CREATION` |
+| 44 | constant | `_INSTRUCTIONAL_REQUEST` |
+| 53 | constant | `_DESTINATION_INTRO` |
+| 58 | constant | `_SOURCE_INTRO` |
+| 62 | constant | `_CLAUSE_END` |
+| 65 | function | `_format_occurrences` |
+| 73 | function | `_requested_output_formats` |
+| 105 | function | `document_request_contract` |
+| 152 | function | `expected_document_path` |
+| 180 | class | `_VisibleTextParser` |
+| 181 | function | `_VisibleTextParser.__init__` |
+| 184 | function | `_VisibleTextParser.handle_data` |
+| 190 | function | `_verify_open_file` |
+| 277 | function | `verify_document_artifact` |
+| 359 | function | `execute_tracked_document_tool` |
+| 413 | function | `build_document_completion_reply` |
+
 ### `gmail_approval.py`
 
 | Line | Kind | Symbol |
@@ -591,6 +617,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 183 | function | `KeychainTests.test_remove_saved_key` |
 | 193 | function | `KeychainTests.test_remove_session_preserves_saved_key` |
 | 207 | function | `KeychainTests.test_storage_errors_do_not_expose_secret` |
+
+### `tests/test_chat_document_contract.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 23 | class | `FakeToolCall` |
+| 24 | function | `FakeToolCall.__init__` |
+| 29 | class | `FakeMessage` |
+| 30 | function | `FakeMessage.__init__` |
+| 34 | function | `FakeMessage.model_dump` |
+| 52 | class | `FakeRawResponse` |
+| 53 | function | `FakeRawResponse.__init__` |
+| 57 | function | `FakeRawResponse.parse` |
+| 64 | function | `consume_stream` |
+| 65 | async function | `consume_stream.collect` |
+| 74 | class | `DocumentRequestContractTests` |
+| 75 | function | `DocumentRequestContractTests.test_request_detection_and_explicit_formats` |
+| 109 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
+| 128 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
+| 138 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
+| 159 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
+| 176 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
+| 202 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
+| 222 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
+| 237 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
+| 254 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
+| 274 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
+| 290 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
+| 308 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
+| 334 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
+| 342 | class | `ChatDocumentOutcomeIntegrationTests` |
+| 343 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
+| 410 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
+| 416 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes.create_document` |
+| 447 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
+| 453 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim.fail_document` |
 
 ### `tests/test_chat_intent_assessment.py`
 

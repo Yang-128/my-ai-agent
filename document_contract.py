@@ -237,6 +237,11 @@ def build_document_completion_reply(request_contract, outcomes):
                  if not item.get("success") and item.get("format") == fmt),
                 None,
             )
+            if failure is None:
+                failure = next(
+                    (item for item in reversed(outcomes) if not item.get("success")),
+                    None,
+                )
             reason = (
                 str(failure.get("error", "No successful document-tool result was received."))
                 if failure else "No successful document-tool result was received."

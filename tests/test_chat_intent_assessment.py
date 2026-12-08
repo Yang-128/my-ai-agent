@@ -1,12 +1,16 @@
 import asyncio
+import tempfile
 import unittest
 from contextlib import ExitStack
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import HTTPException
 
 import chat
+import storage
+from workplace_memory import search_project_memory
 
 
 class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
@@ -426,25 +430,6 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
     def test_project_opted_in_turn_excludes_personal_history_and_global_history_tools(self):
         captured = {}
         fake_client = self._fake_streaming_client(captured)
-        scoped_before = {
-            "id": "conversation-1",
-            "messages": [{
-                "role": "user", "content": "PROJECT_ONLY_CONTEXT_SENTINEL",
-                "images": [], "project_key": "my-ai-agent",
-            }],
-        }
-        scoped_after = {
-            "id": "conversation-1",
-            "messages": [
-                dict(scoped_before["messages"][0]),
-                {
-                    "role": "user",
-                    "content": "What did we discuss in our previous conversation about deployment?",
-                    "images": [],
-                    "project_key": "my-ai-agent",
-                },
-            ],
-        }
         forbidden_tools = [
             {"type": "function", "function": {"name": "mcp_search_conversations",
               "description": "Search all conversations", "parameters": {"type": "object", "properties": {}}}},
@@ -459,36 +444,102 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             project_key="my-ai-agent",
         )
         patches = self._streaming_chat_patches(fake_client, forbidden_tools)
-        with ExitStack() as stack:
-            get_project = stack.enter_context(patch.object(
-                chat, "get_project_conversation",
-                side_effect=[scoped_before, scoped_after],
-            ))
-            get_full = stack.enter_context(patch.object(chat, "get_conversation"))
-            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
-            stack.enter_context(patch.object(chat, "assess_intent", return_value={
-                "needs_clarification": False, "intent_type": "direct",
-                "clarification_context": None,
-            }))
-            stack.enter_context(patch.object(chat, "assess_intent_with_model", return_value={
-                "needs_clarification": False, "intent_type": "direct",
-            }))
-            save = stack.enter_context(patch.object(chat, "save_message"))
-            for context in patches:
-                stack.enter_context(context)
-            response = chat.chat(request)
-            self._consume_stream(response)
 
-        provider_messages = captured["arguments"]["messages"]
-        rendered = str(provider_messages)
-        self.assertIn("PROJECT_ONLY_CONTEXT_SENTINEL", rendered)
-        self.assertNotIn("PERSONAL_PRIVATE_SENTINEL", rendered)
-        self.assertNotIn("mcp_search_conversations", str(captured["arguments"].get("tools", [])))
-        self.assertNotIn("mcp_get_conversation_history", str(captured["arguments"].get("tools", [])))
-        get_full.assert_not_called()
-        self.assertEqual(get_project.call_count, 2)
-        self.assertEqual(save.call_count, 2)
-        self.assertEqual(save.call_args.kwargs["project_key"], "my-ai-agent")
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(storage, "DB_PATH", Path(directory) / "memory.sqlite3"):
+                storage.init_db()
+                conversation_id = storage.create_conversation()
+                storage.save_message(
+                    conversation_id, "user", "PERSONAL_PRIVATE_SENTINEL",
+                    images=["PERSONAL_IMAGE_PRIVATE_SENTINEL"],
+                    document={
+                        "path": "personal.txt",
+                        "content": "PERSONAL_DOCUMENT_PRIVATE_SENTINEL",
+                    },
+                )
+                storage.save_message(
+                    conversation_id, "assistant",
+                    "PERSONAL_ASSISTANT_RESPONSE_SENTINEL",
+                )
+                storage.save_message(
+                    conversation_id, "user", "PROJECT_ONLY_CONTEXT_SENTINEL",
+                    project_key="my-ai-agent",
+                )
+                storage.save_message(
+                    conversation_id, "assistant", "PROJECT_ASSISTANT_CONTEXT_SENTINEL",
+                    project_key="my-ai-agent",
+                )
+
+                with ExitStack() as stack:
+                    get_project = stack.enter_context(patch.object(
+                        chat, "get_project_conversation",
+                        wraps=storage.get_project_conversation,
+                    ))
+                    get_full = stack.enter_context(patch.object(chat, "get_conversation"))
+                    stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+                    deterministic = stack.enter_context(patch.object(
+                        chat, "assess_intent", return_value={
+                            "needs_clarification": False, "intent_type": "direct",
+                            "clarification_context": None,
+                        }
+                    ))
+                    model_assessment = stack.enter_context(patch.object(
+                        chat, "assess_intent_with_model", return_value={
+                            "needs_clarification": False, "intent_type": "direct",
+                        }
+                    ))
+                    save = stack.enter_context(patch.object(
+                        chat, "save_message", wraps=storage.save_message
+                    ))
+                    for context in patches:
+                        stack.enter_context(context)
+
+                    response = chat.chat(request)
+                    self._consume_stream(response)
+
+                provider_messages = captured["arguments"]["messages"]
+                rendered = str(provider_messages)
+                self.assertIn("PROJECT_ONLY_CONTEXT_SENTINEL", rendered)
+                self.assertIn("PROJECT_ASSISTANT_CONTEXT_SENTINEL", rendered)
+                self.assertNotIn("PERSONAL_PRIVATE_SENTINEL", rendered)
+                self.assertNotIn("PERSONAL_IMAGE_PRIVATE_SENTINEL", rendered)
+                self.assertNotIn("PERSONAL_DOCUMENT_PRIVATE_SENTINEL", rendered)
+                self.assertNotIn("PERSONAL_ASSISTANT_RESPONSE_SENTINEL", rendered)
+                self.assertNotIn(
+                    "mcp_search_conversations",
+                    str(captured["arguments"].get("tools", [])),
+                )
+                self.assertNotIn(
+                    "mcp_get_conversation_history",
+                    str(captured["arguments"].get("tools", [])),
+                )
+                get_full.assert_not_called()
+                self.assertEqual(get_project.call_count, 2)
+                self.assertEqual(
+                    get_project.call_args_list[0].kwargs,
+                    {"include_documents": False},
+                )
+                self.assertEqual(
+                    get_project.call_args_list[1].kwargs,
+                    {"include_documents": True},
+                )
+                for assessment in (deterministic, model_assessment):
+                    history = assessment.call_args.args[1]
+                    history_text = str(history)
+                    self.assertIn("PROJECT_ONLY_CONTEXT_SENTINEL", history_text)
+                    self.assertNotIn("PERSONAL_PRIVATE_SENTINEL", history_text)
+                    self.assertNotIn("PERSONAL_ASSISTANT_RESPONSE_SENTINEL", history_text)
+                self.assertEqual(save.call_count, 2)
+                self.assertEqual(save.call_args.kwargs["project_key"], "my-ai-agent")
+
+                self.assertEqual(
+                    search_project_memory("PERSONAL_PRIVATE_SENTINEL")["results"],
+                    [],
+                )
+                self.assertEqual(
+                    search_project_memory("PERSONAL_ASSISTANT_RESPONSE_SENTINEL")["results"],
+                    [],
+                )
 
     def test_edited_unsaved_retry_replaces_provider_text_and_attachments(self):
         captured = {}

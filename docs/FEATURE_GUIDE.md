@@ -91,7 +91,7 @@ The repository has an automated offline regression suite under `tests/`. Run the
 
     .venv/bin/python scripts/check.py
 
-The check compiles Python sources, validates browser JavaScript syntax, and runs the discovered `unittest` suite with an isolated temporary application data directory. The suite must not be empty. GitHub Actions runs the same check on pushes and pull requests. The latest recorded full Project checks on December 8, 2026 passed 247 tests (run #868, commit `5eeb173afc0fcc2b3c0b96743be7f983b22c80f3`).
+The check compiles Python sources, validates browser JavaScript syntax, and runs the discovered `unittest` suite with an isolated temporary application data directory. The suite must not be empty. GitHub Actions runs the same check on pushes and pull requests. The latest recorded full Project checks on December 8, 2026 passed 247 tests (run #880, commit `06c9f423a6cd4362c5a3b553d9fdf0a1b902ee1b`).
 
 Add focused regressions alongside the owning feature. Keep routine CI offline and deterministic. Live provider inference, OAuth authorization, Google mutations, and physical-device/browser acceptance checks are separate integration checks; report clearly which checks used mocks and which were exercised against live services.
 

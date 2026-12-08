@@ -32,11 +32,15 @@ The chat router validates input and uses `intent_assessment.py` to recover clear
 
 ## Document generation and artifact delivery
 
-The chat route captures the requested file format and sends document creation through `execute_tracked_document_tool` in `document_contract.py`. A mismatched format is rejected before the MCP writer runs. After the writer returns, the host verifies the reported file path and content; success requires a regular, non-empty file in the permitted home directory whose extension and parsed format match the tool arguments. A PDF must have a valid signature, pass strict pypdf parsing, contain at least one page, and expose extractable text.
+The chat route captures affirmative creation intent and requested output formats before tool execution. The contract distinguishes source formats from conversion targets, handles source-first conversions, removes instructional and negative clauses from affirmative authorization, and records an artifact expectation for each requested file. `execute_tracked_document_tool` refuses informational/how-to turns, prohibited formats, format substitutions, and extra same-format calls beyond the requested count.
 
-`build_document_completion_reply` renders the verified path and, for files in the Documents library, links to the existing PDF preview/download routes. If the writer fails or verification fails, the final assistant response reports that failure even when the model's generated text claims success. Keep the writer's existing path restrictions and the Files API's independent Documents-root checks intact.
+The MCP writer rejects existing symlink components in the supplied destination folder before canonicalization and rejects a symlink at the final output name before overwrite. The host derives the lexical requested destination and verifies the exact returned path. Verification traverses parent directories from a trusted home-directory descriptor without following symlinks, opens the final file with `O_NOFOLLOW`, and checks file identity and metadata before and after parsing. This reduces verifier path races; the path-based writer is not described as fully race-safe.
 
-Focused regressions live in `tests/test_chat_document_contract.py`; writer/layout and document API coverage remains in `tests/test_document_generation.py`.
+Format-specific checks validate PDF structure/pages/text; DOCX paragraphs and table cells; XLSX values and formulas; PPTX slide text; strict CSV quoting and requested rows; visible HTML text while excluding script/style/head/template and hidden elements; and UTF-8 text output. Where the writer arguments include the source content, verification compares saved content against it. This confirms content preservation at the text/value level, not visual fidelity, semantic correctness, or layout quality.
+
+`build_document_completion_reply` reports each distinct verified path and compares the number of unique outputs with the requested artifact count. Two same-format outputs require two distinct files; repeating one path cannot satisfy both. Explicitly prohibited formats are not reported as missing deliverables. For files in the Documents library, the reply links to existing PDF preview/download routes. Host-side outcomes remain authoritative over model-generated success claims; the Files API retains its independent Documents-root checks.
+
+Focused regressions live in `tests/test_chat_document_contract.py`; broader writer/layout and document API coverage remains in `tests/test_document_generation.py`.
 
 ## Providers
 

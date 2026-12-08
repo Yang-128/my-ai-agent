@@ -3594,7 +3594,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             with self.subTest(separator_case=name):
                 before = f"SAFE_BEFORE_SEPARATOR_{index}_UNIQUE"
                 private = f"PGP_SEPARATOR_{index}_PRIVATE_SENTINEL_123456"
-                after = f"PGP_SEPARATOR_{index}_AFTER_FOOTER_SENTINEL_234567"
+                after = f"PGP_SEPARATOR_{index}_FOOTERPROBE_AFTER_FOOTER_SENTINEL_234567"
                 after_second = f"PGP_SEPARATOR_{index}_AFTER_SECOND_FOOTER_SENTINEL_345678"
                 trailing = f"PGP_SEPARATOR_{index}_TRAILING_SENTINEL_456789"
                 self.assertIsNone(_PGP_PRIVATE_OPEN_LINE.fullmatch(opening))
@@ -3625,7 +3625,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     }],
                 ):
                     result = search_project_memory("deployment architecture")
-                    after_result = search_project_memory(after)
+                    after_result = search_project_memory("footerprobe")
                 rendered_result = json.dumps(result, ensure_ascii=False)
                 self.assertIn(before, rendered_result)
                 self.assertIn("[REDACTED_PRIVATE_KEY]", rendered_result)
@@ -3640,7 +3640,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         nested_one = "PGP_MULTI_NESTED_FIRST_PRIVATE_SENTINEL_222222"
         nested_two = "PGP_MULTI_NESTED_SECOND_PRIVATE_SENTINEL_333333"
         nested_after_inner = "PGP_MULTI_NESTED_AFTER_INNER_FOOTER_SENTINEL_444444"
-        nested_after_footers = "PGP_MULTI_NESTED_AFTER_SUBSEQUENT_FOOTERS_SENTINEL_555555"
+        nested_after_footers = "PGP_MULTI_NESTED_AFTER_SUBSEQUENT_FOOTERPROBE_SENTINEL_555555"
         nested_tail = "PGP_MULTI_NESTED_TRAILING_SENTINEL_666666"
         nested_opening_one = "--BEGIN P..G..P SECRET KEY BL..OCK-----"
         nested_opening_two = "------BEGIN PGP PRIV--ATE SUBKEY BLOCK-----"
@@ -3681,7 +3681,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             }],
         ):
             nested_result = search_project_memory("deployment architecture")
-            nested_after_result = search_project_memory(nested_after_footers)
+            nested_after_result = search_project_memory("footerprobe")
         nested_json = json.dumps(nested_result, ensure_ascii=False)
         self.assertIn(nested_before, nested_json)
         self.assertIn("[REDACTED_PRIVATE_KEY]", nested_json)
@@ -3730,7 +3730,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     }],
                 ):
                     result = search_project_memory("deployment architecture")
-                    after_result = search_project_memory(tail)
+                    after_result = search_project_memory("leakcheck")
                 result_json = json.dumps(result, ensure_ascii=False)
                 self.assertIn(before, result_json)
                 self.assertIn("[REDACTED_PRIVATE_KEY]", result_json)

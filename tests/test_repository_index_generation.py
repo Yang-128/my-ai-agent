@@ -53,7 +53,7 @@ class RepositoryIndexGenerationTests(unittest.TestCase):
             r"TOML package or build configuration|JSON application or tooling configuration|"
             r"YAML workflow configuration|YAML configuration|Project documentation|"
             r"Application image asset|macOS application icon asset|"
-            r"Web application manifest) for [^.]+)\\.$"
+            r"Web application manifest) for [^.]+)\.$"
         )
         for name in expected_tracked:
             with self.subTest(path=name):

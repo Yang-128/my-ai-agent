@@ -3291,5 +3291,31 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertNotIn("PGP_MALFORMED_FOOTER_TAIL_SENTINEL", rendered)
                 self.assertNotIn("SAFE_AFTER_MALFORMED_FOOTER", rendered)
 
+    def test_fail_closed_on_later_malformed_block_preserves_prior_redactions(self):
+        first_secret = "PGP_FIRST_VALID_BLOCK_SECRET_SENTINEL_123456"
+        second_secret = "PGP_SECOND_NESTED_BLOCK_SECRET_SENTINEL_654321"
+        third_secret = "PGP_SECOND_BLOCK_AFTER_INNER_CLOSE_SENTINEL_abcdef"
+        source = (
+            "SAFE_BEFORE_BOTH_BLOCKS\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + first_secret + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "SAFE_BETWEEN_BLOCKS\n"
+            "-----BEGIN PGP SECRET KEY BLOCK-----\n"
+            + second_secret + "\n"
+            "-----BEGIN PGP SECRET KEY BLOCK-----\n"
+            "inner material\n"
+            "-----END PGP SECRET KEY BLOCK-----\n"
+            + third_secret + "\n"
+            "-----END PGP SECRET KEY BLOCK-----\n"
+        )
+        rendered = _redact(source)
+        self.assertIn("SAFE_BEFORE_BOTH_BLOCKS", rendered)
+        self.assertIn("SAFE_BETWEEN_BLOCKS", rendered)
+        for secret in (first_secret, second_secret, third_secret):
+            self.assertNotIn(secret, rendered)
+        self.assertEqual(rendered.count("[REDACTED_PRIVATE_KEY]"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

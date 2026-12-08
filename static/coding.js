@@ -122,6 +122,8 @@ byId("start").addEventListener("click", async () => {
     byId("status").textContent = "Enter an issue number and approve the workspace and data sharing.";
     return;
   }
+  const includeWorkplaceMemory = byId("include-workplace-memory").checked;
+  byId("include-workplace-memory").checked = false;
   activeToken = byId("token").value.trim();
   clearTimeout(pollTimer);
   byId("review").hidden = true;
@@ -139,7 +141,7 @@ byId("start").addEventListener("click", async () => {
     const run = await api("/api/coding/start", "POST", {
       issue, approved: true, models: models.map(({provider, model}) => ({provider, model})),
       checkpoint_id: byId("checkpoint").value || null,
-      include_workplace_memory: byId("include-workplace-memory").checked
+      include_workplace_memory: includeWorkplaceMemory
     });
     runId = run.run_id;
     poll();

@@ -1,3 +1,11 @@
+## 2026-12-08 — DOC-01 follow-up: meaningful inventory purposes
+
+- Addressed Agent B's remaining DOC-01 finding by replacing generic path/extension descriptions for `coding_sandbox/Dockerfile`, `coding_sandbox/policy.py`, `coding_sandbox/worker.py`, and `scripts/start-coding.sh` with behavior-specific descriptions grounded in the implementation.
+- Strengthened `tests/test_repository_index_generation.py` to reject generic extension-plus-name and path-only fallback descriptions for every eligible tracked file, and to assert the four coding-sandbox/launcher descriptions exactly.
+- Regenerated the four repository indexes from a clean GitHub Actions checkout. The repository inventory remains at 128 eligible tracked files and now records the four meaningful purposes.
+- GitHub Actions push run [#48106094394](https://github.com/Yang-128/my-ai-agent/actions/runs/48106094394) passed the generation step and `python scripts/check.py`; the full suite reported 326 tests and succeeded.
+- Restored `.github/workflows/checks.yml` to `contents: read` and the permanent two-pass, no-drift verification. No application or security logic was changed; PR #161 remains draft and unmerged.
+
 ## 2026-12-08 — DOC-01 generated-index integrity remediation
 
 - Repaired `scripts/generate_code_map.py` so every eligible tracked file receives a purpose description, with explicit descriptions for the coding modules and conservative path/type fallbacks for future files. Existing exclusion rules were left unchanged.

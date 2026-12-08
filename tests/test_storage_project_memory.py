@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import storage
+import workplace_memory
 
 
 class StorageProjectMemoryTests(unittest.TestCase):
@@ -163,6 +164,31 @@ class StorageProjectMemoryTests(unittest.TestCase):
         self.assertNotIn("IMAGE_DATA_URL", str(rows))
         self.assertNotIn("DOCUMENT_SENTINEL", str(rows))
         self.assertIn("idx_messages_project_scope", index_names)
+
+    def test_memory_search_uses_the_filtered_sql_projection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "memory.sqlite3"
+            with patch.object(storage, "DB_PATH", database):
+                storage.init_db()
+                conversation_id = storage.create_conversation()
+                storage.save_message(
+                    conversation_id, "user",
+                    "PERSONAL_DEPLOYMENT_PRIVATE_SENTINEL",
+                    images=["PERSONAL_IMAGE_SENTINEL"],
+                    document={"path": "personal.txt", "content": "PERSONAL_DOCUMENT_SENTINEL"},
+                )
+                storage.save_message(
+                    conversation_id, "user",
+                    "PROJECT_DEPLOYMENT_MATCH_SENTINEL",
+                    project_key="my-ai-agent",
+                )
+                results = workplace_memory.search_project_memory("deployment")
+        self.assertEqual(len(results["results"]), 1)
+        rendered = str(results)
+        self.assertIn("PROJECT_DEPLOYMENT_MATCH_SENTINEL", rendered)
+        self.assertNotIn("PERSONAL_DEPLOYMENT_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("PERSONAL_IMAGE_SENTINEL", rendered)
+        self.assertNotIn("PERSONAL_DOCUMENT_SENTINEL", rendered)
 
     def test_latest_user_message_returns_only_latest_user_snapshot(self):
         with tempfile.TemporaryDirectory() as directory:

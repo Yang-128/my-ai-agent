@@ -1,3 +1,11 @@
+## 2026-12-08 — Workplace-memory scope and retry security remediation
+
+- Closed the project-scope contamination path by loading project-associated messages only for opted-in chat turns before intent assessment and provider execution; also disabled global conversation search/history tools for project-scoped turns.
+- Added an indexed SQL memory-search projection filtered by exact project key and supported message roles. The query selects only conversation ID, role, text and message timestamp, excluding unrelated messages and image/document payloads.
+- Corrected edited `retry_without_saving` execution to replace the latest user message only in a transient transcript, use exactly the submitted text and attachments, and discard the prior assistant response. Edited retries remain unassociated; matching retries retain the existing attachment snapshot and reject changed attachments.
+- Added storage-level and runtime regressions for mixed-scope chat context, global history-tool exclusion, memory SQL projection, edited retry provider payloads, stale attachment removal, and assistant association.
+- B2-01 sanitizer implementation and its adversarial regression suite remain unchanged. Exact-head CI is required before independent Agent B re-review; no approval or merge action is implied.
+
 ## 2026-12-08 — DOC-01 follow-up: meaningful inventory purposes
 
 - Addressed Agent B's remaining DOC-01 finding by replacing generic path/extension descriptions for `coding_sandbox/Dockerfile`, `coding_sandbox/policy.py`, `coding_sandbox/worker.py`, and `scripts/start-coding.sh` with behavior-specific descriptions grounded in the implementation.

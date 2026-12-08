@@ -1,3 +1,10 @@
+## 2026-12-08 — Exact-head activity-scope isolation CI validation
+
+- Integrated source and documentation head `4890c11417b74a25c64f201dee6855e91e084cc6` passed GitHub Actions push run [#48028053841](https://github.com/Yang-128/my-ai-agent/actions/runs/48028053841) and pull-request run [#48028063908](https://github.com/Yang-128/my-ai-agent/actions/runs/48028063908).
+- Both workflows executed `python scripts/check.py`; the push log reported `Ran 324 tests` / `OK`, and the pull-request log reported `Ran 324 tests` / `OK`. The mixed-scope body/title/timestamp isolation regression and omitted document/image retry-snapshot regression passed in both runs.
+- This validation includes the ID-only conversation-list and detail projections, message-scoped timestamp ranking, corrected issue-query matching, documentation corrections, and refreshed function/feature indexes.
+- A fresh independent Agent B security re-review is still required. PR #161 remains draft and unmerged.
+
 ## 2026-12-08 — Avoid loading conversation metadata in memory enumeration
 
 - Tightened the project-memory conversation enumerator to select conversation IDs only. Existing callers retain the default full metadata projection; workplace-memory retrieval explicitly requests the ID-only projection.

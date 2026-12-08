@@ -140,12 +140,12 @@ def document_request_contract(message):
 
     # A negative-only request is not a creation request. Mixed instructions
     # such as "create a PDF but do not create a DOCX" retain the positive PDF.
-    return {
-        "requested": requested,
-        "formats": formats,
-        "prohibited": bool(prohibited_all or (negative_matches and not requested)),
-        "prohibited_formats": prohibited_formats,
-    }
+    contract = {"requested": requested, "formats": formats}
+    if prohibited_all or (negative_matches and not requested):
+        contract["prohibited"] = True
+    elif prohibited_formats:
+        contract["prohibited_formats"] = prohibited_formats
+    return contract
 
 
 def expected_document_path(arguments):
@@ -365,7 +365,11 @@ def execute_tracked_document_tool(
 
     arguments = dict(arguments)
     fmt = str(arguments.get("format") or "docx").strip().lower().lstrip(".")
-    if request_contract.get("prohibited") or not request_contract.get("requested"):
+    if request_contract.get("prohibited"):
+        error = "The user explicitly asked not to create a document."
+        outcomes.append({"success": False, "format": fmt, "error": error})
+        raise ValueError(error)
+    if not request_contract.get("requested"):
         error = (
             "Document creation was not executed because the user's message "
             "does not request creating a document."

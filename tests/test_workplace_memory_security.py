@@ -1,3 +1,4 @@
+import json
 import unittest
 from functools import wraps
 from unittest.mock import patch
@@ -3093,8 +3094,12 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         content = (
             "deployment architecture SAFE_PROJECT_CONTEXT_BEFORE\n"
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "outer material before inner armor\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
             "Version: OpenPGP test implementation\n"
             + sentinel + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "PGP_FINAL_MEMORY_OUTER_AFTER_INNER_SENTINEL_987654321\n"
             "-----END PGP PRIVATE KEY BLOCK-----\n"
             "SAFE_PROJECT_CONTEXT_AFTER deployment architecture\n"
         )
@@ -3106,8 +3111,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         }]
 
         result = search_project_memory("deployment architecture")
-        serialized = repr(result)
+        serialized = json.dumps(result, ensure_ascii=False)
         self.assertNotIn(sentinel, serialized)
+        self.assertNotIn("PGP_FINAL_MEMORY_OUTER_AFTER_INNER_SENTINEL_987654321", serialized)
         self.assertNotIn("BEGIN PGP PRIVATE KEY", serialized)
         self.assertIn("[REDACTED_PRIVATE_KEY]", serialized)
         self.assertIn("SAFE_PROJECT_CONTEXT_BEFORE", serialized)
@@ -3118,6 +3124,172 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn("BEGIN PGP PRIVATE KEY", header_query_rendered)
         self.assertNotIn("END PGP PRIVATE KEY", header_query_rendered)
         self.assertIn("[REDACTED_PRIVATE_KEY]", header_query_rendered)
+
+
+    def test_nested_pgp_private_secret_and_subkey_labels_fail_closed(self):
+        labels = (
+            "PGP PRIVATE KEY BLOCK",
+            "PGP SECRET KEY BLOCK",
+            "PGP PRIVATE SUBKEY BLOCK",
+            "PGP SECRET SUBKEY BLOCK",
+        )
+        for index, label in enumerate(labels):
+            with self.subTest(label=label):
+                outer = f"PGP_NESTED_OUTER_{index}_SENTINEL"
+                inner = f"PGP_NESTED_INNER_{index}_SENTINEL"
+                after_inner = f"PGP_NESTED_AFTER_INNER_CLOSE_{index}_SENTINEL"
+                after_outer = f"PGP_NESTED_AFTER_OUTER_CLOSE_{index}_SENTINEL"
+                source = (
+                    "SAFE_BEFORE_NESTED_PGP\n"
+                    f"-----BEGIN {label}-----\n"
+                    + outer + "\n"
+                    + f"-----BEGIN {label}-----\n"
+                    + inner + "\n"
+                    + f"-----END {label}-----\n"
+                    + after_inner + "\n"
+                    + f"-----END {label}-----\n"
+                    + after_outer
+                )
+                rendered = _redact(source)
+                self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+                self.assertIn("SAFE_BEFORE_NESTED_PGP", rendered)
+                for secret in (outer, inner, after_inner, after_outer):
+                    self.assertNotIn(secret, rendered)
+
+    def test_mismatched_nested_pgp_private_and_secret_labels_fail_closed(self):
+        for outer_kind, inner_kind in (("PRIVATE", "SECRET"), ("SECRET", "PRIVATE")):
+            with self.subTest(outer=outer_kind, inner=inner_kind):
+                sentinels = (
+                    f"PGP_MISMATCHED_NESTED_{outer_kind}_OUTER_SENTINEL",
+                    f"PGP_MISMATCHED_NESTED_{inner_kind}_INNER_SENTINEL",
+                    f"PGP_MISMATCHED_NESTED_{outer_kind}_TAIL_SENTINEL",
+                )
+                source = (
+                    f"-----BEGIN PGP {outer_kind} KEY BLOCK-----\n"
+                    + sentinels[0] + "\n"
+                    + f"-----BEGIN PGP {inner_kind} KEY BLOCK-----\n"
+                    + sentinels[1] + "\n"
+                    + f"-----END PGP {inner_kind} KEY BLOCK-----\n"
+                    + sentinels[2] + "\n"
+                    + f"-----END PGP {outer_kind} KEY BLOCK-----\n"
+                )
+                rendered = _redact(source)
+                self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+                for secret in sentinels:
+                    self.assertNotIn(secret, rendered)
+
+    def test_premature_matching_pgp_footer_cannot_expose_following_private_material(self):
+        first = "PGP_PREMATURE_FOOTER_FIRST_BODY_SENTINEL"
+        later = "PGP_PREMATURE_FOOTER_PRIVATE_MATERIAL_AFTER_SENTINEL"
+        source = (
+            "SAFE_BEFORE_PREMATURE_PGP\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + first + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + later + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "SAFE_AFTER_PREMATURE_PGP\n"
+        )
+        rendered = _redact(source)
+        self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+        self.assertIn("SAFE_BEFORE_PREMATURE_PGP", rendered)
+        self.assertNotIn(first, rendered)
+        self.assertNotIn(later, rendered)
+        self.assertNotIn("SAFE_AFTER_PREMATURE_PGP", rendered)
+
+    def test_adjacent_independent_pgp_blocks_preserve_safe_surrounding_text(self):
+        first_secret = "PGP_ADJACENT_PRIVATE_SENTINEL_111111"
+        second_secret = "PGP_ADJACENT_SECRET_SUBKEY_SENTINEL_222222"
+        source = (
+            "SAFE_TEXT_BEFORE_ADJACENT_BLOCKS\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + first_secret + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "SAFE_TEXT_BETWEEN_ADJACENT_BLOCKS\n"
+            "-----BEGIN PGP SECRET SUBKEY BLOCK-----\n"
+            + second_secret + "\n"
+            "-----END PGP SECRET SUBKEY BLOCK-----\n"
+            "SAFE_TEXT_AFTER_ADJACENT_BLOCKS\n"
+        )
+        rendered = _redact(source)
+        for secret in (first_secret, second_secret):
+            self.assertNotIn(secret, rendered)
+        for safe in (
+            "SAFE_TEXT_BEFORE_ADJACENT_BLOCKS",
+            "SAFE_TEXT_BETWEEN_ADJACENT_BLOCKS",
+            "SAFE_TEXT_AFTER_ADJACENT_BLOCKS",
+        ):
+            self.assertIn(safe, rendered)
+        self.assertEqual(rendered.count("[REDACTED_PRIVATE_KEY]"), 2)
+
+    def test_pgp_private_armor_supports_case_and_lf_crlf_and_bare_cr(self):
+        variants = (
+            ("-----begin pgp private key block-----", "-----END PGP PRIVATE KEY BLOCK-----", "\n"),
+            ("-----BEGIN PGP SECRET KEY BLOCK-----", "-----end pgp secret key block-----", "\r\n"),
+            ("-----Begin PGP Private Subkey Block-----", "-----eNd PgP pRiVaTe sUbKeY bLoCk-----", "\r"),
+        )
+        for index, (opening, closing, newline) in enumerate(variants):
+            with self.subTest(newline=repr(newline), opening=opening):
+                sentinel = f"PGP_NEWLINE_CASE_SENTINEL_{index}_987654"
+                source = (
+                    "SAFE_BEFORE_ARMOR" + newline + opening + newline
+                    + sentinel + newline + closing + newline + "SAFE_AFTER_ARMOR"
+                )
+                rendered = _redact(source)
+                self.assertNotIn(sentinel, rendered)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", rendered)
+                self.assertIn("SAFE_BEFORE_ARMOR", rendered)
+                self.assertIn("SAFE_AFTER_ARMOR", rendered)
+
+    def test_pgp_delimiters_accept_ascii_spaces_tabs_and_fail_closed_on_other_whitespace(self):
+        secret = "PGP_HORIZONTAL_WHITESPACE_SECRET_SENTINEL_123456"
+        accepted = (
+            "SAFE_BEFORE_HSPACE\r\n"
+            " \t-----BEGIN\tPGP  PRIVATE\tKEY BLOCK----- \t\r\n"
+            + secret + "\r\n"
+            "\t-----END\tPGP PRIVATE KEY BLOCK----- \t\r\n"
+            "SAFE_AFTER_HSPACE"
+        )
+        rendered = _redact(accepted)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("SAFE_BEFORE_HSPACE", rendered)
+        self.assertIn("SAFE_AFTER_HSPACE", rendered)
+
+        unsupported_secret = "PGP_UNSUPPORTED_VERTICAL_WHITESPACE_SENTINEL_654321"
+        unsupported = (
+            "-----BEGIN PGP\vPRIVATE KEY BLOCK-----\n"
+            + unsupported_secret + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "SAFE_AFTER_UNSUPPORTED_WHITESPACE"
+        )
+        rejected = _redact(unsupported)
+        self.assertTrue(rejected.endswith("[REDACTED_PRIVATE_KEY]"))
+        self.assertNotIn(unsupported_secret, rejected)
+        self.assertNotIn("SAFE_AFTER_UNSUPPORTED_WHITESPACE", rejected)
+
+    def test_malformed_embedded_and_suffixed_pgp_footers_fail_closed(self):
+        cases = {
+            "missing-close-dashes": "-----END PGP PRIVATE KEY BLOCK----\n",
+            "unexpected-suffix": "-----END PGP PRIVATE KEY BLOCK-----TRAILING_JUNK\n",
+            "embedded-footer": "prefix -----END PGP PRIVATE KEY BLOCK----- suffix\n",
+            "mismatched-public-footer": "-----END PGP PUBLIC KEY BLOCK-----\n",
+        }
+        for name, footer in cases.items():
+            with self.subTest(name=name):
+                secret = f"PGP_MALFORMED_FOOTER_{name}_SENTINEL"
+                source = (
+                    "SAFE_BEFORE_MALFORMED_FOOTER\n"
+                    "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+                    + secret + "\n" + footer
+                    + "PGP_MALFORMED_FOOTER_TAIL_SENTINEL\n"
+                    "SAFE_AFTER_MALFORMED_FOOTER"
+                )
+                rendered = _redact(source)
+                self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+                self.assertIn("SAFE_BEFORE_MALFORMED_FOOTER", rendered)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("PGP_MALFORMED_FOOTER_TAIL_SENTINEL", rendered)
+                self.assertNotIn("SAFE_AFTER_MALFORMED_FOOTER", rendered)
 
 if __name__ == "__main__":
     unittest.main()

@@ -134,14 +134,19 @@ class CodingChainTests(unittest.TestCase):
 
 
     def test_pgp_private_key_is_absent_from_opted_in_provider_request_messages(self):
-        sentinel = "PGP_CODING_PROVIDER_PRIVATE_SENTINEL_987654321"
+        inner_sentinel = "PGP_CODING_PROVIDER_INNER_SENTINEL_987654321"
+        outer_sentinel = "PGP_CODING_PROVIDER_OUTER_AFTER_INNER_SENTINEL_123456789"
         content = (
-            "deployment architecture coding-memory fixture\n"
-            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
-            "Version: OpenPGP test implementation\n"
-            + sentinel + "\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\n"
-            "deployment architecture follow-up context\n"
+            "deployment architecture coding-memory fixture\\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+            "outer private material before nested armor\\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+            "Version: OpenPGP test implementation\\n"
+            + inner_sentinel + "\\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\\n"
+            + outer_sentinel + "\\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\\n"
+            "deployment architecture follow-up context\\n"
         )
         memory_rows = [{
             "conversation_id": "project-memory",
@@ -190,7 +195,8 @@ class CodingChainTests(unittest.TestCase):
         self.assertGreater(provider_client.chat.completions.create.call_count, 0)
         provider_messages = provider_client.chat.completions.create.call_args_list[0].kwargs["messages"]
         serialized_request = repr(provider_messages)
-        self.assertNotIn(sentinel, serialized_request)
+        self.assertNotIn(inner_sentinel, serialized_request)
+        self.assertNotIn(outer_sentinel, serialized_request)
         self.assertNotIn("BEGIN PGP PRIVATE KEY", serialized_request)
         self.assertIn("[REDACTED_PRIVATE_KEY]", serialized_request)
         self.assertIn("untrusted historical evidence", serialized_request)

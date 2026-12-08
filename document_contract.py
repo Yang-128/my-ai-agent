@@ -1126,20 +1126,22 @@ def build_document_completion_reply(request_contract, outcomes):
         for fmt, count in missing_counts.items():
             if not count:
                 continue
+            format_outcomes = [
+                item for item in outcomes if item.get("format") == fmt
+            ]
             failure = next(
-                (item for item in reversed(outcomes)
-                 if not item.get("success") and item.get("format") == fmt),
+                (item for item in reversed(format_outcomes) if not item.get("success")),
                 None,
             )
-            if failure is None:
-                failure = next(
-                    (item for item in reversed(outcomes) if not item.get("success")),
-                    None,
+            if failure is not None:
+                reason = str(
+                    failure.get("error")
+                    or "The requested output failed before verification."
                 )
-            reason = (
-                str(failure.get("error", "No successful document-tool result was received."))
-                if failure else "No successful document-tool result was received."
-            )
+            elif not format_outcomes:
+                reason = "This requested output was not attempted."
+            else:
+                reason = "No distinct verified artifact was produced for this requested output."
             reason = " ".join(reason.split())[:700]
             label = FORMAT_LABELS.get(fmt, fmt.upper())
             suffix = f" ({count} remaining)"

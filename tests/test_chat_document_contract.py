@@ -672,8 +672,31 @@ class DocumentRequestContractTests(unittest.TestCase):
         unattempted = build_document_completion_reply(contract, outcomes)
         self.assertIn("PDF", unattempted)
         self.assertIn("Excel workbook", unattempted)
-        self.assertIn("No successful document-tool result", unattempted)
+        self.assertIn("This requested output was not attempted.", unattempted)
         self.assertIn("full request is not yet complete", unattempted)
+
+        # A failed PDF must not be reported as the reason an unattempted
+        # spreadsheet is missing.
+        outcomes = []
+        with patch("document_contract.verify_document_artifact") as verifier:
+            with self.assertRaises(OSError):
+                execute_tracked_document_tool(
+                    Mock(side_effect=OSError("PDF writer failed")),
+                    "mcp_mac_create_document",
+                    {"filename": "comparison", "format": "pdf", "content": "content"},
+                    prompt, None, contract, outcomes,
+                )
+        verifier.assert_not_called()
+        partial = build_document_completion_reply(contract, outcomes)
+        pdf_failure = next(
+            line for line in partial.splitlines() if "**PDF**" in line
+        )
+        xlsx_missing = next(
+            line for line in partial.splitlines() if "**Excel workbook**" in line
+        )
+        self.assertIn("PDF writer failed", pdf_failure)
+        self.assertIn("This requested output was not attempted.", xlsx_missing)
+        self.assertNotIn("PDF writer failed", xlsx_missing)
 
     def test_writer_verifier_boundary_has_distinct_outcome_states(self):
         prompt = "Create a PDF report."

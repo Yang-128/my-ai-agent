@@ -1,3 +1,9 @@
+
+## 2026-12-08 — Workplace-memory integration CI and one-run opt-in hardening
+
+- GitHub Actions on integrated head `2643826404103827a800fea6c1152370d7d713eb` initially exposed misplaced mock decorators in a newly added static retry-boundary test. Corrected the decorators so they remain attached to the intended retrieval regression.
+- Exact-head project checks then passed: `python scripts/check.py`, 320 tests, OK.
+- Final review identified that the coding-mode memory checkbox should also be consumed for one run rather than remain selected for subsequent runs. Captured and cleared it at the start of an approved run attempt and strengthened the UI regression to assert capture, consumption and payload order. A new exact-head CI run is required for this follow-up.
 ## 2026-12-08 — Isolated workplace-memory and B2-01 integration
 
 - Created `integration/workplace-memory-b2-01` from current `main` at `9c955224f9aaeb681f1125a41c779bef9fc6528b`; preserved PR #155 and its original reviewed commit.

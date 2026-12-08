@@ -97,3 +97,8 @@ Never inspect or publish local database, OAuth token, environment file or pendin
 5. Coding-mode retrieval is separately opt-in per run and defaults off. The host bounds the query and serialized context and labels retrieved messages as untrusted evidence, not instructions or authorization.
 
 The project key is a local organizational label, not an authorization boundary against a client that can already call the local API.
+
+
+## Retry-without-saving attachment binding
+
+A request marked `retry_without_saving` must match the latest persisted user message text. The handler loads that turn's private document and project metadata, plus its stored image list. When retry attachments are omitted, the persisted attachments are reused. When a retry supplies images or a document, their validated payloads must exactly match the persisted attachment snapshot; a mismatch returns HTTP 409 before provider execution. This prevents new attachment content from inheriting the prior turn's project association.

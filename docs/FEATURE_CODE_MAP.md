@@ -185,3 +185,11 @@
 3. Change the smallest set of layers necessary.
 4. Regenerate the map after edits and verify that its line references still resolve.
 5. Treat regex-discovered references as navigation hints; verify behavior in source before changing it.
+
+
+## Project-scoped workplace memory
+
+- **Composer association:** `static/index.html` and `static/app.js` expose a default-off one-turn checkbox; `chat.py` validates and propagates the key to saved user and assistant messages.
+- **Persistence and retrieval:** `storage.py` adds an idempotent nullable `messages.project_key` migration and an internal metadata-inclusive projection; `workplace_memory.py` selects only exact project-associated user/assistant messages and sanitizes returned titles, query text and excerpts.
+- **Coding-mode opt-in:** `static/coding.html` and `static/coding.js` send an independent default-off run option; `coding_routes.py`, `coding_chain.py` and `coding_agent.py` carry bounded, explicitly untrusted historical context to the model.
+- **Regression coverage:** `tests/test_storage_project_memory.py`, `tests/test_workplace_memory.py`, `tests/test_workplace_memory_security.py` and `tests/test_project_memory_ui.py` cover storage, retrieval, redaction and opt-in boundaries.

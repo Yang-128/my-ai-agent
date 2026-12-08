@@ -92,8 +92,8 @@ Never inspect or publish local database, OAuth token, environment file or pendin
 
 1. The chat composer checkbox is unchecked by default. A send attempt captures its state and consumes the checkbox before provider or image validation can return.
 2. The chat request accepts only the supported project key. `storage.py` persists it on the relevant user and assistant messages. The database migration adds a nullable column without backfilling historical messages or reusing the existing schema version.
-3. Ordinary conversation-detail reads omit project-key metadata. The internal memory retrieval projection explicitly includes it.
-4. `workplace_memory.py` filters on exact message-level association and sanitizes the complete content before calculating or clipping excerpts. Titles and query text are sanitized before return.
+3. Ordinary conversation-detail reads omit project-key and message-created-at metadata. The internal memory projection returns only the conversation ID plus message-level `project_key` and `created_at`; it excludes conversation title and conversation-level `updated_at`.
+4. `workplace_memory.py` filters on exact message-level association before examining content and redacts complete associated message content before excerpt clipping. Conversation-level titles and activity timestamps are omitted from results; chronological ranking uses only timestamps from matching project-associated messages. Query text is sanitized before return.
 5. Coding-mode retrieval is separately opt-in per run and defaults off. The host bounds the query and serialized context and labels retrieved messages as untrusted evidence, not instructions or authorization.
 
 The project key is a local organizational label, not an authorization boundary against a client that can already call the local API.

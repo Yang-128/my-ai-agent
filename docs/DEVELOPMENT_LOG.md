@@ -1,3 +1,13 @@
+## 2026-12-08 — Remove conversation activity metadata from project memory
+
+- Addressed Agent B finding F1: the internal project-memory storage projection now selects only the conversation ID and associated message fields, excluding conversation-level title and `updated_at`. It includes message-level `created_at` solely for internal ranking.
+- `search_project_memory()` derives chronological tie-breaking only from timestamps on exact-project-key messages that also match the query. It omits all timestamps, titles and internal sort values from returned results and therefore from coding-model serialization.
+- Strengthened the mixed-scope regression so both personal and project-associated message bodies match the query, while personal title/body sentinels and conversation timestamps remain absent. The test also verifies ranking follows project-associated message timestamps rather than later personal activity.
+- Added storage-projection assertions and an API-handler runtime regression proving omitted retry document and image attachments are restored from the persisted snapshot unchanged.
+- Corrected stale title-sanitization wording in `docs/CODING_MODE.md` and `docs/DATA_FLOW.md`; refreshed feature documentation and the affected generated function/feature indexes.
+- Corrected the search regex escaping in the retrieval refactor; word matching and issue-number relevance patterns retain their original semantics.
+- Exact-head CI and a fresh independent Agent B review remain required. PR #161 remains draft and unmerged.
+
 ## 2026-12-08 — Exact-head title-scope isolation CI validation
 
 - Exact integrated head `413ac51bbf81ca536780dec9410f4384db01c1bc` passed GitHub Actions push run [#48023157500](https://github.com/Yang-128/my-ai-agent/actions/runs/48023157500) and pull-request run [#48023166890](https://github.com/Yang-128/my-ai-agent/actions/runs/48023166890).

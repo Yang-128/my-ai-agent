@@ -608,8 +608,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 235 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
 | 269 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
 | 284 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
-
-
+| 304 | function | `ChatIntentAssessmentIntegrationTests.test_matching_retry_without_attachments_reuses_persisted_document_and_images` |
 ### `tests/test_intent_assessment.py`
 
 | Line | Kind | Symbol |
@@ -898,7 +897,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2472 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
 | 2620 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
 | 2753 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
-| 2861 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_title_is_not_returned` |
+| 2861 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped` |
 ### `tests/test_workplace_memory.py`
 
 | Line | Kind | Symbol |
@@ -917,9 +916,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 25 | function | `StorageProjectMemoryTests.test_unassociated_message_defaults_to_no_project` |
 | 36 | function | `StorageProjectMemoryTests.test_migration_adds_project_key_without_losing_existing_message_data` |
 | 85 | function | `StorageProjectMemoryTests.test_project_metadata_is_not_exposed_by_default_conversation_projection` |
-| 102 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
-
-
+| 106 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
 ### `tests/test_project_memory_ui.py`
 
 | Line | Kind | Symbol |

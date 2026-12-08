@@ -614,7 +614,19 @@ def run_tool(tool_name: str, arguments: dict):
     if tool_name not in available:
         raise HTTPException(status_code=404, detail="Tool not found")
     try:
-        return {"success": True, "result": str(execute_tool(tool_name, arguments))}
+        result = str(execute_tool(tool_name, arguments))
+        if tool_name == "mcp_mac_create_document":
+            from document_contract import verify_document_artifact
+
+            artifact = verify_document_artifact(result, arguments)
+            if not artifact["success"]:
+                raise RuntimeError(artifact["error"])
+            return {
+                "success": True,
+                "result": result,
+                "artifact": artifact,
+            }
+        return {"success": True, "result": result}
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error))
 

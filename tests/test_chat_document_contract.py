@@ -72,6 +72,35 @@ def consume_stream(response):
 
 
 class DocumentRequestContractTests(unittest.TestCase):
+    def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations(self):
+        from document_contract import _require_expected_values
+
+        with self.assertRaisesRegex(ValueError, "changed or omitted"):
+            _require_expected_values(
+                ["Source: https://example.org/a-b"],
+                "Source: https://example.org/a.b",
+                "txt",
+            )
+
+    def test_partial_multi_format_completion_reports_only_missing_artifact(self):
+        contract = document_request_contract("Create this report as PDF and DOCX.")
+        reply = build_document_completion_reply(contract, [
+            {
+                "success": True, "format": "pdf",
+                "path": str(Path.home() / "Documents" / "My AI Agent" / "report.pdf"),
+                "size": 1234, "library_path": "report.pdf",
+            },
+            {
+                "success": False, "format": "docx",
+                "error": "Document creation failed: PermissionError: denied",
+            },
+        ])
+        self.assertIn("Created and verified", reply)
+        self.assertIn("report.pdf", reply)
+        self.assertIn("Word document", reply)
+        self.assertIn("PermissionError: denied", reply)
+        self.assertNotIn("report.docx", reply)
+
     def test_request_detection_and_explicit_formats(self):
         self.assertEqual(
             document_request_contract("Please create a PDF report."),
@@ -744,6 +773,77 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             self.assertIn("write denied by test", body)
             self.assertNotIn("/fake/not-the-real-file.pdf", body)
             self.assertFalse((root / "report.pdf").exists())
+
+
+class ManualDocumentToolVerificationTests(unittest.TestCase):
+    def test_manual_document_tool_run_returns_host_verified_artifact(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="manual-tool-document-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            folder = root.relative_to(Path.home()).as_posix()
+            arguments = {
+                "filename": "manual-report",
+                "content": "# Manual tool verification\n\nA real saved PDF.",
+                "format": "pdf",
+                "folder": folder,
+            }
+            definitions = [{
+                "function": {"name": "mcp_mac_create_document"},
+            }]
+
+            def execute(name, supplied):
+                return mcp_server.mac_create_document(
+                    supplied["filename"], supplied["content"],
+                    format=supplied["format"], folder=supplied["folder"],
+                )
+
+            with patch.object(app, "DOCUMENTS_ROOT", root), \
+                 patch.object(app, "get_all_tool_definitions", return_value=definitions), \
+                 patch.object(app, "execute_tool", side_effect=execute), \
+                 TestClient(app.app) as client:
+                response = client.post(
+                    "/api/tools/mcp_mac_create_document/run", json=arguments
+                )
+
+            self.assertEqual(response.status_code, 200, response.text)
+            payload = response.json()
+            self.assertTrue(payload["success"])
+            self.assertTrue(payload["artifact"]["success"])
+            self.assertEqual(payload["artifact"]["path"], str(root / "manual-report.pdf"))
+            self.assertEqual(payload["artifact"]["library_path"], "manual-report.pdf")
+            self.assertTrue((root / "manual-report.pdf").is_file())
+
+    def test_manual_document_tool_run_rejects_mismatched_writer_path(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="manual-tool-mismatch-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            arguments = {
+                "filename": "requested",
+                "content": "Requested content.",
+                "format": "txt",
+                "folder": root.relative_to(Path.home()).as_posix(),
+            }
+            definitions = [{
+                "function": {"name": "mcp_mac_create_document"},
+            }]
+            with patch.object(app, "DOCUMENTS_ROOT", root), \
+                 patch.object(app, "get_all_tool_definitions", return_value=definitions), \
+                 patch.object(
+                     app, "execute_tool",
+                     return_value="Document created successfully: /tmp/different-output.txt",
+                 ), \
+                 TestClient(app.app) as client:
+                response = client.post(
+                    "/api/tools/mcp_mac_create_document/run", json=arguments
+                )
+
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("does not match the requested filename and folder", response.json()["detail"])
+            self.assertFalse((root / "requested.txt").exists())
+
+
 
 
 if __name__ == "__main__":

@@ -912,6 +912,8 @@ def mac_create_document(
     supported = {"docx", "pdf", "xlsx", "pptx", "txt", "md", "csv", "html"}
     if fmt not in supported:
         raise ValueError(f"Unsupported format: {fmt}. Supported formats: {', '.join(sorted(supported))}.")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(f"{fmt.upper()} content is empty.")
 
     filename = Path(filename.strip()).name
     filename = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", filename).strip(" .")
@@ -957,174 +959,318 @@ def mac_create_document(
             f"{target} already exists. Choose another filename or explicitly set overwrite=true."
         )
 
-    if fmt in {"txt", "md", "html", "csv"}:
-        target.write_text(content, encoding="utf-8")
+    final_target = target
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(prefix=".document-", dir=destination_folder) as staging_directory:
+        target = Path(staging_directory) / filename
+        if fmt in {"txt", "md", "html", "csv"}:
+            target.write_text(content, encoding="utf-8")
 
-    elif fmt == "docx":
-        from docx import Document
-        from docx.shared import Inches, Pt
+        elif fmt == "docx":
+            from docx import Document
+            from docx.shared import Inches, Pt
 
-        document = Document()
-        section = document.sections[0]
-        section.top_margin = Inches(0.75)
-        section.bottom_margin = Inches(0.75)
-        style = document.styles["Normal"]
-        style.font.name = "Aptos"
-        style.font.size = Pt(10.5)
+            document = Document()
+            section = document.sections[0]
+            section.top_margin = Inches(0.75)
+            section.bottom_margin = Inches(0.75)
+            style = document.styles["Normal"]
+            style.font.name = "Aptos"
+            style.font.size = Pt(10.5)
 
-        for line in content.splitlines():
-            stripped = line.strip()
-            if not stripped:
-                document.add_paragraph()
-            elif stripped.startswith("# "):
-                document.add_heading(stripped[2:], level=1)
-            elif stripped.startswith("## "):
-                document.add_heading(stripped[3:], level=2)
-            elif stripped.startswith("### "):
-                document.add_heading(stripped[4:], level=3)
-            elif stripped.startswith(("- ", "* ")):
-                document.add_paragraph(stripped[2:], style="List Bullet")
-            elif re.match(r"^\d+[.)]\s+", stripped):
-                document.add_paragraph(re.sub(r"^\d+[.)]\s+", "", stripped), style="List Number")
-            else:
-                document.add_paragraph(stripped)
+            for line in content.splitlines():
+                stripped = line.strip()
+                if not stripped:
+                    document.add_paragraph()
+                elif stripped.startswith("# "):
+                    document.add_heading(stripped[2:], level=1)
+                elif stripped.startswith("## "):
+                    document.add_heading(stripped[3:], level=2)
+                elif stripped.startswith("### "):
+                    document.add_heading(stripped[4:], level=3)
+                elif stripped.startswith(("- ", "* ")):
+                    document.add_paragraph(stripped[2:], style="List Bullet")
+                elif re.match(r"^\d+[.)]\s+", stripped):
+                    document.add_paragraph(re.sub(r"^\d+[.)]\s+", "", stripped), style="List Number")
+                else:
+                    document.add_paragraph(stripped)
 
-        document.save(str(target))
+            document.save(str(target))
 
-    elif fmt == "pdf":
-        from reportlab.lib import colors
-        from reportlab.lib.enums import TA_CENTER
-        from reportlab.lib.pagesizes import LETTER
-        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-        from reportlab.lib.units import inch
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-        from xml.sax.saxutils import escape
+        elif fmt == "pdf":
+            from reportlab.lib import colors
+            from reportlab.lib.enums import TA_CENTER
+            from reportlab.lib.pagesizes import LETTER
+            from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+            from reportlab.lib.units import inch
+            from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
+            from xml.sax.saxutils import escape
 
-        styles = getSampleStyleSheet()
-        styles.add(ParagraphStyle(
-            name="DocumentTitle", parent=styles["Title"],
-            alignment=TA_CENTER, spaceAfter=18
-        ))
-        styles.add(ParagraphStyle(
-            name="DocumentHeading", parent=styles["Heading1"],
-            textColor=colors.HexColor("#243b53"), spaceBefore=12, spaceAfter=6
-        ))
-        story = []
-        for line in content.splitlines():
-            stripped = line.strip()
-            if not stripped:
-                story.append(Spacer(1, 6))
-            elif stripped.startswith("# "):
-                story.append(Paragraph(escape(stripped[2:]), styles["DocumentTitle"]))
-            elif stripped.startswith("## "):
-                story.append(Paragraph(escape(stripped[3:]), styles["DocumentHeading"]))
-            elif stripped.startswith("### "):
-                story.append(Paragraph(escape(stripped[4:]), styles["Heading2"]))
-            elif stripped.startswith(("- ", "* ")):
-                story.append(Paragraph("- " + escape(stripped[2:]), styles["BodyText"]))
-            else:
-                story.append(Paragraph(escape(stripped), styles["BodyText"]))
+            styles = getSampleStyleSheet()
+            styles.add(ParagraphStyle(
+                name="DocumentTitle", parent=styles["Title"],
+                alignment=TA_CENTER, spaceAfter=18
+            ))
+            styles.add(ParagraphStyle(
+                name="DocumentHeading", parent=styles["Heading1"],
+                textColor=colors.HexColor("#243b53"), spaceBefore=12, spaceAfter=6
+            ))
+            story = []
+            lines = content.splitlines()
+            body_style = ParagraphStyle(
+                "DocumentBody", parent=styles["BodyText"],
+                splitLongWords=1, leading=13, spaceAfter=4
+            )
+            table_cell_style = ParagraphStyle(
+                "DocumentTableCell", parent=body_style,
+                fontSize=8, leading=10, splitLongWords=1,
+            )
+            table_header_style = ParagraphStyle(
+                "DocumentTableHeader", parent=table_cell_style,
+                textColor=colors.white, fontName="Helvetica-Bold",
+            )
+            available_width = LETTER[0] - 1.6 * inch
+
+            # Escape arbitrary document content first, then restore only safe HTTP(S)
+            # Markdown links as clickable PDF annotations. Keep the original URL
+            # visible so source labels and destinations both survive extraction.
+            render_inline = lambda value: re.sub(
+                r"(?<![\"=])(https?://[^\s<>]+)",
+                r'<link href="\1" color="#1d4ed8">\1</link>',
+                re.sub(
+                    r"\[([^\]]+)\]\((https?://[^\s)]+)\)",
+                    r'<link href="\2" color="#1d4ed8">\1</link> (\2)',
+                    escape(str(value), {'"': "&quot;"}),
+                ),
+            )
+            split_table_row = lambda line: [
+                cell.replace(r"\|", "|").strip()
+                for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))
+            ]
+            is_table_separator = lambda line: (
+                len(split_table_row(line)) > 1
+                and all(
+                    re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) is not None
+                    for cell in split_table_row(line)
+                )
+            )
+            index = 0
+            while index < len(lines):
+                stripped = lines[index].strip()
+                if not stripped:
+                    story.append(Spacer(1, 6))
+                    index += 1
+                    continue
+
+                is_table = (
+                    index + 1 < len(lines)
+                    and "|" in stripped
+                    and "|" in lines[index + 1]
+                    and is_table_separator(lines[index + 1])
+                )
+                if is_table:
+                    header = split_table_row(stripped)
+                    column_count = len(header)
+                    rows = [header]
+                    index += 2
+                    while index < len(lines):
+                        row_text = lines[index].strip()
+                        if not row_text or "|" not in row_text:
+                            break
+                        row = split_table_row(row_text)
+                        if len(row) != column_count:
+                            break
+                        rows.append(row)
+                        index += 1
+
+                    table_data = []
+                    for row_index, row in enumerate(rows):
+                        style = table_header_style if row_index == 0 else table_cell_style
+                        table_data.append([
+                            Paragraph(render_inline(cell) or "&nbsp;", style)
+                            for cell in row
+                        ])
+                    table = LongTable(
+                        table_data,
+                        colWidths=[available_width / column_count] * column_count,
+                        repeatRows=1,
+                        splitByRow=1,
+                        hAlign="LEFT",
+                    )
+                    table.setStyle(TableStyle([
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#243b53")),
+                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#cbd5e1")),
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                        ("TOPPADDING", (0, 0), (-1, -1), 4),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+                            colors.white, colors.HexColor("#f6f8fa")
+                        ]),
+                    ]))
+                    story.extend([table, Spacer(1, 8)])
+                    continue
+
+                if stripped.startswith("# "):
+                    story.append(Paragraph(render_inline(stripped[2:]), styles["DocumentTitle"]))
+                    index += 1
+                    continue
+                if stripped.startswith("## "):
+                    story.append(Paragraph(render_inline(stripped[3:]), styles["DocumentHeading"]))
+                    index += 1
+                    continue
+                if stripped.startswith("### "):
+                    story.append(Paragraph(render_inline(stripped[4:]), styles["Heading2"]))
+                    index += 1
+                    continue
+                if stripped.startswith(("- ", "* ")):
+                    story.append(Paragraph("- " + render_inline(stripped[2:]), body_style))
+                    index += 1
+                    continue
+                if re.match(r"^\d+[.)]\s+", stripped):
+                    item = re.sub(r"^\d+[.)]\s+", "", stripped)
+                    story.append(Paragraph(render_inline(item), body_style))
+                    index += 1
+                    continue
+
+                # Join soft-wrapped source lines into a paragraph so long prose
+                # flows naturally instead of creating one fragile row per line.
+                paragraph_lines = [stripped]
+                index += 1
+                while index < len(lines):
+                    candidate = lines[index].strip()
+                    if (
+                        not candidate
+                        or candidate.startswith(("# ", "## ", "### ", "- ", "* "))
+                        or re.match(r"^\d+[.)]\s+", candidate)
+                        or (
+                            index + 1 < len(lines)
+                            and "|" in candidate
+                            and is_table_separator(lines[index + 1])
+                        )
+                    ):
+                        break
+                    paragraph_lines.append(candidate)
+                    index += 1
+                story.append(Paragraph(render_inline(" ".join(paragraph_lines)), body_style))
                 story.append(Spacer(1, 4))
 
-        from tempfile import TemporaryDirectory
-        from pypdf import PdfReader, errors as pypdf_errors
+            from tempfile import TemporaryDirectory
+            from pypdf import PdfReader, errors as pypdf_errors
 
-        if not content.strip():
-            raise ValueError("PDF content is empty.")
-        with TemporaryDirectory(prefix=".pdf-", dir=destination_folder) as staging:
-            staged = Path(staging) / filename
-            pdf = SimpleDocTemplate(
-                str(staged), pagesize=LETTER,
-                rightMargin=0.8 * inch, leftMargin=0.8 * inch,
-                topMargin=0.75 * inch, bottomMargin=0.75 * inch,
-            )
-            pdf.build(story)
-            try:
-                with staged.open("rb") as stream:
-                    if stream.read(5) != b"%PDF-":
-                        raise ValueError("Invalid PDF signature.")
-                    stream.seek(0)
-                    reader = PdfReader(stream, strict=True)
-                    if not any((page.extract_text() or "").strip() for page in reader.pages):
-                        raise ValueError("The PDF has no readable text.")
-            except (OSError, ValueError, pypdf_errors.PdfReadError) as error:
-                raise RuntimeError(f"Could not verify PDF for {target}: {error}") from error
-            if overwrite:
-                staged.replace(target)
-            else:
-                target.hardlink_to(staged)
-        return f"Document created successfully: {target}"
+            if not content.strip():
+                raise ValueError("PDF content is empty.")
+            with TemporaryDirectory(prefix=".pdf-", dir=destination_folder) as staging:
+                staged = Path(staging) / filename
+                pdf = SimpleDocTemplate(
+                    str(staged), pagesize=LETTER,
+                    rightMargin=0.8 * inch, leftMargin=0.8 * inch,
+                    topMargin=0.75 * inch, bottomMargin=0.75 * inch,
+                )
+                pdf.build(story)
+                try:
+                    with staged.open("rb") as stream:
+                        if stream.read(5) != b"%PDF-":
+                            raise ValueError("Invalid PDF signature.")
+                        stream.seek(0)
+                        reader = PdfReader(stream, strict=True)
+                        if not any((page.extract_text() or "").strip() for page in reader.pages):
+                            raise ValueError("The PDF has no readable text.")
+                except (OSError, ValueError, pypdf_errors.PdfReadError) as error:
+                    raise RuntimeError(f"Could not verify PDF for {target}: {error}") from error
+                if overwrite:
+                    staged.replace(target)
+                else:
+                    target.hardlink_to(staged)
+            # PDF output is published only into the enclosing staging directory.
 
-    elif fmt == "xlsx":
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, PatternFill, Alignment
-        from openpyxl.utils import get_column_letter
+        elif fmt == "xlsx":
+            from openpyxl import Workbook
+            from openpyxl.styles import Font, PatternFill, Alignment
+            from openpyxl.utils import get_column_letter
 
-        data = json.loads(content)
-        sheets = data.get("sheets")
-        if not isinstance(sheets, list) or not sheets:
-            raise ValueError('XLSX content must contain a non-empty "sheets" array.')
+            data = json.loads(content)
+            sheets = data.get("sheets")
+            if not isinstance(sheets, list) or not sheets:
+                raise ValueError('XLSX content must contain a non-empty "sheets" array.')
 
-        workbook = Workbook()
-        workbook.remove(workbook.active)
-        for sheet_data in sheets:
-            title = str(sheet_data.get("name", "Sheet"))[:31] or "Sheet"
-            sheet = workbook.create_sheet(title=title)
-            rows = sheet_data.get("rows", [])
-            for row in rows:
-                sheet.append(row)
-            if any(rows):
-                for cell in sheet[1]:
-                    cell.font = Font(bold=True, color="FFFFFF")
-                    cell.fill = PatternFill("solid", fgColor="243B53")
-                    cell.alignment = Alignment(wrap_text=True)
-                sheet.freeze_panes = "A2"
-                sheet.auto_filter.ref = sheet.dimensions
-                for column in sheet.columns:
-                    letter = get_column_letter(column[0].column)
-                    width = min(max(max(len(str(c.value or "")) for c in column) + 2, 12), 42)
-                    sheet.column_dimensions[letter].width = width
-        workbook.save(str(target))
+            workbook = Workbook()
+            workbook.remove(workbook.active)
+            for sheet_data in sheets:
+                title = str(sheet_data.get("name", "Sheet"))[:31] or "Sheet"
+                sheet = workbook.create_sheet(title=title)
+                rows = sheet_data.get("rows", [])
+                for row in rows:
+                    sheet.append(row)
+                if any(rows):
+                    for cell in sheet[1]:
+                        cell.font = Font(bold=True, color="FFFFFF")
+                        cell.fill = PatternFill("solid", fgColor="243B53")
+                        cell.alignment = Alignment(wrap_text=True)
+                    sheet.freeze_panes = "A2"
+                    sheet.auto_filter.ref = sheet.dimensions
+                    for column in sheet.columns:
+                        letter = get_column_letter(column[0].column)
+                        width = min(max(max(len(str(c.value or "")) for c in column) + 2, 12), 42)
+                        sheet.column_dimensions[letter].width = width
+            workbook.save(str(target))
 
-    elif fmt == "pptx":
-        from pptx import Presentation
-        from pptx.util import Inches, Pt
-        from pptx.dml.color import RGBColor
+        elif fmt == "pptx":
+            from pptx import Presentation
+            from pptx.util import Inches, Pt
+            from pptx.dml.color import RGBColor
 
-        data = json.loads(content)
-        slides = data.get("slides")
-        if not isinstance(slides, list) or not slides:
-            raise ValueError('PPTX content must contain a non-empty "slides" array.')
+            data = json.loads(content)
+            slides = data.get("slides")
+            if not isinstance(slides, list) or not slides:
+                raise ValueError('PPTX content must contain a non-empty "slides" array.')
+            if not all(isinstance(item, dict) for item in slides):
+                raise ValueError("Each PPTX slide must be an object.")
+            if not any(
+                str(item.get("title") or "").strip()
+                or str(item.get("body") or "").strip()
+                for item in slides
+            ):
+                raise ValueError("PPTX content must include at least one non-empty slide title or body.")
 
-        presentation = Presentation()
-        presentation.slide_width = Inches(13.333)
-        presentation.slide_height = Inches(7.5)
-        for index, item in enumerate(slides):
-            layout = presentation.slide_layouts[0] if index == 0 else presentation.slide_layouts[1]
-            slide = presentation.slides.add_slide(layout)
-            slide.shapes.title.text = str(item.get("title", f"Slide {index + 1}"))
-            title_paragraph = slide.shapes.title.text_frame.paragraphs[0]
-            title_run = title_paragraph.runs[0] if title_paragraph.runs else title_paragraph.add_run()
-            title_run.font.size = Pt(30)
-            title_run.font.bold = True
-            title_run.font.color.rgb = RGBColor(36, 59, 83)
+            presentation = Presentation()
+            presentation.slide_width = Inches(13.333)
+            presentation.slide_height = Inches(7.5)
+            for index, item in enumerate(slides):
+                layout = presentation.slide_layouts[0] if index == 0 else presentation.slide_layouts[1]
+                slide = presentation.slides.add_slide(layout)
+                slide.shapes.title.text = str(item.get("title", f"Slide {index + 1}"))
+                title_paragraph = slide.shapes.title.text_frame.paragraphs[0]
+                title_run = title_paragraph.runs[0] if title_paragraph.runs else title_paragraph.add_run()
+                title_run.font.size = Pt(30)
+                title_run.font.bold = True
+                title_run.font.color.rgb = RGBColor(36, 59, 83)
 
-            body = str(item.get("body", ""))
-            if len(slide.placeholders) > 1:
-                frame = slide.placeholders[1].text_frame
-                frame.clear()
-                for line_index, line in enumerate(body.splitlines()):
-                    paragraph = frame.paragraphs[0] if line_index == 0 else frame.add_paragraph()
-                    paragraph.text = line.lstrip("-• ").strip()
-                    paragraph.font.size = Pt(20)
-                    paragraph.space_after = Pt(10)
-                    paragraph.level = 0
-        presentation.save(str(target))
+                body = str(item.get("body", ""))
+                if len(slide.placeholders) > 1:
+                    frame = slide.placeholders[1].text_frame
+                    frame.clear()
+                    for line_index, line in enumerate(body.splitlines()):
+                        paragraph = frame.paragraphs[0] if line_index == 0 else frame.add_paragraph()
+                        paragraph.text = line.lstrip("-• ").strip()
+                        paragraph.font.size = Pt(20)
+                        paragraph.space_after = Pt(10)
+                        paragraph.level = 0
+            presentation.save(str(target))
 
-    if not target.is_file() or target.stat().st_size == 0:
-        raise RuntimeError(f"Document generation failed: output is missing or empty: {target}")
 
-    return f"Document created successfully: {target}"
+        if not target.is_file() or target.stat().st_size <= 0:
+            raise RuntimeError(f"Document generation failed: output is missing or empty: {final_target}")
+        from document_contract import _verify_open_file
+        with target.open("rb") as staged_stream:
+            _verify_open_file(staged_stream, target, fmt, content)
+        if overwrite:
+            os.replace(target, final_target)
+        else:
+            target.hardlink_to(final_target)
+    return f"Document created successfully: {final_target}"
 
 
 @mcp.tool()

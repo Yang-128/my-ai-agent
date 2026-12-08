@@ -287,6 +287,13 @@ class _VisibleTextParser(HTMLParser):
             or "display:none" in style
             or "visibility:hidden" in style
         )
+        if (
+            tag.lower() == "a"
+            and not hidden
+            and self.suppressed_depth == 0
+            and str(attributes.get("href") or "").startswith(("http://", "https://"))
+        ):
+            self.parts.append(str(attributes["href"]))
         if tag.lower() not in self._VOID_TAGS:
             self.stack.append((tag.lower(), hidden))
             if hidden:
@@ -383,6 +390,26 @@ def _require_expected_values(expected_values, actual_text, fmt):
         raise ValueError(
             f"The saved {FORMAT_LABELS.get(fmt, fmt.upper())} does not contain "
             f"all requested content; missing {len(missing)} value(s): {preview}."
+        )
+
+    # Token matching catches omitted text; exact URL matching additionally
+    # prevents punctuation or path substitutions from silently changing a citation.
+    expected_urls = []
+    for value in expected_values:
+        expected_urls.extend(
+            re.findall(r"https?://[^\s<>)]+", str(value), re.IGNORECASE)
+        )
+    compact_actual = re.sub(r"\s+", "", str(actual_text or ""))
+    missing_urls = [
+        url.rstrip(".,;:!?")
+        for url in expected_urls
+        if url.rstrip(".,;:!?") not in compact_actual
+    ]
+    if missing_urls:
+        preview = ", ".join(repr(url[:100]) for url in missing_urls[:3])
+        raise ValueError(
+            f"The saved {FORMAT_LABELS.get(fmt, fmt.upper())} changed or omitted "
+            f"{len(missing_urls)} source URL(s): {preview}."
         )
 
 

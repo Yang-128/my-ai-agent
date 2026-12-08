@@ -1,3 +1,4 @@
+import csv
 import shutil
 import tempfile
 import unittest
@@ -218,6 +219,149 @@ class PDFGenerationTests(unittest.TestCase):
             self.assertEqual(response.content, (root / "scan.pdf").read_bytes())
             self.assertEqual(client.get("/api/documents/pdf", params={"path": "report.docx"}).status_code, 415)
             self.assertEqual(client.get("/api/documents/pdf", params={"path": "../scan.pdf"}).status_code, 403)
+
+
+    def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations(self):
+        from pypdf import PdfReader
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdf-layout-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            folder = root.relative_to(Path.home()).as_posix()
+            rows = [
+                "| Record | Source | Notes |",
+                "|---|---|---|",
+            ]
+            rows.extend(
+                f"| ROW-{index:03d} | Dataset {index:03d} | "
+                f"Long table cell {index:03d} with descriptive text that must wrap cleanly "
+                f"across the available page width and remain readable after pagination. |"
+                for index in range(1, 91)
+            )
+            content = (
+                "# Multi-page layout regression\n\n"
+                + ("A deliberately long paragraph tests line wrapping, pagination, and preservation. " * 95)
+                + "\n\n## Large data table\n\n"
+                + "\n".join(rows)
+                + "\n\n## Sources\n\n"
+                + "[Official calendar source](https://example.org/calendar/2026-2027.pdf?source=official)\n"
+                + "Reference: https://example.org/research/source-a"
+            )
+            result = mcp_server.mac_create_document(
+                "multi-page-layout", content, format="pdf", folder=folder
+            )
+            target = root / "multi-page-layout.pdf"
+            self.assertIn(str(target), result)
+            reader = PdfReader(str(target), strict=True)
+            self.assertGreater(len(reader.pages), 3)
+            extracted_pages = [page.extract_text() or "" for page in reader.pages]
+            self.assertTrue(all(page.strip() for page in extracted_pages))
+            self.assertGreaterEqual("\n".join(extracted_pages).count("Record"), 2)
+            extracted = "\n".join(extracted_pages)
+            for expected in (
+                "Multi-page layout regression",
+                "Large data table",
+                "ROW-001",
+                "ROW-045",
+                "ROW-090",
+                "Official calendar source",
+                "https://example.org/calendar/2026-2027.pdf?source=official",
+                "https://example.org/research/source-a",
+            ):
+                with self.subTest(expected=expected):
+                    self.assertIn(expected, extracted)
+            annotations = [
+                annotation.get_object()
+                for page in reader.pages
+                for annotation in (page.get("/Annots") or [])
+            ]
+            linked_urls = {
+                annotation.get("/A", {}).get("/URI")
+                for annotation in annotations
+                if annotation.get("/A", {}).get("/URI")
+            }
+            self.assertIn(
+                "https://example.org/calendar/2026-2027.pdf?source=official",
+                linked_urls,
+            )
+            self.assertIn("https://example.org/research/source-a", linked_urls)
+
+    def test_uncited_pdf_does_not_invent_source_references(self):
+        from pypdf import PdfReader
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdf-uncited-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            result = mcp_server.mac_create_document(
+                "uncited", "A standalone document with no source references.",
+                format="pdf", folder=root.relative_to(Path.home()).as_posix(),
+            )
+            self.assertIn(str(root / "uncited.pdf"), result)
+            reader = PdfReader(str(root / "uncited.pdf"), strict=True)
+            self.assertIn("standalone document", "\n".join(
+                page.extract_text() or "" for page in reader.pages
+            ).lower())
+            annotations = [
+                annotation.get_object()
+                for page in reader.pages
+                for annotation in (page.get("/Annots") or [])
+            ]
+            self.assertEqual(annotations, [])
+
+    def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures(self):
+        with tempfile.TemporaryDirectory(prefix="document-staging-") as directory, patch.object(
+            mcp_server, "MAC_HOME", Path(directory)
+        ):
+            target = Path(directory) / "report.txt"
+            mcp_server.mac_create_document(
+                "report", "Original verified content.", format="txt", folder="."
+            )
+            original = target.read_bytes()
+            self.assertEqual(original, b"Original verified content.")
+
+            with self.assertRaisesRegex(ValueError, "empty"):
+                mcp_server.mac_create_document(
+                    "report", "   ", format="txt", folder=".", overwrite=True
+                )
+            self.assertEqual(target.read_bytes(), original)
+
+            with patch(
+                "document_contract._verify_open_file",
+                side_effect=ValueError("injected staged-file validation failure"),
+            ):
+                with self.assertRaisesRegex(ValueError, "injected staged-file"):
+                    mcp_server.mac_create_document(
+                        "report", "Replacement text.", format="txt",
+                        folder=".", overwrite=True,
+                    )
+            self.assertEqual(target.read_bytes(), original)
+
+            with patch.object(Path, "write_text", side_effect=PermissionError("write denied")):
+                with self.assertRaisesRegex(PermissionError, "write denied"):
+                    mcp_server.mac_create_document(
+                        "report", "Replacement text.", format="txt",
+                        folder=".", overwrite=True,
+                    )
+            self.assertEqual(target.read_bytes(), original)
+            self.assertEqual(list(Path(directory).glob(".document-*")), [])
+
+    def test_strict_csv_failure_does_not_publish_or_replace_existing_file(self):
+        with tempfile.TemporaryDirectory(prefix="document-csv-") as directory, patch.object(
+            mcp_server, "MAC_HOME", Path(directory)
+        ):
+            target = Path(directory) / "report.csv"
+            mcp_server.mac_create_document(
+                "report", "Name,Value\nA,1\n", format="csv", folder="."
+            )
+            original = target.read_bytes()
+            with self.assertRaises(csv.Error):
+                mcp_server.mac_create_document(
+                    "report", '"unterminated', format="csv",
+                    folder=".", overwrite=True,
+                )
+            self.assertEqual(target.read_bytes(), original)
 
 
 if __name__ == "__main__":

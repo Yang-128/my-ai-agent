@@ -16,51 +16,48 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 64 | constant | `BASE_DIR` |
-| 76 | async function | `service_worker` |
-| 91 | async function | `home` |
-| 101 | constant | `FILE_BROWSER_ROOT` |
-| 102 | constant | `DOCUMENTS_ROOT` |
-| 105 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
-| 110 | constant | `FILE_BROWSER_MAX_SIZE` |
-| 113 | function | `resolve_browser_path` |
-| 133 | function | `resolve_documents_path` |
-| 143 | function | `browse_documents` |
-| 179 | function | `download_document` |
-| 190 | function | `read_document_content` |
-| 271 | function | `browse_files` |
-| 313 | function | `read_browser_file` |
-| 339 | async function | `health` |
-| 344 | function | `conversations` |
-| 349 | function | `new_conversation` |
-| 355 | function | `conversation_detail` |
-| 365 | function | `check_free_models` |
-| 379 | function | `check_free_providers` |
-| 387 | function | `require_local_provider_request` |
-| 410 | function | `connect_provider` |
-| 446 | function | `disconnect_provider` |
-| 465 | function | `export_provider_configuration` |
-| 473 | function | `import_provider_configuration` |
-| 483 | function | `provider_status` |
-| 507 | function | `tools_status` |
-| 524 | function | `tools_server_status` |
-| 541 | function | `run_tool` |
-| 557 | function | `daily_usage` |
-| 563 | function | `refresh_openrouter_usage` |
-| 577 | function | `refresh_usage` |
-| 638 | function | `_int_header` |
-| 647 | function | `google_calendar_connection_status` |
-| 651 | function | `_calendar_signin_cookie` |
-| 658 | function | `connect_additional_calendar_account` |
-| 673 | function | `google_calendar_connect` |
-| 681 | function | `google_calendar_callback` |
-| 722 | function | `google_calendar_approve_event` |
-| 905 | function | `google_gmail_connection_status` |
-| 910 | function | `google_gmail_available_attachments` |
-| 938 | function | `google_tasks_approve` |
-| 978 | function | `google_gmail_approve_message` |
-| 1025 | function | `google_calendar_disconnect` |
-
+| 71 | constant | `BASE_DIR` |
+| 83 | async function | `service_worker` |
+| 98 | function | `record_execution_approval` |
+| 117 | async function | `home` |
+| 139 | function | `resolve_browser_path` |
+| 159 | function | `resolve_documents_path` |
+| 169 | function | `browse_documents` |
+| 205 | function | `download_document` |
+| 216 | function | `preview_pdf` |
+| 228 | function | `read_document_content` |
+| 337 | function | `browse_files` |
+| 379 | function | `read_browser_file` |
+| 405 | async function | `health` |
+| 410 | function | `conversations` |
+| 415 | function | `new_conversation` |
+| 421 | function | `conversation_detail` |
+| 431 | function | `check_free_models` |
+| 445 | function | `check_free_providers` |
+| 453 | function | `require_local_provider_request` |
+| 476 | function | `connect_provider` |
+| 512 | function | `disconnect_provider` |
+| 531 | function | `export_provider_configuration` |
+| 539 | function | `import_provider_configuration` |
+| 549 | function | `provider_status` |
+| 573 | function | `tools_status` |
+| 590 | function | `tools_server_status` |
+| 607 | function | `run_tool` |
+| 635 | function | `daily_usage` |
+| 641 | function | `refresh_openrouter_usage` |
+| 655 | function | `refresh_usage` |
+| 716 | function | `_int_header` |
+| 725 | function | `google_calendar_connection_status` |
+| 729 | function | `_calendar_signin_cookie` |
+| 736 | function | `connect_additional_calendar_account` |
+| 751 | function | `google_calendar_connect` |
+| 759 | function | `google_calendar_callback` |
+| 800 | function | `google_calendar_approve_event` |
+| 1005 | function | `google_gmail_connection_status` |
+| 1010 | function | `google_gmail_available_attachments` |
+| 1038 | function | `google_tasks_approve` |
+| 1096 | function | `google_gmail_approve_message` |
+| 1163 | function | `google_calendar_disconnect` |
 ### `calculations.py`
 
 | Line | Kind | Symbol |
@@ -118,15 +115,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 33 | constant | `CREATION_VERBS` |
 | 34 | constant | `CREATION_OBJECTS` |
 | 38 | constant | `SUCCESS_PREFIX` |
-| 39 | constant | `_CREATION_ACTION` |
-| 40 | constant | `_CREATION_OBJECT` |
-| 41 | constant | `_NEGATED_CREATION` |
-| 50 | constant | `_INSTRUCTIONAL_CUE` |
-| 57 | constant | `_DESTINATION_INTRO` |
-| 62 | constant | `_SOURCE_INTRO` |
-| 66 | constant | `_CLAUSE_END` |
-| 67 | constant | `_CONTRAST` |
-| 68 | constant | `_ARTIFACT_COUNTS` |
 | 74 | function | `_format_occurrences` |
 | 82 | function | `_mask_span` |
 | 87 | function | `_clause_end` |
@@ -138,17 +126,16 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 267 | class | `_VisibleTextParser` |
 | 274 | function | `_VisibleTextParser.__init__` |
 | 280 | function | `_VisibleTextParser.handle_starttag` |
-| 295 | function | `_VisibleTextParser.handle_endtag` |
-| 305 | function | `_VisibleTextParser.handle_data` |
-| 310 | function | `_normalised_content` |
-| 314 | function | `_expected_values` |
-| 347 | function | `_require_expected_values` |
-| 362 | function | `_verify_open_file` |
-| 476 | function | `_open_home_directory` |
-| 504 | function | `verify_document_artifact` |
-| 602 | function | `execute_tracked_document_tool` |
-| 668 | function | `build_document_completion_reply` |
-
+| 302 | function | `_VisibleTextParser.handle_endtag` |
+| 312 | function | `_VisibleTextParser.handle_data` |
+| 317 | function | `_normalised_content` |
+| 321 | function | `_expected_values` |
+| 368 | function | `_require_expected_values` |
+| 416 | function | `_verify_open_file` |
+| 530 | function | `_open_home_directory` |
+| 558 | function | `verify_document_artifact` |
+| 656 | function | `execute_tracked_document_tool` |
+| 722 | function | `build_document_completion_reply` |
 ### `gmail_approval.py`
 
 | Line | Kind | Symbol |
@@ -285,9 +272,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 745 | function | `mac_search_file_contents.extract_sections` |
 | 883 | function | `mac_get_system_info` |
 | 898 | function | `mac_create_document` |
-| 1131 | function | `web_search` |
-| 1137 | function | `web_fetch` |
-
+| 1277 | function | `web_search` |
+| 1283 | function | `web_fetch` |
 ### `provider_configuration.py`
 
 | Line | Kind | Symbol |
@@ -520,14 +506,19 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 14 | class | `PDFGenerationTests` |
-| 15 | function | `PDFGenerationTests.test_mcp_creates_and_verifies_readable_pdf` |
-| 51 | function | `PDFGenerationTests.test_pdf_failure_preserves_existing_output` |
-| 65 | function | `PDFGenerationTests.test_original_download_and_preview_failure` |
-| 85 | function | `PDFGenerationTests.test_office_previews_keep_line_breaks` |
-| 116 | function | `PDFGenerationTests.test_unreadable_documents_report_preview_failure` |
-| 138 | function | `PDFGenerationTests.test_chat_checks_document_reference_before_contacting_provider` |
-
+| 15 | class | `PDFGenerationTests` |
+| 16 | function | `PDFGenerationTests.test_mcp_creates_and_verifies_readable_pdf` |
+| 52 | function | `PDFGenerationTests.test_pdf_failure_preserves_existing_output` |
+| 66 | function | `PDFGenerationTests.test_original_download_and_preview_failure` |
+| 86 | function | `PDFGenerationTests.test_office_previews_keep_line_breaks` |
+| 117 | function | `PDFGenerationTests.test_unreadable_documents_report_preview_failure` |
+| 139 | function | `PDFGenerationTests.test_chat_checks_document_reference_before_contacting_provider` |
+| 155 | function | `PDFGenerationTests.test_native_office_creation_and_errors_through_mcp` |
+| 182 | function | `PDFGenerationTests.test_layout_previews_preserve_document_structure` |
+| 224 | function | `PDFGenerationTests.test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations` |
+| 290 | function | `PDFGenerationTests.test_uncited_pdf_does_not_invent_source_references` |
+| 313 | function | `PDFGenerationTests.test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures` |
+| 350 | function | `PDFGenerationTests.test_strict_csv_failure_does_not_publish_or_replace_existing_file` |
 ### `tests/test_gmail_digest.py`
 
 | Line | Kind | Symbol |
@@ -647,39 +638,44 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 64 | function | `consume_stream` |
 | 65 | async function | `consume_stream.collect` |
 | 74 | class | `DocumentRequestContractTests` |
-| 75 | function | `DocumentRequestContractTests.test_request_detection_and_explicit_formats` |
-| 109 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
-| 128 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
-| 138 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
-| 159 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
-| 176 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
-| 202 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
-| 222 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
-| 237 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
-| 254 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
-| 275 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
-| 301 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
-| 340 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
-| 353 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
-| 361 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
-| 386 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
-| 396 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count.create` |
-| 441 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
-| 464 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
-| 487 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
-| 509 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
-| 529 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
-| 554 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
-| 570 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
-| 588 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
-| 614 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
-| 622 | class | `ChatDocumentOutcomeIntegrationTests` |
-| 623 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
-| 690 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
-| 696 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes.create_document` |
-| 727 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
-| 733 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim.fail_document` |
-
+| 75 | function | `DocumentRequestContractTests.test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations` |
+| 85 | function | `DocumentRequestContractTests.test_partial_multi_format_completion_reports_only_missing_artifact` |
+| 104 | function | `DocumentRequestContractTests.test_request_detection_and_explicit_formats` |
+| 138 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
+| 157 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
+| 167 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
+| 188 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
+| 205 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
+| 231 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
+| 251 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
+| 266 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
+| 283 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
+| 304 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
+| 330 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
+| 369 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
+| 382 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
+| 390 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
+| 415 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
+| 425 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count.create` |
+| 470 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
+| 493 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
+| 516 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
+| 538 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
+| 558 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
+| 583 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
+| 599 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
+| 617 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
+| 643 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
+| 651 | class | `ChatDocumentOutcomeIntegrationTests` |
+| 652 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
+| 719 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
+| 725 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes.create_document` |
+| 756 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
+| 762 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim.fail_document` |
+| 778 | class | `ManualDocumentToolVerificationTests` |
+| 779 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
+| 795 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact.execute` |
+| 817 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
 ### `tests/test_chat_intent_assessment.py`
 
 | Line | Kind | Symbol |

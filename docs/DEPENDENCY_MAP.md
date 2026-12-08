@@ -11,6 +11,7 @@
 ### `app.py`
 
 - `calendar_approval`
+- `document_contract`
 - `chat`
 - `gmail_approval`
 - `google_integrations`
@@ -78,6 +79,7 @@
 ### `mcp_server.py`
 
 - `calculations`
+- `document_contract`
 - `google_integrations`
 - `storage`
 - `web_search`

@@ -40,32 +40,32 @@
 
 ### Backend API and refresh — `app.py`
 
-- **L622** Usage route: `@app.get("/api/usage")`
-- **L623** Usage API handler: `def daily_usage():`
-- **L625** Storage interaction: `"daily": get_daily_usage(),`
-- **L626** Storage interaction: `"turns": get_turn_usage()`
-- **L629** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L642** Usage route: `@app.post("/api/usage/refresh")`
-- **L643** Provider refresh handler: `def refresh_usage():`
-- **L658** Storage interaction: `record_usage(`
-- **L682** Storage interaction: `record_usage(`
-- **L699** Storage interaction: `"usage": get_daily_usage(),`
-- **L700** Storage interaction: `"turns": get_turn_usage()`
-- **L704** Provider header parser: `def _int_header(headers, name):`
+- **L607** Manual tool API and document-output verification: `def run_tool(tool_name: str, arguments: dict):`
+- **L635** Usage API handler: `def daily_usage():`
+- **L641** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L655** Provider refresh handler: `def refresh_usage():`
+- **L716** Provider header parser: `def _int_header(headers, name):`
 
 ### Chat document result contract — `document_contract.py`
 
 - **L108** Affirmative intent, source/target formats, prohibitions and per-artifact expectations: `def document_request_contract(message):`
 - **L240** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
-- **L362** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
-- **L476** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
-- **L504** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
-- **L602** Chat execution authorization, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L668** Distinct artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L416** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
+- **L530** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
+- **L558** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
+- **L656** Chat execution authorization, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L722** Distinct artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
-- **L898** Writer path validation, symlink rejection and document generation: `def mac_create_document(`
+- **L898** All-format staged writer, PDF layout flow, output verification and publication: `def mac_create_document(`
+
+### Writer and manual-tool regression coverage
+
+- **L224** `tests/test_document_generation.py`: multi-page PDF paragraph flow, large tables, repeated headers and source-link annotations.
+- **L313** `tests/test_document_generation.py`: staged non-PDF validation, write/permission failures and existing-file preservation.
+- **L75** `tests/test_chat_document_contract.py`: exact source-URL preservation.
+- **L779–L817** `tests/test_chat_document_contract.py`: manual output verification success and mismatched-path rejection.
 
 ### Usage persistence and aggregation — `storage.py`
 

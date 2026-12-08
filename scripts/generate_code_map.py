@@ -124,6 +124,10 @@ def file_purpose(name):
         return "Web app icon asset."
     if name.startswith("tests/") and name.endswith(".py"):
         return "Automated regression or integration test."
+    if name.startswith(".github/workflows/") and name.endswith((".yml", ".yaml")):
+        return "GitHub Actions workflow."
+    if name.endswith(".py"):
+        return f"Python module for {Path(name).stem.replace('_', ' ')}."
     raise ValueError(f"Missing file purpose: {name}")
 
 

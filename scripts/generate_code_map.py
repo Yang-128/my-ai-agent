@@ -71,6 +71,7 @@ def file_purpose(name):
         "backend_launcher.py": "Entry point for backend and MCP server processes.",
         "calendar_approval.py": "Pending Google Calendar actions and approval handling.",
         "chat.py": "Chat API, streaming, provider calls, and tool orchestration.",
+        "document_contract.py": "Chat request format contract, document verification, and artifact result rendering.",
         "dist/backend": "Packaged backend executable for desktop distribution.",
         "gmail_approval.py": "Pending Gmail messages and attachment approval handling.",
         "google_integrations.py": "Google OAuth, Calendar, Tasks, and Gmail API operations.",
@@ -408,6 +409,13 @@ def generate_feature_code_map():
         (r'^def refresh_openrouter_usage\b', "OpenRouter quota lookup"),
         (r'^def _int_header\b', "Provider header parser"),
         (r'\b(?:get_daily_usage|get_turn_usage|record_usage)\(', "Storage interaction"),
+    ])
+
+    section("Chat document result contract", "document_contract.py", [
+        (r"^def document_request_contract\\b", "Document creation request and output-format classifier"),
+        (r"^def verify_document_artifact\\b", "Saved path and output-format verification"),
+        (r"^def execute_tracked_document_tool\\b", "MCP execution and verified-result tracking"),
+        (r"^def build_document_completion_reply\\b", "Authoritative artifact completion response"),
     ])
 
     section("Usage persistence and aggregation", "storage.py", [

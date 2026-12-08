@@ -78,6 +78,10 @@
 - `storage`
 - `web_search`
 
+### `document_contract.py`
+
+- `app`
+
 ### `provider_configuration.py`
 
 - `runtime`
@@ -129,6 +133,13 @@
 ### `test_mcp.py`
 
 - `mcp_client`
+
+### `tests/test_chat_document_contract.py`
+
+- `app`
+- `chat`
+- `document_contract`
+- `mcp_server`
 
 ### `tests/test_chat_intent_assessment.py`
 

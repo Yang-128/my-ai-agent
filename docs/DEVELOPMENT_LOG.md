@@ -1,3 +1,12 @@
+## 2026-12-08 — Isolated workplace-memory and B2-01 integration
+
+- Created `integration/workplace-memory-b2-01` from current `main` at `9c955224f9aaeb681f1125a41c779bef9fc6528b`; preserved PR #155 and its original reviewed commit.
+- Ported nullable message-level project association as an idempotent column-presence migration without reusing `PRAGMA user_version` or backfilling historical messages. Preserved current-main title reconstruction, placeholder cleanup, title argument, provider default and conversation-detail response shape.
+- Added an explicitly opt-in one-turn chat composer association, validated storage contract, and retry behavior that inherits project metadata only from a matching persisted user message.
+- Ported the reviewed workplace-memory sanitizer and security tests, adapting only the internal storage projection so ordinary conversation-detail responses do not expose project metadata. Added regression tests for the API projection and retry association boundary.
+- Added default-off per-run coding-mode memory retrieval through the existing public issue fetch path, bounded prompt context, and explicit untrusted-evidence labeling. GitHub token broker and paid Hydrogen changes were not imported.
+- Validation status: source integration is committed to the branch; full project checks, generated-index refresh and independent security re-review are still required before the PR can be considered ready.
+
 # Development Log
 
 ## Development priorities (reviewed 2026-12-07)

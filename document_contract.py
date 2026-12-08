@@ -359,10 +359,10 @@ def _expected_values(fmt, expected_content):
 
 
 def _require_expected_values(expected_values, actual_text, fmt):
-    actual_tokens = re.findall(r"\\w+", str(actual_text or "").casefold())
+    actual_tokens = re.findall(r"\w+", str(actual_text or "").casefold())
     required_counts = {}
     for value in expected_values:
-        tokens = tuple(re.findall(r"\\w+", str(value or "").casefold()))
+        tokens = tuple(re.findall(r"\w+", str(value or "").casefold()))
         if tokens:
             required_counts[tokens] = required_counts.get(tokens, 0) + 1
 

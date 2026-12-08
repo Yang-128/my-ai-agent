@@ -899,77 +899,6 @@ def _yaml_anchor_scalar_value(content, column, name):
     return candidate
 
 
-def _yaml_flow_alias_key_is_credential(value, anchor_values):
-    """Detect credential aliases used as keys inside a YAML flow mapping."""
-    aliases = dict(
-        _yaml_scan_indicator_names(value, "*", with_positions=True)
-    )
-    expected_closers = []
-    quote = None
-    index = 0
-
-    while index < len(value):
-        char = value[index]
-
-        if quote == '"':
-            if char == "\\":
-                index += 2
-                continue
-            if char == '"':
-                quote = None
-            index += 1
-            continue
-
-        if quote == "'":
-            if char == "'":
-                if index + 1 < len(value) and value[index + 1] == "'":
-                    index += 2
-                    continue
-                quote = None
-            index += 1
-            continue
-
-        if char in {"'", '"'}:
-            quote = char
-            index += 1
-            continue
-
-        if char == "#" and (
-            index == 0 or value[index - 1].isspace()
-        ):
-            while index < len(value) and value[index] not in "\r\n":
-                index += 1
-            continue
-
-        name = aliases.get(index)
-        if name is not None:
-            end = index + 1 + len(name)
-            alias_name = name[:-1] if name.endswith(":") else name
-            has_mapping_value = name.endswith(":") or bool(
-                re.match(r"[ \t\r\n]*:", value[end:])
-            )
-            if "}" in expected_closers and has_mapping_value:
-                resolved = anchor_values.get(alias_name)
-                if resolved and _YAML_CREDENTIAL_KEY.fullmatch(resolved):
-                    return True
-            index = end
-            continue
-
-        if char == "[":
-            expected_closers.append("]")
-        elif char == "{":
-            expected_closers.append("}")
-        elif char in "]}":
-            if expected_closers and expected_closers[-1] == char:
-                expected_closers.pop()
-            else:
-                expected_closers.clear()
-
-        index += 1
-
-    return False
-
-
 def _yaml_flow_node_end(value, start):
     """Find one flow mapping value node, stopping before its sibling delimiter."""
     closers = []
@@ -1528,6 +1457,7 @@ def _yaml_collect_credential_aliases(lines):
             )
             and (content.lstrip(" \t").startswith("- "))
         ):
+            mask_inline_plain_scalar(line_index, rest_offset, rest)
             scalar_end = _yaml_indented_subtree_end(
                 lines, line_index + 1, parent_indent
             )

@@ -3,8 +3,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 from coding_agent import run_issue
 from coding_chain import free_candidates, run_chain
@@ -154,39 +153,19 @@ class CodingChainTests(unittest.TestCase):
         provider_message.model_dump.return_value = {
             "role": "assistant", "content": "No changes."
         }
-        provider_response = SimpleNamespace(
-            choices=[SimpleNamespace(message=provider_message)],
-            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5),
+        provider_response = Mock(
+            choices=[Mock(message=provider_message)],
+            usage=Mock(prompt_tokens=10, completion_tokens=5),
         )
         provider_client = Mock()
         provider_client.chat.completions.create.side_effect = [
             provider_response, provider_response, provider_response
         ]
-
-        class ProviderWorkspace:
-            def __init__(self, files, stop):
-                self.files = dict(files)
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return None
-
-            def snapshot(self):
-                return dict(self.files)
-
+        workspace = MagicMock()
+        workspace.__enter__.return_value = workspace
+        workspace.__exit__.return_value = None
+        workspace.snapshot.return_value = dict(BASE)
         issue = {"title": "deployment", "body": "architecture"}
-
-        def provider_stage(number, stop, emit, **kwargs):
-            return run_issue(
-                number, stop, emit,
-                fetch=lambda _: issue,
-                workspace_factory=ProviderWorkspace,
-                usage=Mock(),
-                pause=Mock(return_value=True),
-                **kwargs,
-            )
 
         with patch("workplace_memory.list_project_memory_messages", return_value=memory_rows), \
              patch("coding_chain.fetch_issue", return_value=issue):
@@ -194,7 +173,14 @@ class CodingChainTests(unittest.TestCase):
                 30, threading.Event(), Mock(), [FIRST],
                 store=self.store,
                 source=lambda: (REV, BASE),
-                stage=provider_stage,
+                stage=lambda number, stop, emit, **kwargs: run_issue(
+                    number, stop, emit,
+                    fetch=lambda _: issue,
+                    workspace_factory=lambda files, event: workspace,
+                    usage=Mock(),
+                    pause=Mock(return_value=True),
+                    **kwargs,
+                ),
                 validate=Mock(),
                 interval_for=lambda provider, model: 0,
                 client=lambda provider: provider_client,

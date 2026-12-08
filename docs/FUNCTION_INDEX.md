@@ -748,23 +748,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 13 | constant | `BASE` |
-| 15 | constant | `REV` |
-| 16 | constant | `FIRST` |
-| 17 | constant | `SECOND` |
-| 20 | class | `CodingChainTests` |
-| 21 | function | `CodingChainTests.setUp` |
-| 28 | function | `CodingChainTests.stage` |
-| 46 | function | `CodingChainTests.run_fixture` |
-| 53 | function | `CodingChainTests.test_workplace_memory_is_retrieved_only_when_explicitly_enabled` |
-| 70 | function | `CodingChainTests.test_handoff_across_providers` |
-| 79 | function | `CodingChainTests.test_resume_after_restart` |
-| 90 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
-| 97 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
-| 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
-| 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
-| 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
-| 137 | function | `CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_provider_request_messages` |
+| 14 | constant | `BASE` |
+| 16 | constant | `REV` |
+| 17 | constant | `FIRST` |
+| 18 | constant | `SECOND` |
+| 21 | class | `CodingChainTests` |
+| 22 | function | `CodingChainTests.setUp` |
+| 29 | function | `CodingChainTests.stage` |
+| 47 | function | `CodingChainTests.run_fixture` |
+| 54 | function | `CodingChainTests.test_workplace_memory_is_retrieved_only_when_explicitly_enabled` |
+| 71 | function | `CodingChainTests.test_handoff_across_providers` |
+| 80 | function | `CodingChainTests.test_resume_after_restart` |
+| 91 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
+| 98 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
+| 104 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
+| 109 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
+| 128 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+| 136 | function | `CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_provider_request_messages` |
 
 ### `tests/test_coding_external.py`
 

@@ -215,6 +215,7 @@
 
 ### `tests/test_coding_chain.py`
 
+- `coding_agent`
 - `coding_chain`
 - `coding_checkpoints`
 - `terminal_runner`

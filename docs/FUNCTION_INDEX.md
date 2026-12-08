@@ -1291,7 +1291,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2294 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
 | 2311 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
 | 2326 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
-
+| 2353 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses` |
+| 2414 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
 ### `tool_loading.py`
 
 | Line | Kind | Symbol |
@@ -1333,49 +1334,50 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | Line | Kind | Symbol |
 |---:|---|---|
 | 6 | constant | `PROJECT_KEY` |
-| 8 | constant | `_CREDENTIAL_NAMES` |
-| 18 | constant | `_CREDENTIAL_KEY_PATTERN` |
-| 26 | constant | `_YAML_CREDENTIAL_KEY` |
-| 29 | function | `_yaml_split_line` |
-| 41 | function | `_yaml_strip_comment` |
-| 67 | function | `_yaml_skip_node_properties` |
-| 101 | function | `_yaml_quoted_key_end` |
-| 125 | function | `_yaml_decode_double_quoted` |
-| 192 | function | `_yaml_parse_mapping_entry` |
-| 241 | function | `_yaml_parse_explicit_key` |
-| 291 | function | `_yaml_sequence_payload` |
-| 306 | function | `_yaml_block_scalar_indent` |
-| 321 | function | `_yaml_is_block_scalar` |
-| 330 | function | `_yaml_leading_spaces` |
-| 334 | function | `_yaml_indentation_for_parent` |
-| 343 | function | `_yaml_has_leading_tab` |
-| 348 | function | `_yaml_has_malformed_verbatim_tag` |
-| 356 | function | `_yaml_empty_value` |
-| 361 | function | `_yaml_is_node_property_line` |
-| 370 | function | `_yaml_find_continuation_block_scalar` |
-| 426 | function | `_yaml_find_malformed_continuation_header` |
-| 466 | function | `_yaml_indented_subtree_end` |
-| 497 | function | `_yaml_scalar_end` |
-| 550 | function | `_yaml_redacted_header` |
-| 555 | function | `_yaml_redact_continuation_scalar` |
-| 622 | function | `_yaml_redact_credential_value` |
-| 657 | function | `_yaml_node_anchor_names` |
-| 698 | function | `_yaml_alias_name` |
-| 707 | function | `_yaml_continuation_anchor_names` |
-| 727 | function | `_yaml_scan_indicator_names` |
-| 784 | function | `_yaml_anchor_names_in_text` |
-| 788 | function | `_yaml_alias_names_in_text` |
-| 792 | function | `_yaml_flow_collection_end` |
-| 864 | function | `_yaml_credential_value_end` |
-| 930 | function | `_yaml_collect_credential_aliases` |
-| 968 | function | `_yaml_collect_credential_aliases.mask_block_body` |
-| 1125 | function | `_yaml_collect_credential_aliases.collect_value` |
-| 1276 | function | `_redact_yaml_block_scalars` |
-| 1454 | constant | `SECRET_PATTERNS` |
-| 1484 | function | `_redact` |
-| 1493 | function | `_snippet` |
-| 1511 | function | `search_project_memory` |
-
+| 8 | constant | `_CREDENTIAL_SEPARATOR` |
+| 9 | constant | `_CREDENTIAL_NAMES` |
+| 24 | constant | `_CREDENTIAL_KEY_PATTERN` |
+| 32 | constant | `_YAML_CREDENTIAL_KEY` |
+| 35 | function | `_yaml_split_line` |
+| 47 | function | `_yaml_strip_comment` |
+| 73 | function | `_yaml_skip_node_properties` |
+| 107 | function | `_yaml_quoted_key_end` |
+| 131 | function | `_yaml_decode_double_quoted` |
+| 198 | function | `_yaml_parse_mapping_entry` |
+| 247 | function | `_yaml_parse_explicit_key` |
+| 297 | function | `_yaml_explicit_key_is_credential` |
+| 352 | function | `_yaml_sequence_payload` |
+| 367 | function | `_yaml_block_scalar_indent` |
+| 382 | function | `_yaml_is_block_scalar` |
+| 391 | function | `_yaml_leading_spaces` |
+| 395 | function | `_yaml_indentation_for_parent` |
+| 404 | function | `_yaml_has_leading_tab` |
+| 409 | function | `_yaml_has_malformed_verbatim_tag` |
+| 417 | function | `_yaml_empty_value` |
+| 422 | function | `_yaml_is_node_property_line` |
+| 431 | function | `_yaml_find_continuation_block_scalar` |
+| 487 | function | `_yaml_find_malformed_continuation_header` |
+| 527 | function | `_yaml_indented_subtree_end` |
+| 558 | function | `_yaml_scalar_end` |
+| 626 | function | `_yaml_redacted_header` |
+| 631 | function | `_yaml_redact_continuation_scalar` |
+| 698 | function | `_yaml_redact_credential_value` |
+| 733 | function | `_yaml_node_anchor_names` |
+| 774 | function | `_yaml_alias_name` |
+| 783 | function | `_yaml_continuation_anchor_names` |
+| 803 | function | `_yaml_scan_indicator_names` |
+| 860 | function | `_yaml_anchor_names_in_text` |
+| 864 | function | `_yaml_alias_names_in_text` |
+| 868 | function | `_yaml_flow_collection_end` |
+| 940 | function | `_yaml_credential_value_end` |
+| 1006 | function | `_yaml_collect_credential_aliases` |
+| 1045 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+| 1261 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 1435 | function | `_redact_yaml_block_scalars` |
+| 1627 | constant | `SECRET_PATTERNS` |
+| 1657 | function | `_redact` |
+| 1666 | function | `_snippet` |
+| 1684 | function | `search_project_memory` |
 ## JavaScript
 
 ### `static/app.js`

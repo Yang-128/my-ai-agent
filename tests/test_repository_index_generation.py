@@ -61,7 +61,7 @@ class RepositoryIndexGenerationTests(unittest.TestCase):
                 self.assertIn(f"### {chr(96)}{name}{chr(96)}", dependency_map)
 
         function_index = (ROOT / "docs" / "FUNCTION_INDEX.md").read_text(encoding="utf-8")
-        self.assertIn("### coding_chain.py", function_index)
+        self.assertIn(f"### {chr(96)}coding_chain.py{chr(96)}", function_index)
         self.assertIn(
             "CodingMemoryOptInTests.test_coding_mode_memory_is_default_off_forwarded_and_consumed_once",
             function_index,

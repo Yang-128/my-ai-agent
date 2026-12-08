@@ -5,7 +5,7 @@ import unittest
 from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 
@@ -121,7 +121,7 @@ class DocumentRequestContractTests(unittest.TestCase):
 
     def test_explicit_format_substitution_is_rejected_before_execution(self):
         outcomes = []
-        executor = unittest.mock.Mock()
+        executor = Mock()
         with self.assertRaisesRegex(ValueError, "requested PDF"):
             execute_tracked_document_tool(
                 executor,

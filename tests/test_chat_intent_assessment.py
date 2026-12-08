@@ -1,4 +1,6 @@
+import asyncio
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import HTTPException
@@ -87,7 +89,11 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
                     document_path=request_path,
                 )
                 with (
-                    patch.object(chat, "get_conversation", return_value=conversation) as get,
+                    patch.object(
+                        chat, "get_latest_user_message",
+                        return_value=conversation["messages"][0],
+                    ) as get_latest,
+                    patch.object(chat, "get_project_conversation", return_value=conversation) as get,
                     patch.object(chat, "validate_images", return_value=[]),
                     patch("app.read_document_content", return_value=loaded_document),
                     patch.object(chat, "get_provider_client") as get_client,
@@ -97,10 +103,9 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
 
                 self.assertEqual(raised.exception.status_code, 409)
                 self.assertIn("document attachment must match", raised.exception.detail)
+                get_latest.assert_called_once_with("conversation-1")
                 get.assert_called_once_with(
-                    "conversation-1",
-                    include_documents=True,
-                    include_project_metadata=True,
+                    "conversation-1", "my-ai-agent", include_documents=True
                 )
                 get_client.assert_not_called()
 
@@ -124,7 +129,11 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             images=["different-image-data"],
         )
         with (
-            patch.object(chat, "get_conversation", return_value=conversation),
+            patch.object(
+                chat, "get_latest_user_message",
+                return_value=conversation["messages"][0],
+            ),
+            patch.object(chat, "get_project_conversation", return_value=conversation),
             patch.object(chat, "validate_images", return_value=["different-image-data"]),
             patch.object(chat, "get_provider_client") as get_client,
         ):
@@ -332,10 +341,12 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
 
         with (
             patch.object(
-                chat,
-                "get_conversation",
-                side_effect=[initial_conversation, execution_conversation],
-            ) as get_conversation,
+                chat, "get_latest_user_message", return_value=original_message
+            ) as get_latest,
+            patch.object(
+                chat, "get_project_conversation", return_value=initial_conversation
+            ) as get_project,
+            patch.object(chat, "get_conversation") as get_conversation,
             patch.object(chat, "validate_images", return_value=[]),
             patch(
                 "providers.get_available_models",
@@ -356,21 +367,233 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             response = chat.chat(request)
 
         self.assertEqual(response.media_type, "text/plain")
-        self.assertEqual(get_conversation.call_count, 2)
-        self.assertEqual(
-            get_conversation.call_args_list[0].kwargs,
-            {"include_documents": True, "include_project_metadata": True},
+        get_latest.assert_called_once_with("conversation-1")
+        get_project.assert_called_once_with(
+            "conversation-1", "my-ai-agent", include_documents=True
         )
-        self.assertEqual(
-            get_conversation.call_args_list[1].kwargs,
-            {"include_documents": True},
-        )
+        get_conversation.assert_not_called()
         execution_user_message = build_messages.call_args.args[0]["messages"][0]
         self.assertEqual(execution_user_message["document"], document)
         self.assertEqual(execution_user_message["images"], images)
         save_message.assert_not_called()
         start_execution.assert_called_once()
 
+
+    @staticmethod
+    def _fake_streaming_client(captured, response_text="safe generated response"):
+        completion = SimpleNamespace(
+            usage=None,
+            choices=[SimpleNamespace(
+                message=SimpleNamespace(content=response_text, tool_calls=[])
+            )],
+        )
+
+        def create(**arguments):
+            captured["arguments"] = arguments
+            return SimpleNamespace(headers={}, parse=lambda: completion)
+
+        return SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    with_raw_response=SimpleNamespace(create=create)
+                )
+            )
+        )
+
+    @staticmethod
+    def _consume_stream(response):
+        async def collect():
+            return [chunk async for chunk in response.body_iterator]
+        return asyncio.run(collect())
+
+    def _streaming_chat_patches(self, fake_client, tool_definitions=None):
+        tool_definitions = tool_definitions or []
+        return (
+            patch.object(chat, "get_provider_client", return_value=fake_client),
+            patch.object(chat, "get_all_tool_definitions", return_value=tool_definitions),
+            patch.object(chat, "select_initial_tools",
+                         side_effect=lambda message, definitions, **kwargs: (list(definitions), "full")),
+            patch.object(chat, "execute_tool", return_value="LOCAL_TIME"),
+            patch.object(chat, "save_provider_headers"),
+            patch.object(chat, "append_execution_event", return_value=1),
+            patch.object(chat, "start_execution"),
+            patch.object(chat, "record_provider_request"),
+            patch.object(chat, "record_usage"),
+            patch.object(chat, "record_turn_usage"),
+        )
+
+    def test_project_opted_in_turn_excludes_personal_history_and_global_history_tools(self):
+        captured = {}
+        fake_client = self._fake_streaming_client(captured)
+        scoped_before = {
+            "id": "conversation-1",
+            "messages": [{
+                "role": "user", "content": "PROJECT_ONLY_CONTEXT_SENTINEL",
+                "images": [], "project_key": "my-ai-agent",
+            }],
+        }
+        scoped_after = {
+            "id": "conversation-1",
+            "messages": [
+                dict(scoped_before["messages"][0]),
+                {
+                    "role": "user",
+                    "content": "What did we discuss in our previous conversation about deployment?",
+                    "images": [],
+                    "project_key": "my-ai-agent",
+                },
+            ],
+        }
+        forbidden_tools = [
+            {"type": "function", "function": {"name": "mcp_search_conversations",
+              "description": "Search all conversations", "parameters": {"type": "object", "properties": {}}}},
+            {"type": "function", "function": {"name": "mcp_get_conversation_history",
+              "description": "Read conversation history", "parameters": {"type": "object", "properties": {}}}},
+        ]
+        request = chat.ChatRequest(
+            conversation_id="conversation-1",
+            message="What did we discuss in our previous conversation about deployment?",
+            provider="groq",
+            model="selected-model",
+            project_key="my-ai-agent",
+        )
+        patches = self._streaming_chat_patches(fake_client, forbidden_tools)
+        with (
+            patch.object(chat, "get_project_conversation",
+                         side_effect=[scoped_before, scoped_after]) as get_project,
+            patch.object(chat, "get_conversation") as get_full,
+            patch.object(chat, "validate_images", return_value=[]),
+            patch.object(chat, "assess_intent", return_value={
+                "needs_clarification": False, "intent_type": "direct",
+                "clarification_context": None,
+            }),
+            patch.object(chat, "assess_intent_with_model", return_value={
+                "needs_clarification": False, "intent_type": "direct",
+            }),
+            patch.object(chat, "save_message") as save,
+            *patches,
+        ):
+            response = chat.chat(request)
+            self._consume_stream(response)
+
+        provider_messages = captured["arguments"]["messages"]
+        rendered = str(provider_messages)
+        self.assertIn("PROJECT_ONLY_CONTEXT_SENTINEL", rendered)
+        self.assertNotIn("PERSONAL_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("mcp_search_conversations", str(captured["arguments"].get("tools", [])))
+        self.assertNotIn("mcp_get_conversation_history", str(captured["arguments"].get("tools", [])))
+        get_full.assert_not_called()
+        self.assertEqual(get_project.call_count, 2)
+        self.assertEqual(save.call_count, 2)
+        self.assertEqual(save.call_args.kwargs["project_key"], "my-ai-agent")
+
+    def test_edited_unsaved_retry_replaces_provider_text_and_attachments(self):
+        captured = {}
+        fake_client = self._fake_streaming_client(captured)
+        old_document = {
+            "path": "old.txt", "content": "OLD_DOCUMENT_PRIVATE_SENTINEL",
+        }
+        new_document = {
+            "path": "new.txt", "content": "NEW_DOCUMENT_SENTINEL",
+        }
+        old_image = "data:image/png;base64,OLD_IMAGE_PRIVATE_SENTINEL"
+        new_image = "data:image/png;base64,NEW_IMAGE_SENTINEL"
+        latest_user = {
+            "role": "user",
+            "content": "Original persisted request",
+            "project_key": "my-ai-agent",
+            "images": [old_image],
+            "document": old_document,
+        }
+        transcript = {
+            "id": "conversation-1",
+            "messages": [
+                {"role": "user", "content": "Earlier context", "images": [], "document": None},
+                {"role": "assistant", "content": "Earlier answer", "images": [], "document": None},
+                dict(latest_user),
+                {"role": "assistant", "content": "OLD_ASSISTANT_RESPONSE_SENTINEL",
+                 "images": [], "document": None},
+            ],
+        }
+        request = chat.ChatRequest(
+            conversation_id="conversation-1",
+            message="Edited retry request",
+            provider="groq",
+            model="selected-model",
+            retry_without_saving=True,
+            document_path="new.txt",
+            images=[new_image],
+        )
+        patches = self._streaming_chat_patches(fake_client)
+        with (
+            patch.object(chat, "get_latest_user_message", return_value=latest_user) as get_latest,
+            patch.object(chat, "get_conversation", return_value=transcript) as get_conversation,
+            patch.object(chat, "get_project_conversation") as get_project,
+            patch.object(chat, "validate_images", return_value=[new_image]),
+            patch("app.read_document_content", return_value=new_document),
+            patch("providers.get_available_models", return_value=[{
+                "id": "selected-model", "capabilities": {"image": True},
+            }]),
+            patch.object(chat, "save_message") as save,
+            *patches,
+        ):
+            response = chat.chat(request)
+            self._consume_stream(response)
+
+        provider_messages = captured["arguments"]["messages"]
+        rendered = str(provider_messages)
+        self.assertIn("Edited retry request", rendered)
+        self.assertIn("NEW_DOCUMENT_SENTINEL", rendered)
+        self.assertIn("NEW_IMAGE_SENTINEL", rendered)
+        self.assertNotIn("OLD_DOCUMENT_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("OLD_IMAGE_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("OLD_ASSISTANT_RESPONSE_SENTINEL", rendered)
+        get_latest.assert_called_once_with("conversation-1")
+        get_conversation.assert_called_once_with("conversation-1", include_documents=True)
+        get_project.assert_not_called()
+        self.assertEqual(save.call_count, 1)
+        self.assertIsNone(save.call_args.kwargs["project_key"])
+
+    def test_edited_unsaved_retry_without_attachments_drops_persisted_attachments(self):
+        captured = {}
+        fake_client = self._fake_streaming_client(captured)
+        latest_user = {
+            "role": "user", "content": "Original persisted request",
+            "project_key": "my-ai-agent",
+            "images": ["OLD_IMAGE_PRIVATE_SENTINEL"],
+            "document": {"path": "old.txt", "content": "OLD_DOCUMENT_PRIVATE_SENTINEL"},
+        }
+        transcript = {
+            "id": "conversation-1",
+            "messages": [
+                dict(latest_user),
+                {"role": "assistant", "content": "Old assistant answer", "images": [], "document": None},
+            ],
+        }
+        request = chat.ChatRequest(
+            conversation_id="conversation-1",
+            message="Edited without attachments",
+            provider="groq",
+            model="selected-model",
+            retry_without_saving=True,
+        )
+        patches = self._streaming_chat_patches(fake_client)
+        with (
+            patch.object(chat, "get_latest_user_message", return_value=latest_user),
+            patch.object(chat, "get_conversation", return_value=transcript),
+            patch.object(chat, "validate_images", return_value=[]),
+            patch.object(chat, "save_message") as save,
+            *patches,
+        ):
+            response = chat.chat(request)
+            self._consume_stream(response)
+
+        rendered = str(captured["arguments"]["messages"])
+        self.assertIn("Edited without attachments", rendered)
+        self.assertNotIn("OLD_IMAGE_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("OLD_DOCUMENT_PRIVATE_SENTINEL", rendered)
+        self.assertNotIn("Old assistant answer", rendered)
+        self.assertIsNone(save.call_args.kwargs["project_key"])
 
 if __name__ == "__main__":
     unittest.main()

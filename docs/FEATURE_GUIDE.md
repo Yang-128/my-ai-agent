@@ -11,6 +11,7 @@
 | Tool selection and execution | `static/app.js`, `tools.py`, `mcp_client.py`, `mcp_server.py` |
 | Usage view | `static/app.js`, `app.py`, `storage.py` |
 | File/document browser | `static/app.js`, `app.py` |
+| Document generation and delivery | `chat.py`, `document_contract.py`, `mcp_server.py`, `app.py` |
 | Google connection and approval UI | `static/app.js`, `app.py` |
 | Web app metadata/assets | `static/manifest.webmanifest`, icons, `static/service-worker.js` |
 
@@ -27,7 +28,15 @@ Owns health/root serving, conversations, provider and tool status, manual tool e
 - `POST /api/ai-decide-extensions`
 - `POST /api/chat`
 
-The chat router validates input and uses `intent_assessment.py` to recover clear clarification answers or make one bounded assessment with the already-selected model. The model assessment can distinguish a direct answer to a pending clarification from a new request, or ask one material question. The router then streams provider output, coordinates tools and persists messages and usage. Clarification-only turns are saved as ordinary assistant messages and do not create execution runs. Assessment failures fail open to the existing chat path. Successful assessment requests are included in provider and turn usage records when usage metadata is available. Document attachments are persisted privately with their originating user message and restored into provider history when the user answers a clarification; public conversation reads omit the stored document content.
+The chat router validates input and uses `intent_assessment.py` to recover clear clarification answers or make one bounded assessment with the already-selected model. The model assessment can distinguish a direct answer to a pending clarification from a new request, or ask one material question. The router then streams provider output, coordinates tools and persists messages and usage. Clarification-only turns are saved as ordinary assistant messages and do not create execution runs. Assessment failures fail open to the existing chat path. Successful assessment requests are included in provider and turn usage records when usage metadata is available. Document attachments are persisted privately with their originating user message and restored into provider history when the user answers a clarification; public conversation reads omit the stored document content. Document-creation tool outcomes are also tracked by `document_contract.py`: explicit formats are enforced, saved files are independently verified on disk, and final artifact responses are derived from those verified results rather than model claims.
+
+## Document generation and artifact delivery
+
+The chat route captures the requested file format and sends document creation through `execute_tracked_document_tool` in `document_contract.py`. A mismatched format is rejected before the MCP writer runs. After the writer returns, the host verifies the reported file path and content; success requires a regular, non-empty file in the permitted home directory whose extension and parsed format match the tool arguments. A PDF must have a valid signature, pass strict pypdf parsing, contain at least one page, and expose extractable text.
+
+`build_document_completion_reply` renders the verified path and, for files in the Documents library, links to the existing PDF preview/download routes. If the writer fails or verification fails, the final assistant response reports that failure even when the model's generated text claims success. Keep the writer's existing path restrictions and the Files API's independent Documents-root checks intact.
+
+Focused regressions live in `tests/test_chat_document_contract.py`; writer/layout and document API coverage remains in `tests/test_document_generation.py`.
 
 ## Providers
 

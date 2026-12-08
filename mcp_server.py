@@ -1579,6 +1579,10 @@ def mac_create_document(
         if staged_fd is not None:
             os.close(staged_fd)
         if stage_fd is not None:
+            try:
+                os.unlink(filename, dir_fd=stage_fd)
+            except OSError:
+                pass
             os.close(stage_fd)
             try:
                 os.rmdir(stage_name, dir_fd=directory_fd)

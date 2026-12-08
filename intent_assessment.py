@@ -650,7 +650,10 @@ def validated_clarification_context(
 
 def _clarification_message_clauses(message: str) -> list[str]:
     """Split compound replies so later independent instructions cannot be hidden."""
-    normalized = " ".join(message.casefold().split())
+    normalized = "\n".join(
+        " ".join(line.casefold().split())
+        for line in message.splitlines()
+    )
     clauses = re.split(
         r"[.!?;:]+|\n+|,\s+(?=(?:please|kindly|can|could|would|will|what|who|where|when|why|how|which|"
         r"create|make|write|build|draft|summarize|find|search|compare|calculate|book|"
@@ -718,7 +721,10 @@ def _contains_cancellation_clause(message: str) -> bool:
 
 def _is_new_task_or_cancel(message: str, pending_question: str | None = None) -> bool:
     """Reject the entire message when any clause cancels or starts another task."""
-    normalized = " ".join(message.casefold().split())
+    normalized = "\n".join(
+        " ".join(line.casefold().split())
+        for line in message.splitlines()
+    ).strip()
     if not normalized or _contains_cancellation_clause(normalized):
         return bool(normalized)
 

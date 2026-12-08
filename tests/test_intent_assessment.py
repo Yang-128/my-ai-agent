@@ -641,6 +641,8 @@ class IntentRecoveryTests(unittest.TestCase):
             "Free only. Cancel the PDF report; I no longer want it.",
             "Free only. Please create an unrelated XLSX spreadsheet.",
             "Free only; create a new PDF report about another subject.",
+            "Free only, please create an unrelated XLSX spreadsheet.",
+            "Free only\nPlease create an unrelated PDF report.",
         ):
             with self.subTest(compound=compound):
                 forged = dict(valid)

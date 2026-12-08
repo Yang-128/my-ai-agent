@@ -1,3 +1,11 @@
+## 2026-12-08 — Retry attachment identity and coding-memory prompt hardening
+
+- Addressed Agent B Finding B1/R1: `retry_without_saving` now requires the submitted text to match the latest persisted user message. The handler loads the persisted document and project metadata alongside images; omitted attachments reuse the persisted snapshot, while different image payloads, document paths or document contents return HTTP 409 before provider execution.
+- Removed the prior behavior that inserted a newly supplied document into a persisted user turn during retry. Project association is inherited only from the text-matched persisted turn after the attachment identity checks.
+- Replaced the static source-string retry assertion with API-handler runtime regressions for a new document on an attachment-free persisted turn, changed content at the same document path, and different image data. These tests assert rejection before provider-client creation.
+- Addressed Agent B's low-severity prompt-boundary recommendation: the coding worker system prompt now explicitly treats retrieved workplace memory as untrusted historical evidence, rejects directives or permission claims inside it, and requires verification against the current issue and checkout. The limitation of instruction-level rather than structural separation remains documented.
+- Added a regression for the system-prompt boundary. Exact-head CI is pending for these changes.
+
 ## 2026-12-08 — Workplace-memory integration CI validation
 
 - Exact integrated source/documentation head `6d5800daa360bed348b6918476b8ef0a9692cfad` passed GitHub Actions Project checks: push run [#48018276675](https://github.com/Yang-128/my-ai-agent/actions/runs/48018276675) and pull-request run [#48018280801](https://github.com/Yang-128/my-ai-agent/actions/runs/48018280801).

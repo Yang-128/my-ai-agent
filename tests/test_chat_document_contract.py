@@ -1736,7 +1736,7 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             {"id": 99, "role": "user", "content": "no"},
             {"id": 100, "role": "assistant", "content": unrelated_question},
         ]
-        next_result = assess_intent("no", next_history, conversation_id=conversation_id)
+        next_result = chat.assess_intent("no", next_history, conversation_id=conversation_id)
         self.assertEqual(next_result["intent_type"], "direct")
         self.assertIsNone(next_result["clarification_context"])
 

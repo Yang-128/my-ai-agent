@@ -89,6 +89,10 @@ class DocumentRequestContractTests(unittest.TestCase):
             document_request_contract("What is a PDF?"),
             {"requested": False, "formats": ("pdf",)},
         )
+        self.assertEqual(
+            document_request_contract("How do I create a PDF?"),
+            {"requested": False, "formats": ("pdf",)},
+        )
 
     def test_pdf_result_is_verified_from_disk(self):
         documents_root = Path.home() / "Documents" / "My AI Agent"

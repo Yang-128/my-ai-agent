@@ -12,6 +12,8 @@
 
 - `calendar_approval`
 - `chat`
+- `coding_routes`
+- `document_contract`
 - `gmail_approval`
 - `google_integrations`
 - `provider_configuration`
@@ -40,10 +42,11 @@
 ### `chat.py`
 
 - `app`
-- `intent_assessment`
 - `calendar_approval`
+- `document_contract`
 - `gmail_approval`
 - `gmail_digest`
+- `intent_assessment`
 - `providers`
 - `school_timetable`
 - `storage`
@@ -51,9 +54,50 @@
 - `tool_loading`
 - `tools`
 
-### `intent_assessment.py`
+### `coding_agent.py`
+
+- `providers`
+- `storage`
+- `terminal_runner`
+
+### `coding_chain.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `providers`
+- `storage`
+- `terminal_runner`
+
+### `coding_checkpoints.py`
+
+- `terminal_runner`
+
+### `coding_routes.py`
+
+- `coding_agent`
+- `coding_chain`
+- `coding_checkpoints`
+- `external_development`
+- `runtime`
+- `terminal_runner`
+
+### `coding_sandbox/policy.py`
 
 - No imports of other local Python modules detected.
+
+### `coding_sandbox/worker.py`
+
+- `policy`
+
+### `document_contract.py`
+
+- `app`
+
+### `external_development.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `terminal_runner`
 
 ### `gmail_approval.py`
 
@@ -67,6 +111,10 @@
 
 - `runtime`
 
+### `intent_assessment.py`
+
+- `storage`
+
 ### `mcp_client.py`
 
 - `runtime`
@@ -74,6 +122,7 @@
 ### `mcp_server.py`
 
 - `calculations`
+- `document_contract`
 - `google_integrations`
 - `storage`
 - `web_search`
@@ -109,6 +158,10 @@
 
 - No imports of other local Python modules detected.
 
+### `scripts/build_coding_image.py`
+
+- No imports of other local Python modules detected.
+
 ### `scripts/check.py`
 
 - No imports of other local Python modules detected.
@@ -116,6 +169,10 @@
 ### `scripts/generate_code_map.py`
 
 - No imports of other local Python modules detected.
+
+### `scripts/smoke_coding_sandbox.py`
+
+- `terminal_runner`
 
 ### `storage.py`
 
@@ -126,17 +183,13 @@
 - `google_integrations`
 - `runtime`
 
+### `terminal_runner.py`
+
+- No imports of other local Python modules detected.
+
 ### `test_mcp.py`
 
 - `mcp_client`
-
-### `tests/test_chat_intent_assessment.py`
-
-- `chat`
-
-### `tests/test_intent_assessment.py`
-
-- `intent_assessment`
 
 ### `tests/test_calculations.py`
 
@@ -155,11 +208,54 @@
 - `providers`
 - `storage`
 
+### `tests/test_chat_document_contract.py`
+
+- `app`
+- `chat`
+- `document_contract`
+- `intent_assessment`
+- `mcp_server`
+- `storage`
+
+### `tests/test_chat_intent_assessment.py`
+
+- `chat`
+
+### `tests/test_code_map_generation.py`
+
+- No imports of other local Python modules detected.
+
+### `tests/test_coding_agent.py`
+
+- `coding_agent`
+- `terminal_runner`
+
+### `tests/test_coding_chain.py`
+
+- `coding_chain`
+- `coding_checkpoints`
+- `terminal_runner`
+
+### `tests/test_coding_external.py`
+
+- `coding_checkpoints`
+- `external_development`
+- `terminal_runner`
+
+### `tests/test_coding_routes.py`
+
+- `coding_routes`
+- `terminal_runner`
+
 ### `tests/test_document_generation.py`
 
 - `app`
 - `mcp_client`
 - `mcp_server`
+
+### `tests/test_execution_status.py`
+
+- `storage`
 
 ### `tests/test_gmail_digest.py`
 
@@ -170,6 +266,18 @@
 - `app`
 - `calendar_approval`
 - `task_approval`
+
+### `tests/test_intent_assessment.py`
+
+- `document_contract`
+- `intent_assessment`
+- `storage`
+
+### `tests/test_intent_recovery_review_regressions.py`
+
+- `chat`
+- `intent_assessment`
+- `storage`
 
 ### `tests/test_provider_compatibility.py`
 
@@ -200,7 +308,12 @@
 
 ### `tests/test_storage.py`
 
+- `intent_assessment`
 - `storage`
+
+### `tests/test_terminal_runner.py`
+
+- `terminal_runner`
 
 ### `tests/test_tool_loading.py`
 
@@ -227,6 +340,11 @@
 ### `static/app.js`
 
 - No static ES module imports or CommonJS `require()` calls detected.
+
+### `static/coding.js`
+
+- `).addEventListener(`
+- `, `
 
 ### `static/service-worker.js`
 

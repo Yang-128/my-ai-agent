@@ -29,6 +29,168 @@ MAC_TEXT_EXTENSIONS = {
 }
 MAC_MAX_READ_SIZE = 1_000_000
 
+def _open_document_directory(folder):
+    """Open a home-relative directory chain using pinned no-follow descriptors."""
+    requested = Path(folder).expanduser()
+    if ".." in requested.parts:
+        raise ValueError("Parent-directory traversal is not permitted in the save folder.")
+    if not requested.is_absolute():
+        requested = MAC_HOME / requested
+    requested = Path(os.path.abspath(os.fspath(requested)))
+    if not requested.is_relative_to(MAC_HOME):
+        raise ValueError("The save folder must be inside the Mac home folder.")
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    nofollow_flag = getattr(os, "O_NOFOLLOW", 0)
+    descriptors = [os.open(os.fspath(MAC_HOME), os.O_RDONLY | directory_flag | nofollow_flag)]
+    names = []
+    try:
+        for component in requested.relative_to(MAC_HOME).parts:
+            parent = descriptors[-1]
+            try:
+                child = os.open(component, os.O_RDONLY | directory_flag | nofollow_flag, dir_fd=parent)
+            except FileNotFoundError:
+                os.mkdir(component, mode=0o700, dir_fd=parent)
+                child = os.open(component, os.O_RDONLY | directory_flag | nofollow_flag, dir_fd=parent)
+            import stat
+            if not stat.S_ISDIR(os.fstat(child).st_mode):
+                os.close(child)
+                raise ValueError("A destination component is not a directory.")
+            descriptors.append(child)
+            names.append(component)
+        return requested, descriptors, names
+    except Exception:
+        for descriptor in reversed(descriptors):
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
+        raise
+
+
+def _assert_pinned_document_directory(descriptors, names):
+    """Reject component replacement before publication."""
+    import stat
+    if len(descriptors) != len(names) + 1:
+        raise ValueError("The pinned destination directory chain is incomplete.")
+    for index, name in enumerate(names):
+        pinned = os.fstat(descriptors[index + 1])
+        current = os.stat(name, dir_fd=descriptors[index], follow_symlinks=False)
+        if (
+            stat.S_ISLNK(current.st_mode)
+            or not stat.S_ISDIR(current.st_mode)
+            or (current.st_dev, current.st_ino) != (pinned.st_dev, pinned.st_ino)
+        ):
+            raise ValueError("The destination directory changed during document publication.")
+
+
+def _document_transaction_names(transaction_id):
+    import re
+    if not isinstance(transaction_id, str) or not re.fullmatch(r"[0-9a-f]{32}", transaction_id):
+        raise ValueError("Invalid document transaction identifier.")
+    return f".document-transaction-{transaction_id}.json", f".document-backup-{transaction_id}"
+
+
+def _read_document_transaction(directory_fd, transaction_id):
+    import json
+    marker_name, _ = _document_transaction_names(transaction_id)
+    descriptor = os.open(marker_name, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0), dir_fd=directory_fd)
+    try:
+        with os.fdopen(os.dup(descriptor), "r", encoding="utf-8") as stream:
+            metadata = json.load(stream)
+    finally:
+        os.close(descriptor)
+    filename = metadata.get("filename") if isinstance(metadata, dict) else None
+    expected_lock = (
+        ".document-active-"
+        + __import__("hashlib").sha256(filename.encode("utf-8")).hexdigest()[:32]
+        + ".lock"
+        if isinstance(filename, str) and Path(filename).name == filename
+        else None
+    )
+    if (
+        not isinstance(metadata, dict)
+        or metadata.get("transaction_id") != transaction_id
+        or not isinstance(filename, str)
+        or Path(filename).name != filename
+        or metadata.get("backup_name") not in (
+            None, _document_transaction_names(transaction_id)[1]
+        )
+        or metadata.get("active_lock") != expected_lock
+    ):
+        raise ValueError("The document transaction marker is invalid.")
+    return marker_name, metadata
+
+
+def _complete_document_transaction(path, transaction_id, action):
+    """Finalize or roll back a published artifact using pinned directory descriptors."""
+    import stat
+    if action not in {"finalize", "rollback"}:
+        raise ValueError("Unknown document transaction action.")
+    destination = Path(path).expanduser()
+    if not destination.is_absolute():
+        destination = MAC_HOME / destination
+    destination = Path(os.path.abspath(os.fspath(destination)))
+    if not destination.is_relative_to(MAC_HOME) or destination.name in {"", ".", ".."}:
+        raise ValueError("The transaction destination is outside the permitted home directory.")
+    _, descriptors, names = _open_document_directory(destination.parent)
+    directory_fd = descriptors[-1]
+    try:
+        _assert_pinned_document_directory(descriptors, names)
+        marker_name, metadata = _read_document_transaction(directory_fd, transaction_id)
+        if metadata.get("filename") != destination.name:
+            raise ValueError("The transaction does not belong to this destination.")
+        lock_name = metadata["active_lock"]
+        lock_fd = os.open(lock_name, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0), dir_fd=directory_fd)
+        try:
+            lock_value = os.read(lock_fd, 128).decode("ascii", errors="strict")
+        finally:
+            os.close(lock_fd)
+        if lock_value != transaction_id:
+            raise ValueError("The active document transaction lock does not match.")
+
+        target_stat = os.stat(destination.name, dir_fd=directory_fd, follow_symlinks=False)
+        published = metadata.get("published", {})
+        if (
+            stat.S_ISLNK(target_stat.st_mode)
+            or not stat.S_ISREG(target_stat.st_mode)
+            or (target_stat.st_dev, target_stat.st_ino)
+            != (published.get("device"), published.get("inode"))
+        ):
+            raise RuntimeError(
+                "The destination changed after publication; the transaction was retained "
+                "for manual recovery instead of overwriting another change."
+            )
+
+        backup_name = metadata.get("backup_name")
+        if backup_name:
+            backup_stat = os.stat(backup_name, dir_fd=directory_fd, follow_symlinks=False)
+            backup = metadata.get("backup", {})
+            if (
+                stat.S_ISLNK(backup_stat.st_mode)
+                or not stat.S_ISREG(backup_stat.st_mode)
+                or (backup_stat.st_dev, backup_stat.st_ino)
+                != (backup.get("device"), backup.get("inode"))
+            ):
+                raise RuntimeError("The preserved original file changed; the transaction was retained.")
+
+        if action == "rollback":
+            if backup_name:
+                os.replace(backup_name, destination.name, src_dir_fd=directory_fd, dst_dir_fd=directory_fd)
+            else:
+                os.unlink(destination.name, dir_fd=directory_fd)
+        elif backup_name:
+            os.unlink(backup_name, dir_fd=directory_fd)
+
+        os.unlink(marker_name, dir_fd=directory_fd)
+        os.unlink(lock_name, dir_fd=directory_fd)
+        os.fsync(directory_fd)
+        completion = "finalized" if action == "finalize" else "rolled back"
+        return f"Document transaction {completion}: {destination}"
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+
+
 
 def resolve_mac_path(path="/"):
     target = Path(path).expanduser().resolve()
@@ -901,6 +1063,7 @@ def mac_create_document(
     format: str = "docx",
     folder: str = "Documents/My AI Agent",
     overwrite: bool = False,
+    retain_transaction: bool = False,
 ) -> str:
     """Create a document and save it directly to the Mac. Supported formats: docx, pdf, xlsx, pptx, txt, md, csv, html. For docx/pdf/txt/md/html, content is text with optional Markdown-style headings and bullets. For csv, content is CSV text. For xlsx, content must be JSON: {"sheets":[{"name":"Sheet1","rows":[["Column A","Column B"],["Value 1","Value 2"]]}]}. For pptx, content must be JSON: {"slides":[{"title":"Slide title","body":"Slide text"}]}. Default save folder is ~/Documents/My AI Agent. Returns the saved file's full path."""
     import json
@@ -912,6 +1075,8 @@ def mac_create_document(
     supported = {"docx", "pdf", "xlsx", "pptx", "txt", "md", "csv", "html"}
     if fmt not in supported:
         raise ValueError(f"Unsupported format: {fmt}. Supported formats: {', '.join(sorted(supported))}.")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(f"{fmt.upper()} content is empty.")
 
     filename = Path(filename.strip()).name
     filename = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", filename).strip(" .")
@@ -920,190 +1085,525 @@ def mac_create_document(
     if not filename.lower().endswith(f".{fmt}"):
         filename = f"{filename}.{fmt}"
 
-    destination_folder = (MAC_HOME / folder).resolve()
-    if not destination_folder.is_relative_to(MAC_HOME):
-        raise ValueError("The save folder must be inside the Mac home folder.")
+    destination_folder, directory_descriptors, directory_names = _open_document_directory(folder)
+    directory_fd = directory_descriptors[-1]
+    final_target = destination_folder / filename
+    stage_name = ".document-stage-" + __import__("uuid").uuid4().hex
+    transaction_id = __import__("uuid").uuid4().hex
+    backup_name = f".document-backup-{transaction_id}"
+    marker_name = f".document-transaction-{transaction_id}.json"
+    active_lock_name = (
+        ".document-active-"
+        + __import__("hashlib").sha256(filename.encode("utf-8")).hexdigest()[:32]
+        + ".lock"
+    )
+    stage_fd = None
+    staged_fd = None
+    backup_created = False
+    marker_created = False
+    published = False
+    target_before = None
+    lock_created = False
 
-    destination_folder.mkdir(parents=True, exist_ok=True)
-    if destination_folder.is_symlink():
-        raise ValueError("Saving through a symbolic-link folder is not allowed.")
+    import stat
+    try:
+        _assert_pinned_document_directory(directory_descriptors, directory_names)
+        try:
+            target_before = os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
+            if stat.S_ISLNK(target_before.st_mode):
+                raise ValueError("The requested output filename is a symbolic link.")
+            if not stat.S_ISREG(target_before.st_mode):
+                raise ValueError("The requested output filename is not a regular file.")
+        except FileNotFoundError:
+            target_before = None
 
-    target = (destination_folder / filename).resolve()
-    if not target.is_relative_to(MAC_HOME) or target.parent != destination_folder:
-        raise ValueError("The output file must be directly inside the selected folder.")
-    if target.exists() and not overwrite:
-        raise FileExistsError(
-            f"{target} already exists. Choose another filename or explicitly set overwrite=true."
+        if target_before is not None and not overwrite:
+            raise FileExistsError(
+                f"{final_target} already exists. Choose another filename or explicitly set overwrite=true."
+            )
+        if target_before is None and overwrite:
+            overwrite = False
+
+        os.mkdir(stage_name, mode=0o700, dir_fd=directory_fd)
+        stage_fd = os.open(
+            stage_name,
+            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0),
+            dir_fd=directory_fd,
         )
+        staged_fd = os.open(
+            filename,
+            os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+            dir_fd=stage_fd,
+        )
+        target = final_target
+        if fmt in {"txt", "md", "html", "csv"}:
+            payload = content.encode("utf-8")
+            offset = 0
+            while offset < len(payload):
+                offset += os.write(staged_fd, payload[offset:])
 
-    if fmt in {"txt", "md", "html", "csv"}:
-        target.write_text(content, encoding="utf-8")
+        elif fmt == "docx":
+            from docx import Document
+            from docx.shared import Inches, Pt
 
-    elif fmt == "docx":
-        from docx import Document
-        from docx.shared import Inches, Pt
+            document = Document()
+            section = document.sections[0]
+            section.top_margin = Inches(0.75)
+            section.bottom_margin = Inches(0.75)
+            style = document.styles["Normal"]
+            style.font.name = "Aptos"
+            style.font.size = Pt(10.5)
 
-        document = Document()
-        section = document.sections[0]
-        section.top_margin = Inches(0.75)
-        section.bottom_margin = Inches(0.75)
-        style = document.styles["Normal"]
-        style.font.name = "Aptos"
-        style.font.size = Pt(10.5)
+            for line in content.splitlines():
+                stripped = line.strip()
+                if not stripped:
+                    document.add_paragraph()
+                elif stripped.startswith("# "):
+                    document.add_heading(stripped[2:], level=1)
+                elif stripped.startswith("## "):
+                    document.add_heading(stripped[3:], level=2)
+                elif stripped.startswith("### "):
+                    document.add_heading(stripped[4:], level=3)
+                elif stripped.startswith(("- ", "* ")):
+                    document.add_paragraph(stripped[2:], style="List Bullet")
+                elif re.match(r"^\d+[.)]\s+", stripped):
+                    document.add_paragraph(re.sub(r"^\d+[.)]\s+", "", stripped), style="List Number")
+                else:
+                    document.add_paragraph(stripped)
 
-        for line in content.splitlines():
-            stripped = line.strip()
-            if not stripped:
-                document.add_paragraph()
-            elif stripped.startswith("# "):
-                document.add_heading(stripped[2:], level=1)
-            elif stripped.startswith("## "):
-                document.add_heading(stripped[3:], level=2)
-            elif stripped.startswith("### "):
-                document.add_heading(stripped[4:], level=3)
-            elif stripped.startswith(("- ", "* ")):
-                document.add_paragraph(stripped[2:], style="List Bullet")
-            elif re.match(r"^\d+[.)]\s+", stripped):
-                document.add_paragraph(re.sub(r"^\d+[.)]\s+", "", stripped), style="List Number")
-            else:
-                document.add_paragraph(stripped)
+            with os.fdopen(os.dup(staged_fd), "w+b") as staged_stream:
+                document.save(staged_stream)
 
-        document.save(str(target))
+        elif fmt == "pdf":
+            from reportlab.lib import colors
+            from reportlab.lib.enums import TA_CENTER
+            from reportlab.lib.pagesizes import LETTER
+            from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+            from reportlab.lib.units import inch
+            from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, LongTable, TableStyle
+            from xml.sax.saxutils import escape
 
-    elif fmt == "pdf":
-        from reportlab.lib import colors
-        from reportlab.lib.enums import TA_CENTER
-        from reportlab.lib.pagesizes import LETTER
-        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-        from reportlab.lib.units import inch
-        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-        from xml.sax.saxutils import escape
+            styles = getSampleStyleSheet()
+            styles.add(ParagraphStyle(
+                name="DocumentTitle", parent=styles["Title"],
+                alignment=TA_CENTER, spaceAfter=18
+            ))
+            styles.add(ParagraphStyle(
+                name="DocumentHeading", parent=styles["Heading1"],
+                textColor=colors.HexColor("#243b53"), spaceBefore=12, spaceAfter=6
+            ))
+            story = []
+            lines = content.splitlines()
+            body_style = ParagraphStyle(
+                "DocumentBody", parent=styles["BodyText"],
+                splitLongWords=1, leading=13, spaceAfter=4
+            )
+            table_cell_style = ParagraphStyle(
+                "DocumentTableCell", parent=body_style,
+                fontSize=8, leading=10, splitLongWords=1,
+            )
+            table_header_style = ParagraphStyle(
+                "DocumentTableHeader", parent=table_cell_style,
+                textColor=colors.white, fontName="Helvetica-Bold",
+            )
+            available_width = LETTER[0] - 1.6 * inch
 
-        styles = getSampleStyleSheet()
-        styles.add(ParagraphStyle(
-            name="DocumentTitle", parent=styles["Title"],
-            alignment=TA_CENTER, spaceAfter=18
-        ))
-        styles.add(ParagraphStyle(
-            name="DocumentHeading", parent=styles["Heading1"],
-            textColor=colors.HexColor("#243b53"), spaceBefore=12, spaceAfter=6
-        ))
-        story = []
-        for line in content.splitlines():
-            stripped = line.strip()
-            if not stripped:
-                story.append(Spacer(1, 6))
-            elif stripped.startswith("# "):
-                story.append(Paragraph(escape(stripped[2:]), styles["DocumentTitle"]))
-            elif stripped.startswith("## "):
-                story.append(Paragraph(escape(stripped[3:]), styles["DocumentHeading"]))
-            elif stripped.startswith("### "):
-                story.append(Paragraph(escape(stripped[4:]), styles["Heading2"]))
-            elif stripped.startswith(("- ", "* ")):
-                story.append(Paragraph("- " + escape(stripped[2:]), styles["BodyText"]))
-            else:
-                story.append(Paragraph(escape(stripped), styles["BodyText"]))
+            # Escape arbitrary document content first, then restore only safe HTTP(S)
+            # Markdown links as clickable PDF annotations. Keep the original URL
+            # visible so source labels and destinations both survive extraction.
+            render_inline = lambda value: re.sub(
+                r"(?<![\"=])(https?://[^\s<>]+)",
+                r'<link href="\1" color="#1d4ed8">\1</link>',
+                re.sub(
+                    r"\[([^\]]+)\]\((https?://[^\s)]+)\)",
+                    r'<link href="\2" color="#1d4ed8">\1</link> (\2)',
+                    escape(str(value), {'"': "&quot;"}),
+                ),
+            )
+            split_table_row = lambda line: [
+                cell.replace(r"\|", "|").strip()
+                for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))
+            ]
+            is_table_separator = lambda line: (
+                len(split_table_row(line)) > 1
+                and all(
+                    re.fullmatch(r":?-{3,}:?", cell.replace(" ", "")) is not None
+                    for cell in split_table_row(line)
+                )
+            )
+            index = 0
+            while index < len(lines):
+                stripped = lines[index].strip()
+                if not stripped:
+                    story.append(Spacer(1, 6))
+                    index += 1
+                    continue
+
+                is_table = (
+                    index + 1 < len(lines)
+                    and "|" in stripped
+                    and "|" in lines[index + 1]
+                    and is_table_separator(lines[index + 1])
+                )
+                if is_table:
+                    header = split_table_row(stripped)
+                    column_count = len(header)
+                    rows = [header]
+                    index += 2
+                    while index < len(lines):
+                        row_text = lines[index].strip()
+                        if not row_text or "|" not in row_text:
+                            break
+                        row = split_table_row(row_text)
+                        if len(row) != column_count:
+                            break
+                        rows.append(row)
+                        index += 1
+
+                    table_data = []
+                    for row_index, row in enumerate(rows):
+                        style = table_header_style if row_index == 0 else table_cell_style
+                        table_data.append([
+                            Paragraph(render_inline(cell) or "&nbsp;", style)
+                            for cell in row
+                        ])
+                    table = LongTable(
+                        table_data,
+                        colWidths=[available_width / column_count] * column_count,
+                        repeatRows=1,
+                        splitByRow=1,
+                        splitInRow=1,
+                        hAlign="LEFT",
+                    )
+                    table.setStyle(TableStyle([
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#243b53")),
+                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#cbd5e1")),
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                        ("TOPPADDING", (0, 0), (-1, -1), 4),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+                            colors.white, colors.HexColor("#f6f8fa")
+                        ]),
+                    ]))
+                    story.extend([table, Spacer(1, 8)])
+                    continue
+
+                if stripped.startswith("# "):
+                    story.append(Paragraph(render_inline(stripped[2:]), styles["DocumentTitle"]))
+                    index += 1
+                    continue
+                if stripped.startswith("## "):
+                    story.append(Paragraph(render_inline(stripped[3:]), styles["DocumentHeading"]))
+                    index += 1
+                    continue
+                if stripped.startswith("### "):
+                    story.append(Paragraph(render_inline(stripped[4:]), styles["Heading2"]))
+                    index += 1
+                    continue
+                if stripped.startswith(("- ", "* ")):
+                    story.append(Paragraph("- " + render_inline(stripped[2:]), body_style))
+                    index += 1
+                    continue
+                if re.match(r"^\d+[.)]\s+", stripped):
+                    item = re.sub(r"^\d+[.)]\s+", "", stripped)
+                    story.append(Paragraph(render_inline(item), body_style))
+                    index += 1
+                    continue
+
+                # Join soft-wrapped source lines into a paragraph so long prose
+                # flows naturally instead of creating one fragile row per line.
+                paragraph_lines = [stripped]
+                index += 1
+                while index < len(lines):
+                    candidate = lines[index].strip()
+                    if (
+                        not candidate
+                        or candidate.startswith(("# ", "## ", "### ", "- ", "* "))
+                        or re.match(r"^\d+[.)]\s+", candidate)
+                        or (
+                            index + 1 < len(lines)
+                            and "|" in candidate
+                            and is_table_separator(lines[index + 1])
+                        )
+                    ):
+                        break
+                    paragraph_lines.append(candidate)
+                    index += 1
+                story.append(Paragraph(render_inline(" ".join(paragraph_lines)), body_style))
                 story.append(Spacer(1, 4))
 
-        from tempfile import TemporaryDirectory
-        from pypdf import PdfReader, errors as pypdf_errors
+            from pypdf import PdfReader, errors as pypdf_errors
 
-        if not content.strip():
-            raise ValueError("PDF content is empty.")
-        with TemporaryDirectory(prefix=".pdf-", dir=destination_folder) as staging:
-            staged = Path(staging) / filename
-            pdf = SimpleDocTemplate(
-                str(staged), pagesize=LETTER,
-                rightMargin=0.8 * inch, leftMargin=0.8 * inch,
-                topMargin=0.75 * inch, bottomMargin=0.75 * inch,
-            )
-            pdf.build(story)
+            if not content.strip():
+                raise ValueError("PDF content is empty.")
             try:
-                with staged.open("rb") as stream:
-                    if stream.read(5) != b"%PDF-":
+                with os.fdopen(os.dup(staged_fd), "w+b") as staged_stream:
+                    pdf = SimpleDocTemplate(
+                        staged_stream, pagesize=LETTER,
+                        rightMargin=0.8 * inch, leftMargin=0.8 * inch,
+                        topMargin=0.75 * inch, bottomMargin=0.75 * inch,
+                    )
+                    pdf.build(story)
+                    staged_stream.flush()
+                    staged_stream.seek(0)
+                    if staged_stream.read(5) != b"%PDF-":
                         raise ValueError("Invalid PDF signature.")
-                    stream.seek(0)
-                    reader = PdfReader(stream, strict=True)
+                    staged_stream.seek(0)
+                    reader = PdfReader(staged_stream, strict=True)
                     if not any((page.extract_text() or "").strip() for page in reader.pages):
                         raise ValueError("The PDF has no readable text.")
             except (OSError, ValueError, pypdf_errors.PdfReadError) as error:
-                raise RuntimeError(f"Could not verify PDF for {target}: {error}") from error
-            if overwrite:
-                staged.replace(target)
+                raise RuntimeError(f"Could not verify PDF for {final_target}: {error}") from error
+
+        elif fmt == "xlsx":
+            from openpyxl import Workbook
+            from openpyxl.styles import Font, PatternFill, Alignment
+            from openpyxl.utils import get_column_letter
+
+            data = json.loads(content)
+            sheets = data.get("sheets")
+            if not isinstance(sheets, list) or not sheets:
+                raise ValueError('XLSX content must contain a non-empty "sheets" array.')
+
+            workbook = Workbook()
+            workbook.remove(workbook.active)
+            for sheet_data in sheets:
+                title = str(sheet_data.get("name", "Sheet"))[:31] or "Sheet"
+                sheet = workbook.create_sheet(title=title)
+                rows = sheet_data.get("rows", [])
+                for row in rows:
+                    sheet.append(row)
+                if any(rows):
+                    for cell in sheet[1]:
+                        cell.font = Font(bold=True, color="FFFFFF")
+                        cell.fill = PatternFill("solid", fgColor="243B53")
+                        cell.alignment = Alignment(wrap_text=True)
+                    sheet.freeze_panes = "A2"
+                    sheet.auto_filter.ref = sheet.dimensions
+                    for column in sheet.columns:
+                        letter = get_column_letter(column[0].column)
+                        width = min(max(max(len(str(c.value or "")) for c in column) + 2, 12), 42)
+                        sheet.column_dimensions[letter].width = width
+            with os.fdopen(os.dup(staged_fd), "w+b") as staged_stream:
+                workbook.save(staged_stream)
+
+        elif fmt == "pptx":
+            from pptx import Presentation
+            from pptx.util import Inches, Pt
+            from pptx.dml.color import RGBColor
+
+            data = json.loads(content)
+            slides = data.get("slides")
+            if not isinstance(slides, list) or not slides:
+                raise ValueError('PPTX content must contain a non-empty "slides" array.')
+            if not all(isinstance(item, dict) for item in slides):
+                raise ValueError("Each PPTX slide must be an object.")
+            if not any(
+                str(item.get("title") or "").strip()
+                or str(item.get("body") or "").strip()
+                for item in slides
+            ):
+                raise ValueError("PPTX content must include at least one non-empty slide title or body.")
+
+            presentation = Presentation()
+            presentation.slide_width = Inches(13.333)
+            presentation.slide_height = Inches(7.5)
+            for index, item in enumerate(slides):
+                layout = presentation.slide_layouts[0] if index == 0 else presentation.slide_layouts[1]
+                slide = presentation.slides.add_slide(layout)
+                slide.shapes.title.text = str(item.get("title", f"Slide {index + 1}"))
+                title_paragraph = slide.shapes.title.text_frame.paragraphs[0]
+                title_run = title_paragraph.runs[0] if title_paragraph.runs else title_paragraph.add_run()
+                title_run.font.size = Pt(30)
+                title_run.font.bold = True
+                title_run.font.color.rgb = RGBColor(36, 59, 83)
+
+                body = str(item.get("body", ""))
+                if len(slide.placeholders) > 1:
+                    frame = slide.placeholders[1].text_frame
+                    frame.clear()
+                    for line_index, line in enumerate(body.splitlines()):
+                        paragraph = frame.paragraphs[0] if line_index == 0 else frame.add_paragraph()
+                        paragraph.text = line.lstrip("-• ").strip()
+                        paragraph.font.size = Pt(20)
+                        paragraph.space_after = Pt(10)
+                        paragraph.level = 0
+            with os.fdopen(os.dup(staged_fd), "w+b") as staged_stream:
+                presentation.save(staged_stream)
+
+
+        os.fsync(staged_fd)
+        staged_metadata = os.fstat(staged_fd)
+        if not stat.S_ISREG(staged_metadata.st_mode) or staged_metadata.st_size <= 0:
+            raise RuntimeError(
+                f"Document generation failed: staged output is missing or empty: {final_target}"
+            )
+        from document_contract import _verify_open_file
+        with os.fdopen(os.dup(staged_fd), "rb") as staged_stream:
+            _verify_open_file(staged_stream, final_target, fmt, content)
+
+        _assert_pinned_document_directory(directory_descriptors, directory_names)
+        if target_before is not None:
+            current = os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
+            if (
+                stat.S_ISLNK(current.st_mode)
+                or (current.st_dev, current.st_ino)
+                != (target_before.st_dev, target_before.st_ino)
+            ):
+                raise RuntimeError("The existing destination changed before replacement.")
+        else:
+            try:
+                os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
             else:
-                target.hardlink_to(staged)
-        return f"Document created successfully: {target}"
+                raise FileExistsError(
+                    f"{final_target} appeared during generation; refusing to replace it."
+                )
 
-    elif fmt == "xlsx":
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, PatternFill, Alignment
-        from openpyxl.utils import get_column_letter
+        lock_fd = os.open(
+            active_lock_name,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+            dir_fd=directory_fd,
+        )
+        lock_created = True
+        with os.fdopen(lock_fd, "w", encoding="ascii") as lock_stream:
+            lock_stream.write(transaction_id)
+            lock_stream.flush()
+            os.fsync(lock_stream.fileno())
 
-        data = json.loads(content)
-        sheets = data.get("sheets")
-        if not isinstance(sheets, list) or not sheets:
-            raise ValueError('XLSX content must contain a non-empty "sheets" array.')
+        backup_metadata = None
+        if target_before is not None:
+            os.link(
+                filename, backup_name,
+                src_dir_fd=directory_fd, dst_dir_fd=directory_fd,
+                follow_symlinks=False,
+            )
+            backup_created = True
+            backup_stat = os.stat(backup_name, dir_fd=directory_fd, follow_symlinks=False)
+            if (
+                stat.S_ISLNK(backup_stat.st_mode)
+                or (backup_stat.st_dev, backup_stat.st_ino)
+                != (target_before.st_dev, target_before.st_ino)
+            ):
+                raise RuntimeError("The original destination changed while it was being preserved.")
+            backup_metadata = {"device": backup_stat.st_dev, "inode": backup_stat.st_ino}
 
-        workbook = Workbook()
-        workbook.remove(workbook.active)
-        for sheet_data in sheets:
-            title = str(sheet_data.get("name", "Sheet"))[:31] or "Sheet"
-            sheet = workbook.create_sheet(title=title)
-            rows = sheet_data.get("rows", [])
-            for row in rows:
-                sheet.append(row)
-            if any(rows):
-                for cell in sheet[1]:
-                    cell.font = Font(bold=True, color="FFFFFF")
-                    cell.fill = PatternFill("solid", fgColor="243B53")
-                    cell.alignment = Alignment(wrap_text=True)
-                sheet.freeze_panes = "A2"
-                sheet.auto_filter.ref = sheet.dimensions
-                for column in sheet.columns:
-                    letter = get_column_letter(column[0].column)
-                    width = min(max(max(len(str(c.value or "")) for c in column) + 2, 12), 42)
-                    sheet.column_dimensions[letter].width = width
-        workbook.save(str(target))
+        marker = {
+            "transaction_id": transaction_id,
+            "filename": filename,
+            "backup_name": backup_name if backup_created else None,
+            "backup": backup_metadata,
+            "active_lock": active_lock_name,
+            "published": {"device": staged_metadata.st_dev, "inode": staged_metadata.st_ino},
+        }
+        marker_fd = os.open(
+            marker_name,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+            dir_fd=directory_fd,
+        )
+        marker_created = True
+        with os.fdopen(marker_fd, "w", encoding="utf-8") as marker_stream:
+            import json
+            json.dump(marker, marker_stream, sort_keys=True)
+            marker_stream.flush()
+            os.fsync(marker_stream.fileno())
 
-    elif fmt == "pptx":
-        from pptx import Presentation
-        from pptx.util import Inches, Pt
-        from pptx.dml.color import RGBColor
+        _assert_pinned_document_directory(directory_descriptors, directory_names)
+        if overwrite:
+            current = os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
+            if (
+                target_before is None
+                or stat.S_ISLNK(current.st_mode)
+                or (current.st_dev, current.st_ino)
+                != (target_before.st_dev, target_before.st_ino)
+            ):
+                raise RuntimeError("The existing destination changed before atomic replacement.")
+            os.replace(filename, filename, src_dir_fd=stage_fd, dst_dir_fd=directory_fd)
+        else:
+            os.link(
+                filename, filename,
+                src_dir_fd=stage_fd, dst_dir_fd=directory_fd,
+                follow_symlinks=False,
+            )
+            os.unlink(filename, dir_fd=stage_fd)
+        published = True
+        os.fsync(directory_fd)
 
-        data = json.loads(content)
-        slides = data.get("slides")
-        if not isinstance(slides, list) or not slides:
-            raise ValueError('PPTX content must contain a non-empty "slides" array.')
+        published_stat = os.stat(filename, dir_fd=directory_fd, follow_symlinks=False)
+        if (
+            stat.S_ISLNK(published_stat.st_mode)
+            or (published_stat.st_dev, published_stat.st_ino)
+            != (staged_metadata.st_dev, staged_metadata.st_ino)
+        ):
+            raise RuntimeError("The published output identity did not match the staged artifact.")
 
-        presentation = Presentation()
-        presentation.slide_width = Inches(13.333)
-        presentation.slide_height = Inches(7.5)
-        for index, item in enumerate(slides):
-            layout = presentation.slide_layouts[0] if index == 0 else presentation.slide_layouts[1]
-            slide = presentation.slides.add_slide(layout)
-            slide.shapes.title.text = str(item.get("title", f"Slide {index + 1}"))
-            title_paragraph = slide.shapes.title.text_frame.paragraphs[0]
-            title_run = title_paragraph.runs[0] if title_paragraph.runs else title_paragraph.add_run()
-            title_run.font.size = Pt(30)
-            title_run.font.bold = True
-            title_run.font.color.rgb = RGBColor(36, 59, 83)
+        if not retain_transaction:
+            _complete_document_transaction(final_target, transaction_id, "finalize")
+            return f"Document created successfully: {final_target}"
+        return f"Document created successfully: {final_target}\nTransaction: {transaction_id}"
+    except Exception:
+        if published and marker_created:
+            try:
+                _complete_document_transaction(final_target, transaction_id, "rollback")
+            except Exception as rollback_error:
+                print(
+                    f"[DOCUMENT ROLLBACK] Recovery retained for {final_target}: "
+                    f"{type(rollback_error).__name__}: {rollback_error}",
+                    flush=True,
+                )
+        else:
+            if marker_created:
+                try:
+                    os.unlink(marker_name, dir_fd=directory_fd)
+                except OSError:
+                    pass
+            if backup_created:
+                try:
+                    os.unlink(backup_name, dir_fd=directory_fd)
+                except OSError:
+                    pass
+            if lock_created:
+                try:
+                    os.unlink(active_lock_name, dir_fd=directory_fd)
+                except OSError:
+                    pass
+        raise
+    finally:
+        if staged_fd is not None:
+            os.close(staged_fd)
+        if stage_fd is not None:
+            try:
+                os.unlink(filename, dir_fd=stage_fd)
+            except OSError:
+                pass
+            os.close(stage_fd)
+            try:
+                os.rmdir(stage_name, dir_fd=directory_fd)
+            except OSError:
+                pass
+        for descriptor in reversed(directory_descriptors):
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
 
-            body = str(item.get("body", ""))
-            if len(slide.placeholders) > 1:
-                frame = slide.placeholders[1].text_frame
-                frame.clear()
-                for line_index, line in enumerate(body.splitlines()):
-                    paragraph = frame.paragraphs[0] if line_index == 0 else frame.add_paragraph()
-                    paragraph.text = line.lstrip("-• ").strip()
-                    paragraph.font.size = Pt(20)
-                    paragraph.space_after = Pt(10)
-                    paragraph.level = 0
-        presentation.save(str(target))
+@mcp.tool()
+def mac_finalize_document_transaction(path: str, transaction_id: str) -> str:
+    """Internal host-side finalization for a previously verified document."""
+    return _complete_document_transaction(path, transaction_id, "finalize")
 
-    if not target.is_file() or target.stat().st_size == 0:
-        raise RuntimeError(f"Document generation failed: output is missing or empty: {target}")
 
-    return f"Document created successfully: {target}"
+@mcp.tool()
+def mac_rollback_document_transaction(path: str, transaction_id: str) -> str:
+    """Internal host-side rollback when final artifact verification fails."""
+    return _complete_document_transaction(path, transaction_id, "rollback")
 
 
 @mcp.tool()

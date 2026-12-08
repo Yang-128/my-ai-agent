@@ -18,5 +18,17 @@ jobs:
           node-version: '22'
       - name: Install project dependencies
         run: python -m pip install -r requirements.txt
-      - name: Check source and run unit tests
+      - name: Run focused provenance, chat document, and writer tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pattern in \
+            test_intent_assessment.py \
+            test_chat_document_contract.py \
+            test_document_generation.py; do
+            data_dir="$(mktemp -d)"
+            MY_AI_AGENT_DATA_DIR="$data_dir" python -m unittest discover -s tests -p "$pattern" -v
+            rm -rf "$data_dir"
+          done
+      - name: Check source and run complete unit test suite
         run: python scripts/check.py

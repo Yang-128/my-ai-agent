@@ -1,3 +1,4 @@
+import csv
 import shutil
 import tempfile
 import unittest
@@ -218,6 +219,246 @@ class PDFGenerationTests(unittest.TestCase):
             self.assertEqual(response.content, (root / "scan.pdf").read_bytes())
             self.assertEqual(client.get("/api/documents/pdf", params={"path": "report.docx"}).status_code, 415)
             self.assertEqual(client.get("/api/documents/pdf", params={"path": "../scan.pdf"}).status_code, 403)
+
+
+    def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations(self):
+        from pypdf import PdfReader
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdf-layout-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            folder = root.relative_to(Path.home()).as_posix()
+            rows = [
+                "| Record | Source | Notes |",
+                "|---|---|---|",
+            ]
+            rows.extend(
+                f"| ROW-{index:03d} | Dataset {index:03d} | "
+                f"Long table cell {index:03d} with descriptive text that must wrap cleanly "
+                f"across the available page width and remain readable after pagination. |"
+                for index in range(1, 91)
+            )
+            content = (
+                "# Multi-page layout regression\n\n"
+                + ("A deliberately long paragraph tests line wrapping, pagination, and preservation. " * 95)
+                + "\n\n## Large data table\n\n"
+                + "\n".join(rows)
+                + "\n\n## Sources\n\n"
+                + "[Official calendar source](https://example.org/calendar/2026-2027.pdf?source=official)\n"
+                + "Reference: https://example.org/research/source-a"
+            )
+            result = mcp_server.mac_create_document(
+                "multi-page-layout", content, format="pdf", folder=folder
+            )
+            target = root / "multi-page-layout.pdf"
+            self.assertIn(str(target), result)
+            reader = PdfReader(str(target), strict=True)
+            self.assertGreater(len(reader.pages), 3)
+            extracted_pages = [page.extract_text() or "" for page in reader.pages]
+            self.assertTrue(all(page.strip() for page in extracted_pages))
+            self.assertGreaterEqual("\n".join(extracted_pages).count("Record"), 2)
+            extracted = "\n".join(extracted_pages)
+            for expected in (
+                "Multi-page layout regression",
+                "Large data table",
+                "ROW-001",
+                "ROW-045",
+                "ROW-090",
+                "Official calendar source",
+                "https://example.org/calendar/2026-2027.pdf?source=official",
+                "https://example.org/research/source-a",
+            ):
+                with self.subTest(expected=expected):
+                    self.assertIn(expected, extracted)
+            annotations = [
+                annotation.get_object()
+                for page in reader.pages
+                for annotation in (page.get("/Annots") or [])
+            ]
+            linked_urls = {
+                annotation.get("/A", {}).get("/URI")
+                for annotation in annotations
+                if annotation.get("/A", {}).get("/URI")
+            }
+            self.assertIn(
+                "https://example.org/calendar/2026-2027.pdf?source=official",
+                linked_urls,
+            )
+            self.assertIn("https://example.org/research/source-a", linked_urls)
+
+    def test_pdf_splits_a_single_oversized_table_row_across_pages(self):
+        from pypdf import PdfReader
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="pdf-oversized-row-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            folder = root.relative_to(Path.home()).as_posix()
+            long_cell = (
+                "OVERSIZED-CELL-START "
+                + ("The exceptionally long wrapped table cell must paginate within one row. " * 1800)
+                + " OVERSIZED-CELL-END"
+            )
+            content = (
+                "# Oversized row regression\n\n"
+                "| Record | Details |\n"
+                "|---|---|\n"
+                f"| SINGLE-ROW | {long_cell} |\n"
+            )
+            result = mcp_server.mac_create_document(
+                "oversized-row", content, format="pdf", folder=folder
+            )
+            target = root / "oversized-row.pdf"
+            self.assertIn(str(target), result)
+            reader = PdfReader(str(target), strict=True)
+            self.assertGreater(len(reader.pages), 2)
+            pages = [page.extract_text() or "" for page in reader.pages]
+            self.assertTrue(all(page.strip() for page in pages))
+            extracted = "\n".join(pages)
+            self.assertIn("OVERSIZED-CELL-START", extracted)
+            self.assertIn("OVERSIZED-CELL-END", extracted)
+            self.assertIn("SINGLE-ROW", extracted)
+            self.assertGreaterEqual(extracted.count("Record"), 2)
+
+    def test_uncited_pdf_does_not_invent_source_references(self):
+        from pypdf import PdfReader
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdf-uncited-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+            result = mcp_server.mac_create_document(
+                "uncited", "A standalone document with no source references.",
+                format="pdf", folder=root.relative_to(Path.home()).as_posix(),
+            )
+            self.assertIn(str(root / "uncited.pdf"), result)
+            reader = PdfReader(str(root / "uncited.pdf"), strict=True)
+            self.assertIn("standalone document", "\n".join(
+                page.extract_text() or "" for page in reader.pages
+            ).lower())
+            annotations = [
+                annotation.get_object()
+                for page in reader.pages
+                for annotation in (page.get("/Annots") or [])
+            ]
+            self.assertEqual(annotations, [])
+
+    def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures(self):
+        with tempfile.TemporaryDirectory(prefix="document-staging-") as directory, patch.object(
+            mcp_server, "MAC_HOME", Path(directory)
+        ):
+            target = Path(directory) / "report.txt"
+            mcp_server.mac_create_document(
+                "report", "Original verified content.", format="txt", folder="."
+            )
+            original = target.read_bytes()
+            self.assertEqual(original, b"Original verified content.")
+
+            with self.assertRaisesRegex(ValueError, "empty"):
+                mcp_server.mac_create_document(
+                    "report", "   ", format="txt", folder=".", overwrite=True
+                )
+            self.assertEqual(target.read_bytes(), original)
+
+            with patch(
+                "document_contract._verify_open_file",
+                side_effect=ValueError("injected staged-file validation failure"),
+            ):
+                with self.assertRaisesRegex(ValueError, "injected staged-file"):
+                    mcp_server.mac_create_document(
+                        "report", "Replacement text.", format="txt",
+                        folder=".", overwrite=True,
+                    )
+            self.assertEqual(target.read_bytes(), original)
+
+            with patch.object(mcp_server.os, "write", side_effect=PermissionError("write denied")):
+                with self.assertRaisesRegex(PermissionError, "write denied"):
+                    mcp_server.mac_create_document(
+                        "report", "Replacement text.", format="txt",
+                        folder=".", overwrite=True,
+                    )
+            self.assertEqual(target.read_bytes(), original)
+            self.assertEqual(list(Path(directory).glob(".document-*")), [])
+
+    def test_writer_rejects_final_and_intermediate_symlinks_without_following_them(self):
+        with tempfile.TemporaryDirectory(prefix="document-symlink-") as directory:
+            root = Path(directory)
+            home = root / "home"
+            outside = root / "outside"
+            home.mkdir()
+            outside.mkdir()
+            outside_file = outside / "victim.txt"
+            outside_file.write_bytes(b"outside bytes must remain untouched")
+            (home / "redirect").symlink_to(outside, target_is_directory=True)
+            (home / "final.txt").symlink_to(outside_file)
+            with patch.object(mcp_server, "MAC_HOME", home):
+                with self.assertRaises((OSError, ValueError)):
+                    mcp_server.mac_create_document(
+                        "report", "New content.", format="txt", folder="redirect"
+                    )
+                with self.assertRaisesRegex(ValueError, "symbolic link"):
+                    mcp_server.mac_create_document(
+                        "final", "New content.", format="txt", folder=".", overwrite=True
+                    )
+            self.assertEqual(outside_file.read_bytes(), b"outside bytes must remain untouched")
+            self.assertFalse((outside / "report.txt").exists())
+
+    def test_pinned_directory_component_swap_is_detected_before_publication(self):
+        with tempfile.TemporaryDirectory(prefix="document-directory-swap-") as directory:
+            root = Path(directory)
+            home = root / "home"
+            target_directory = home / "target"
+            outside = root / "outside"
+            home.mkdir()
+            target_directory.mkdir()
+            outside.mkdir()
+            outside_file = outside / "victim.txt"
+            outside_file.write_bytes(b"outside must remain unchanged")
+            real_assert = mcp_server._assert_pinned_document_directory
+            calls = []
+
+            def swap_after_staging(descriptors, names):
+                calls.append(1)
+                if len(calls) == 2:
+                    moved = home / "target-original"
+                    target_directory.rename(moved)
+                    target_directory.symlink_to(outside, target_is_directory=True)
+                return real_assert(descriptors, names)
+
+            with patch.object(mcp_server, "MAC_HOME", home), patch.object(
+                mcp_server,
+                "_assert_pinned_document_directory",
+                side_effect=swap_after_staging,
+            ):
+                with self.assertRaisesRegex(ValueError, "directory changed"):
+                    mcp_server.mac_create_document(
+                        "report", "Replacement must not escape.", format="txt",
+                        folder="target",
+                    )
+
+            self.assertTrue(target_directory.is_symlink())
+            self.assertEqual(outside_file.read_bytes(), b"outside must remain unchanged")
+            self.assertFalse((outside / "report.txt").exists())
+            self.assertFalse((home / "target-original" / "report.txt").exists())
+
+    def test_strict_csv_failure_does_not_publish_or_replace_existing_file(self):
+        with tempfile.TemporaryDirectory(prefix="document-csv-") as directory, patch.object(
+            mcp_server, "MAC_HOME", Path(directory)
+        ):
+            target = Path(directory) / "report.csv"
+            mcp_server.mac_create_document(
+                "report", "Name,Value\nA,1\n", format="csv", folder="."
+            )
+            original = target.read_bytes()
+            with self.assertRaises(csv.Error):
+                mcp_server.mac_create_document(
+                    "report", '"unterminated', format="csv",
+                    folder=".", overwrite=True,
+                )
+            self.assertEqual(target.read_bytes(), original)
 
 
 if __name__ == "__main__":

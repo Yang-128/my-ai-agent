@@ -24,13 +24,28 @@ from storage import (
     get_latest_execution,
 )
 from tools import get_all_tool_definitions, execute_tool
+from document_contract import (
+    document_request_contract,
+    execute_tracked_document_tool,
+    build_document_completion_reply,
+    extract_research_source_references,
+)
 from tool_loading import (
     EXPAND_TOOL_NAME,
     select_initial_tools,
     expand_tool_groups,
 )
 from providers import get_provider_client, get_provider_model
-from intent_assessment import assess_intent, assess_intent_with_model
+from intent_assessment import (
+    assess_intent,
+    assess_intent_with_model,
+    validated_clarification_context,
+    build_initial_clarification_provenance,
+    build_followup_clarification_provenance,
+    has_pending_clarification,
+    is_task_relevant_clarification,
+    is_compound_clarification_task_switch,
+)
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
 from task_approval import only_list_task_title, prepare_google_task_proposal, prepare_only_list_create
@@ -551,12 +566,15 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
 @router.post("/api/chat")
 def chat(request: ChatRequest):
-    conversation = get_conversation(request.conversation_id)
+    conversation = get_conversation(
+        request.conversation_id, include_clarification=True
+    )
 
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     message = request.message.strip()
+    user_message = message
     images = validate_images(request.images)
 
     if not message and not images:
@@ -598,8 +616,12 @@ def chat(request: ChatRequest):
     intent_result = {"needs_clarification": False, "intent_type": "direct"}
     if not request.retry_without_saving:
         try:
-            intent_result = assess_intent(message, prior_history)
-            if intent_result.get("intent_type") != "clarification_answer":
+            intent_result = assess_intent(
+                message, prior_history, conversation_id=request.conversation_id
+            )
+            if intent_result.get("intent_type") not in {
+                "clarification_answer", "clarification_followup"
+            }:
                 intent_result = assess_intent_with_model(
                     message,
                     prior_history,
@@ -607,6 +629,7 @@ def chat(request: ChatRequest):
                     selected_model,
                     document=document,
                     has_images=bool(images),
+                    conversation_id=request.conversation_id,
                 )
         except Exception as error:
             # Assessment is advisory. Preserve the ordinary chat path on any
@@ -649,8 +672,9 @@ def chat(request: ChatRequest):
         except Exception as error:
             print(f"[INTENT ASSESSMENT] Request tracking failed: {type(error).__name__}", flush=True)
 
+    user_message_id = None
     if not request.retry_without_saving:
-        save_message(
+        user_message_id = save_message(
             request.conversation_id,
             "user",
             message,
@@ -659,15 +683,63 @@ def chat(request: ChatRequest):
             title=intent_result.get("title"),
         )
 
+    # Validate persisted provenance before either continuing a clarification
+    # or restoring its original task and document-creation authorization.
+    clarification_context = validated_clarification_context(
+        user_message,
+        prior_history,
+        intent_result,
+        conversation_id=request.conversation_id,
+    )
+
+    # A compound clarification answer plus a cancellation/new-task clause
+    # cannot restore the old task or authorize any document execution this turn.
+    compound_clarification_task_switch = is_compound_clarification_task_switch(
+        user_message,
+        prior_history,
+        conversation_id=request.conversation_id,
+    )
+
     if intent_result.get("needs_clarification"):
         clarification_reply = intent_result["question"].strip()
         options = intent_result.get("options") or []
         if options:
             clarification_reply += "\nOptions: " + " / ".join(options)
+        provenance = None
+        pending_chain_exists = has_pending_clarification(
+            prior_history, request.conversation_id
+        )
+        if user_message_id is not None:
+            if intent_result.get("intent_type") == "clarification_followup":
+                # A model continuation flag is advisory only. The host requires
+                # the existing chain to validate and the new question to elicit
+                # a task-relevant missing input before extending its provenance.
+                if (
+                    clarification_context is not None
+                    and is_task_relevant_clarification(
+                        clarification_reply, clarification_context
+                    )
+                ):
+                    provenance = build_followup_clarification_provenance(
+                        clarification_context, user_message_id, user_message
+                    )
+            elif (
+                not pending_chain_exists
+                and is_task_relevant_clarification(
+                    clarification_reply,
+                    {"original_request": user_message, "answers": []},
+                )
+            ):
+                # Syntactic question validation is not sufficient to establish
+                # document authorization provenance for a new user task.
+                provenance = build_initial_clarification_provenance(
+                    request.conversation_id, user_message_id, user_message
+                )
         save_message(
             request.conversation_id,
             "assistant",
             clarification_reply,
+            clarification_provenance=provenance,
         )
         # Clarification is a normal persisted assistant turn, not an execution.
         if isinstance(assessment_usage, dict):
@@ -682,16 +754,14 @@ def chat(request: ChatRequest):
                 print(f"[INTENT ASSESSMENT] Turn usage update failed: {type(error).__name__}", flush=True)
         return StreamingResponse(iter([clarification_reply]), media_type="text/plain")
 
-    clarification_context = intent_result.get("clarification_context")
-    if intent_result.get("intent_type") == "clarification_answer" and clarification_context:
-        original_request = clarification_context.get("original_request", "").strip()
-        answers = clarification_context.get("answers") or []
-        if original_request:
-            message = (
-                original_request
-                + "\n\nClarification answers (preserve all constraints):\n"
-                + "\n".join(f"- {answer}" for answer in answers)
-            )
+    if clarification_context:
+        original_request = clarification_context["original_request"].strip()
+        answers = clarification_context["answers"]
+        message = (
+            original_request
+            + "\n\nClarification answers (preserve all constraints):\n"
+            + "\n".join(f"- {answer}" for answer in answers)
+        )
 
     # Load private attachment metadata only for execution. The public
     # conversation endpoint deliberately omits document contents.
@@ -704,6 +774,15 @@ def chat(request: ChatRequest):
         if last_user_message and not last_user_message.get("document"):
             last_user_message["document"] = document
     messages = _build_execution_messages(updated)
+    document_contract = document_request_contract(message)
+    if compound_clarification_task_switch:
+        document_contract = {
+            **document_contract,
+            "requested": False,
+            "formats": (),
+            "artifacts": (),
+            "prohibited": False,
+        }
 
     run_id = str(uuid.uuid4())
     start_execution(run_id, request.conversation_id)
@@ -714,6 +793,8 @@ def chat(request: ChatRequest):
         turn_output_tokens = assessment_output_tokens
         has_turn_usage = isinstance(assessment_usage, dict)
         assistant_saved = False
+        document_outcomes = []
+        research_sources = []
         event_seq = 0
 
         def progress(kind, status, step_id=None, detail=None):
@@ -722,6 +803,11 @@ def chat(request: ChatRequest):
                 run_id, kind, status, step_id=step_id, detail=detail
             )
             return event_seq
+
+        def execute_with_research_capture(name, arguments, user_message, reference_time=None):
+            output = execute_chat_tool(name, arguments, user_message, reference_time)
+            research_sources.extend(extract_research_source_references(name, output))
+            return output
 
         try:
             progress("run_start", "running", detail="Request accepted")
@@ -1399,7 +1485,16 @@ def chat(request: ChatRequest):
                             else:
                                 try:
                                     arguments = json.loads(call.function.arguments)
-                                    output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                                    output = execute_tracked_document_tool(
+                                        execute_with_research_capture,
+                                        call.function.name,
+                                        arguments,
+                                        message,
+                                        calendar_reference_time,
+                                        document_contract,
+                                        document_outcomes,
+                                        research_sources,
+                                    )
                                     progress(
                                         "tool_end", "completed",
                                         step_id=call.id, detail=call.function.name,
@@ -1699,7 +1794,16 @@ def chat(request: ChatRequest):
                 for call in tool_calls:
                     try:
                         arguments = json.loads(call.function.arguments)
-                        output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                        output = execute_tracked_document_tool(
+                            execute_with_research_capture,
+                            call.function.name,
+                            arguments,
+                            message,
+                            calendar_reference_time,
+                            document_contract,
+                            document_outcomes,
+                            research_sources,
+                        )
                         progress(
                             "tool_end", "completed",
                             step_id=call.id, detail=call.function.name,
@@ -1832,7 +1936,15 @@ def chat(request: ChatRequest):
                         + "-->"
                     )
 
-            full_reply = "\n\n".join(proposal_parts) if proposal_parts else (result.content or "")
+            document_reply = build_document_completion_reply(
+                document_contract, document_outcomes
+            )
+            if document_reply is not None:
+                full_reply = document_reply
+                if proposal_parts:
+                    full_reply += "\n\n" + "\n\n".join(proposal_parts)
+            else:
+                full_reply = "\n\n".join(proposal_parts) if proposal_parts else (result.content or "")
             if daily_digest is not None and not proposal_parts:
                 full_reply = ensure_digest_coverage(full_reply, daily_digest)
 
@@ -1851,6 +1963,9 @@ def chat(request: ChatRequest):
                 )
 
             if full_reply:
+                # An ordinary assistant answer can contain an unrelated question.
+                # Only the structured intent-assessment clarification path above
+                # may create a task-linked follow-up provenance record.
                 save_message(
                     request.conversation_id,
                     "assistant",

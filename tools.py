@@ -22,6 +22,25 @@ def get_all_tool_definitions():
                 print(f"MCP discovery warning: {error}")
         cached = list(_mcp_tools_cache or [])
 
+    for item in cached:
+        function = item.get("function", {})
+        if function.get("name") == "mcp_mac_create_document":
+            parameters = function.get("parameters", {})
+            properties = parameters.get("properties", {})
+            properties.pop("retain_transaction", None)
+            required = parameters.get("required")
+            if isinstance(required, list):
+                parameters["required"] = [
+                    name for name in required if name != "retain_transaction"
+                ]
+    internal_document_tools = {
+        "mcp_mac_finalize_document_transaction",
+        "mcp_mac_rollback_document_transaction",
+    }
+    cached = [
+        item for item in cached
+        if item.get("function", {}).get("name") not in internal_document_tools
+    ]
     return list(TOOL_DEFINITIONS) + cached
 
 

@@ -4,6 +4,36 @@ from unittest.mock import patch
 
 import chat
 from intent_assessment import _is_single_pending_question, assess_intent
+from storage import clarification_provenance_digest
+
+
+def _bind_pending(history):
+    """Bind a valid assistant clarification to its exact user request in test history."""
+    bound = [dict(item) for item in history]
+    for message_id, item in enumerate(bound, 1):
+        item["id"] = message_id
+    if (
+        len(bound) < 2
+        or bound[-2].get("role") != "user"
+        or bound[-1].get("role") != "assistant"
+    ):
+        raise AssertionError("Expected a user request followed by an assistant question")
+    provenance = {
+        "version": 1,
+        "task_id": "d" * 32,
+        "conversation_id": "test-intent-recovery",
+        "originating_user_message_id": bound[-2]["id"],
+        "original_request": bound[-2]["content"],
+        "question_history": [
+            {"message_id": bound[-1]["id"], "content": bound[-1]["content"]}
+        ],
+        "answer_history": [],
+        "pending_question_message_id": bound[-1]["id"],
+        "pending_question_content": bound[-1]["content"],
+    }
+    bound[-1]["clarification_provenance"] = provenance
+    bound[-1]["clarification_digest"] = clarification_provenance_digest(provenance)
+    return bound
 
 
 class NewTaskIsolationRegressionTests(unittest.TestCase):
@@ -29,10 +59,10 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
                 self.assertIsNone(result["clarification_context"])
 
     def test_imperative_format_instruction_answers_format_question(self):
-        history = [
+        history = _bind_pending([
             {"role": "user", "content": "Prepare a response for my application."},
             {"role": "assistant", "content": "What format should I use?"},
-        ]
+        ])
         result = assess_intent("Please write it as a short memo.", history)
         self.assertEqual(result["intent_type"], "clarification_answer")
         self.assertEqual(
@@ -79,25 +109,25 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
                 self.assertIsNone(result["clarification_context"])
 
     def test_question_compatible_single_token_and_binary_answers_stay_deterministic(self):
-        role_history = [
+        role_history = _bind_pending([
             {"role": "user", "content": "Help me prepare for an interview."},
             {"role": "assistant", "content": "What role is the interview for?"},
-        ]
+        ])
         result = assess_intent("Internship.", role_history)
         self.assertEqual(result["intent_type"], "clarification_answer")
         self.assertEqual(result["clarification_context"]["answers"], ["Internship."])
 
-        language_history = [
+        language_history = _bind_pending([
             {"role": "user", "content": "Help me prepare for an interview."},
             {"role": "assistant", "content": "Which programming language should we focus on?"},
-        ]
+        ])
         result = assess_intent("Python.", language_history)
         self.assertEqual(result["intent_type"], "clarification_answer")
 
-        binary_history = [
+        binary_history = _bind_pending([
             {"role": "user", "content": "Prepare a draft."},
             {"role": "assistant", "content": "Would you like me to proceed?"},
-        ]
+        ])
         result = assess_intent("Yes", binary_history)
         self.assertEqual(result["intent_type"], "clarification_answer")
 
@@ -119,10 +149,10 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
                     self.assertIsNone(result["clarification_context"])
 
     def test_yes_no_remains_valid_for_polar_question(self):
-        history = [
+        history = _bind_pending([
             {"role": "user", "content": "Prepare a draft."},
             {"role": "assistant", "content": "Would you like me to proceed?"},
-        ]
+        ])
         for answer in ("Yes", "No"):
             with self.subTest(answer=answer):
                 result = assess_intent(answer, history)
@@ -135,10 +165,10 @@ class NewTaskIsolationRegressionTests(unittest.TestCase):
             "Should I continue or not?",
         )
         for question in polar_questions:
-            history = [
+            history = _bind_pending([
                 {"role": "user", "content": "Prepare a draft."},
                 {"role": "assistant", "content": question},
-            ]
+            ])
             for answer in ("Yes", "No"):
                 with self.subTest(question=question, answer=answer):
                     result = assess_intent(answer, history)

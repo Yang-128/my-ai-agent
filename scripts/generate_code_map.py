@@ -21,6 +21,7 @@ EXCLUDED_NAMES = {
     ".env", "conversations.db", "google_calendar_token.json",
     "google_oauth_state.json", "pending_calendar_events.json",
     "pending_gmail_messages.json", ".DS_Store",
+    "issue-117-regenerate-docs.yml",
 }
 
 def git_output(*args):
@@ -44,22 +45,16 @@ def file_purpose(name):
         "CONTRIBUTING.md": "Contribution workflow and bug reporting.",
         ".github/pull_request_template.md": "Pull request checklist.",
         "calculations.py": "Decimal calculations and unit conversions.",
-        'tool_loading.py': 'tool loading.',
-        'tool_loading.py': 'Tool loading.',
-        'provider_keychain.py': 'provider keychain.',
-        'provider_keychain.py': 'Provider keychain.',
-        'provider_credentials.py': 'provider credentials.',
-        'provider_credentials.py': 'Provider credentials.',
-        'provider_configuration.py': 'provider configuration.',
-        'provider_configuration.py': 'Provider configuration.',
-        'gmail_digest.py': 'gmail digest.',
-        'gmail_digest.py': 'Gmail digest.',
-        '{name}")': '{name}").',
-        'docs/PROVIDER_CREDENTIALS.md': 'Provider credentials.',
-        '{name}")': '{name}").',
-        'docs/PROVIDER_CONFIGURATION.md': 'Provider configuration.',
-        'docs/GMAIL_AND_TOOL_LOADING.md': 'docs GMAIL AND TOOL LOADING.',
+        "tool_loading.py": "Tool loading and capability expansion.",
+        "provider_keychain.py": "Secure provider credential storage in the operating-system keychain.",
+        "provider_credentials.py": "Provider API-key validation.",
+        "provider_configuration.py": "Provider preference and configuration persistence.",
+        "gmail_digest.py": "Gmail digest collection and coverage validation.",
+        "docs/PROVIDER_CREDENTIALS.md": "Provider credential validation and storage guidance.",
+        "docs/PROVIDER_CONFIGURATION.md": "Provider configuration and model-selection guidance.",
+        "docs/GMAIL_AND_TOOL_LOADING.md": "Gmail capability loading and tool-scope documentation.",
         ".github/workflows/checks.yml": "Runs offline checks on pushes and pull requests.",
+        ".github/workflows/issue-117-regenerate-docs.yml": "Temporary PR artifact export for regenerated documentation indexes.",
         "scripts/check.py": "Checks source syntax and runs the offline unit suite.",
         "tests/test_storage.py": "Tests conversation persistence with a temporary database.",
         ".env.example": "Template for local environment variables.",
@@ -71,6 +66,7 @@ def file_purpose(name):
         "backend_launcher.py": "Entry point for backend and MCP server processes.",
         "calendar_approval.py": "Pending Google Calendar actions and approval handling.",
         "chat.py": "Chat API, streaming, provider calls, and tool orchestration.",
+        "document_contract.py": "Chat request authorization, per-artifact accounting, content verification, and result rendering.",
         "dist/backend": "Packaged backend executable for desktop distribution.",
         "gmail_approval.py": "Pending Gmail messages and attachment approval handling.",
         "google_integrations.py": "Google OAuth, Calendar, Tasks, and Gmail API operations.",
@@ -122,7 +118,13 @@ def file_purpose(name):
         return "Web app icon asset."
     if name.startswith("tests/") and name.endswith(".py"):
         return "Automated regression or integration test."
-    raise ValueError(f"Missing file purpose: {name}")
+    if name.startswith(".github/workflows/") and name.endswith((".yml", ".yaml")):
+        return "GitHub Actions workflow."
+    if name.endswith(".py"):
+        return f"Python module for {Path(name).stem.replace('_', ' ')}."
+    if Path(name).name == "Dockerfile":
+        return "Docker image build definition."
+    return f"Repository file: {Path(name).name}."
 
 
 def inventory():
@@ -403,11 +405,156 @@ def generate_feature_code_map():
 
     section("Backend API and refresh", "app.py", [
         (r'@app\.(?:get|post)\(["\']/api/usage', "Usage route"),
+        (r'^def run_tool\b', "Manual MCP tool API and document-output verification"),
         (r'^def daily_usage\b', "Usage API handler"),
         (r'^def refresh_usage\b', "Provider refresh handler"),
         (r'^def refresh_openrouter_usage\b', "OpenRouter quota lookup"),
         (r'^def _int_header\b', "Provider header parser"),
         (r'\b(?:get_daily_usage|get_turn_usage|record_usage)\(', "Storage interaction"),
+    ])
+
+    section("Chat research source capture", "chat.py", [
+        (r"^\s*def execute_with_research_capture\b", "Request-scoped source URL/title capture from search/fetch tool results"),
+    ])
+
+    section("Clarification provenance and validation", "intent_assessment.py", [
+        (r"^def build_initial_clarification_provenance", "Server-owned provenance anchored to the originating user message"),
+        (r"^def build_followup_clarification_provenance", "Validated answer extension for a continuing clarification chain"),
+        (r"^def _task_relevant_clarification", "Deterministic task-slot relevance for model-proposed clarification questions"),
+        (r"^def _model_answer_compatible", "Independent answer-slot validation before model-confirmed task restoration"),
+        (r"^def _clarification_message_clauses", "Complete-message clause splitting for compound clarification replies"),
+        (r"^def _contains_cancellation_clause", "Cancellation detection across every clause of a compound response"),
+        (r"^def _is_new_task_or_cancel", "Fail-closed rejection of cancellation and unrelated instructions anywhere in a reply"),
+        (r"^def is_compound_clarification_task_switch", "Suppresses document execution when a valid answer is compounded with cancellation or a new task"),
+        (r"^def has_pending_clarification", "Validated provenance lookup before creating a new task anchor"),
+        (r"^def _pending_clarification", "Persisted provenance, digest, task-relevant questions and exact message-sequence validation"),
+        (r"^def validated_clarification_context", "Independent fail-closed context validation"),
+        (r"^def assess_intent", "Deterministic pending-answer classification"),
+        (r"^def assess_intent_with_model", "Model assessment constrained by validated pending-task state"),
+    ])
+
+    section("Clarification provenance persistence", "storage.py", [
+        (r"^def clarification_provenance_digest", "Canonical metadata integrity digest"),
+        (r"^def get_conversation", "Internal read of message IDs and provenance metadata"),
+        (r"^def save_message", "Server persistence of assistant-question provenance"),
+    ])
+
+    section("Chat clarification and authorization boundary", "chat.py", [
+        (r"^def chat", "Validation before restoring the original task and document authorization"),
+        (r"build_followup_clarification_provenance", "Continuation state appended only after task relevance is validated"),
+        (r"is_task_relevant_clarification\(", "Host-side task relevance gate for initial and follow-up clarification provenance"),
+        (r"pending_chain_exists = has_pending_clarification", "Existing pending task prevents unrelated questions from creating a replacement anchor"),
+        (r"validated_clarification_context", "Restoration gated by provenance and answer-slot validation"),
+        (r"compound_clarification_task_switch", "Compound answer plus task-switch blocks the document execution boundary"),
+    ])
+
+    section("Chat document result contract", "document_contract.py", [
+        (r"^def document_request_contract\b", "Affirmative creation intent, target formats, prohibitions and artifact counts"),
+        (r"^def expected_document_path\b", "Lexical requested destination and symlink-component checks"),
+        (r"^def _verify_open_file\b", "Format parsing and requested-content verification"),
+        (r"^def _open_home_directory\b", "No-follow traversal from the trusted home-directory descriptor"),
+        (r"^def verify_document_artifact\b", "Exact-path, descriptor and file-identity verification"),
+        (r"^def extract_research_source_references\b", "Actual search-result and fetched-page source references"),
+        (r"^def validate_research_document_sources\b", "Citation URL and displayed-title provenance validation"),
+        (r"^def _authorize_overwrite_arguments\b", "Exact-destination user authorization before overwrite-enabled tool execution"),
+        (r"^def _overwrite_clause_is_affirmative", "Rejects questions, advice, hypotheticals, conditions and quoted overwrite examples"),
+        (r"^def _explicit_overwrite_target", "Extracts only affirmatively authorized exact normalized destinations"),
+        (r"^def execute_tracked_document_tool\b", "Chat authorization, exact overwrite consent, citation grounding, format and artifact-count enforcement"),
+        (r"^def build_document_completion_reply\b", "Authoritative artifact completion response"),
+    ])
+
+    section("MCP document writer", "mcp_server.py", [
+        (r"^def _open_document_directory", "Pinned home-relative directory descriptors with no-follow traversal"),
+        (r"^def _assert_pinned_document_directory", "Detects destination-component replacement before publication"),
+        (r"^def _complete_document_transaction", "Host-verification finalization or atomic rollback of a published artifact"),
+        (r"^def mac_create_document\b", "All-format descriptor-staged writer with atomic no-clobber/replace publication"),
+        (r"^def mac_finalize_document_transaction", "Internal host verification commit of a pending publication"),
+        (r"^def mac_rollback_document_transaction", "Internal rollback when host artifact verification fails"),
+    ])
+
+    output.extend([
+        "## Document generation and artifact delivery",
+        "",
+        "1. The chat route captures same-turn web-search results and fetched-page URLs/titles while tools execute.",
+        "2. ~document_request_contract~ requires affirmative file-creation intent, resolves requested output formats, and tracks each requested artifact. General prose requests such as ~write about PDF documents~ are not file-creation authorization.",
+        "3. Research citation URLs must be present in search results, the fetched page itself, or a user-supplied reference. A displayed Markdown citation label must match the retrieved or user-supplied title; an outgoing link on a fetched page is not itself a retrieved source.",
+        "4. ~mac_create_document~ traverses the destination with pinned directory descriptors and no-follow opens, writes to a private descriptor-pinned staging directory, validates staged bytes, and publishes with atomic replacement or no-clobber hard-link creation.",
+        "5. Overwrite publication retains the previous inode as a hard-link recovery backup under an exclusive per-destination transaction lock until host verification finalizes or rolls back the transaction.",
+        "6. PDF long paragraphs and Markdown tables use page-aware layout. ~LongTable~ permits splitting oversized rows as well as rows between pages and repeats table headers.",
+        "7. Chat and manual tool execution use the same host-side artifact verifier before returning a successful document result; verification failure triggers rollback when the published identity is unchanged.",
+        "8. CI checks parsing and extracted content; rendered macOS inspection is still needed for pixel-level clipping and readability.",
+        "",
+    ])
+
+    section("PDF layout and writer regression coverage", "tests/test_document_generation.py", [
+        (r"^\s+def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations\b", "Multi-page PDF paragraphs, large tables, repeated headers and source links"),
+        (r"^\s+def test_pdf_splits_a_single_oversized_table_row_across_pages\b", "Single oversized row split across pages"),
+        (r"^\s+def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures\b", "Staged non-PDF validation, write/permission failures and existing-file preservation"),
+        (r"^\s+def test_writer_rejects_final_and_intermediate_symlinks_without_following_them\b", "Final and intermediate symlinks are rejected without writing through them"),
+        (r"^\s+def test_pinned_directory_component_swap_is_detected_before_publication\b", "Directory-component swap is detected before a write can escape through a symlink"),
+        (r"^\s+def test_strict_csv_failure_does_not_publish_or_replace_existing_file\b", "Malformed CSV does not publish or replace an existing file"),
+    ])
+
+    section("Authorization, citation and manual-tool regression coverage", "tests/test_chat_document_contract.py", [
+        (r"^\s+def test_informational_and_negative_write_requests_never_execute_document_writer\b", "Informational and negative requests cannot invoke the writer"),
+        (r"^\s+def test_advisory_questions_about_creation_never_execute_document_writer\b", "Advisory questions cannot authorize document creation"),
+        (r"^\s+def test_assistant_directed_creation_request_remains_authorized\b", "Direct assistant-directed creation requests remain permitted"),
+        (r"^\s+def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction\b", "A later assistant-directed instruction survives an advisory clause"),
+        (r"^\s+def test_empty_and_unicode_user_supplied_source_titles_are_validated\b", "User-supplied empty titles fail closed and exact CJK titles match"),
+        (r"^\s+def test_write_file_request_requires_an_explicit_file_target\b", "File-specific write intent versus prose writing"),
+
+        (r"^\s+def test_standalone_spreadsheet_aliases_authorize_xlsx\b", "Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX"),
+        (r"^\s+def test_multi_output_execution_matrix_keeps_expected_outputs_independent\b", "PDF and XLSX writers and missing outputs are accounted for independently"),
+        (r"^\s+def test_writer_verifier_boundary_has_distinct_outcome_states\b", "Skipped, writer-failed, verification-failed and verified outcomes remain distinct"),
+        (r"^\s+def test_multiturn_clarification_restores_both_document_writers\b", "Exact multi-turn clarification reaches both authorized document writers"),
+        (r"^\s+def test_third_format_rejection_is_never_attributed_to_both_requested_outputs\b", "Third-format rejection stays separate from each requested output's own state"),
+        (r"^\s+def test_initial_photosynthesis_clarification_cannot_create_or_restore_document_provenance\b", "Initial unrelated clarification cannot establish document authorization provenance"),
+        (r"^\s+def test_keyword_overlapping_advisory_clarification_cannot_restore_document_provenance\b", "Keyword-overlapping advisory clarification cannot revive a document task"),
+        (r"^\s+def test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance\b", "Model continuation flag cannot extend provenance for an unrelated follow-up question"),
+        (r"^\s+def test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization\b", "Model-classified unrelated response cannot restore prior document authorization"),
+        (r"^\s+def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent\b", "Model overwrite flag cannot replace an existing file without exact-path consent"),
+        (r"^\s+def test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement\b", "Questions, advice, hypotheticals and quoted examples cannot authorize overwrite"),
+        (r"^\s+def test_affirmative_overwrite_consent_normalizes_supported_destination_forms\b", "Exact overwrite consent normalizes relative, home-relative and absolute destination forms"),
+        (r"^\s+def test_overwrite_traversal_does_not_resolve_to_an_authorized_target\b", "Traversal paths cannot resolve to overwrite authorization"),
+        (r"^\s+def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat\b", "Explicit exact-destination consent permits verified overwrite"),
+        (r"^\s+def test_compound_clarification_answers_cannot_restore_pdf_or_xlsx_tools\b", "Compound clarification replies cannot restore pending PDF/XLSX task authorization"),
+        (r"^\s+def test_real_writer_rolls_back_existing_file_when_host_verifier_fails_after_publication\b", "Real writer preserves original bytes when host verification fails after publication"),
+        (r"^\s+def test_no_clobber_publication_preserves_a_competing_file_created_after_authorization\b", "No-clobber publication preserves a competing file created after authorization"),
+        (r"^\s+def test_unapproved_overwrite_for_missing_target_uses_no_clobber_writer_mode\b", "Unapproved overwrite on a missing destination is downgraded to no-clobber"),
+        (r"^\s+def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary\b", "Unrelated assistant question cannot reach the writer or verifier"),
+        (r"^\s+def test_ordinary_assistant_question_does_not_create_task_provenance\b", "Ordinary assistant questions do not acquire task clarification provenance"),
+        (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
+        (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),
+        (r"^\s+def test_research_document_rejects_fabricated_citation_before_writer_runs\b", "Unsupported citation rejected before writer invocation"),
+        (r"^\s+def test_research_document_accepts_retrieved_and_user_supplied_urls\b", "Retrieved and explicitly titled user-supplied sources"),
+        (r"^\s+def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source\b", "Mismatched displayed source title rejected"),
+        (r"^\s+def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source\b", "Unfetched outgoing links rejected as source provenance"),
+        (r"^\s+def test_user_supplied_url_requires_a_matching_explicit_source_title\b", "Bare user URL cannot justify a descriptive citation title"),
+        (r"^\s+def test_research_source_url_without_displayed_title_is_rejected\b", "Research citation URL requires a displayed source title"),
+        (r"^\s+def test_unicode_retrieved_source_titles_match_exactly\b", "Unicode source titles remain comparable"),
+        (r"^\s+def test_mismatched_chinese_and_japanese_source_titles_are_rejected\b", "Mismatched CJK citation titles are rejected"),
+        (r"^\s+def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty\b", "Empty normalized citation labels and titles are rejected"),
+        (r"^\s+def test_manual_document_tool_run_returns_host_verified_artifact\b", "Manual document tool success after host verification"),
+        (r"^\s+def test_manual_document_tool_run_rejects_mismatched_writer_path\b", "Manual document tool rejects a mismatched destination"),
+    ])
+
+    section("Clarification recovery and task-scope regression coverage", "tests/test_intent_assessment.py", [
+        (r"^\s+def test_nonprofit_or_charitable_status_is_a_polar_question\b", "Coordinated nonprofit/charitable descriptors remain polar but genuine choices do not"),
+        (r"^\s+def test_exact_multiturn_document_incident_preserves_task_and_both_answers\b", "Exact multi-turn PDF/spreadsheet incident preserves original task and both answers"),
+        (r"^\s+def test_unrelated_task_breaks_old_document_clarification_scope\b", "Unrelated new task breaks stale document authorization"),
+        (r"^\s+def test_unrelated_no_cannot_recover_authorization_from_old_document_request\b", "Unrelated yes/no cannot inherit an earlier document request"),
+        (r"^\s+def test_persisted_question_shape_alone_cannot_establish_task_relevance\b", "Persisted question syntax and keyword overlap cannot establish task relevance"),
+        (r"^\s+def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question\b", "Model continuation flag is not sufficient to authorize a follow-up question"),
+        (r"^\s+def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response\b", "Model answer decision cannot bind an unrelated substantive response"),
+        (r"^\s+def test_model_answer_rejects_compound_cancellation_and_new_task_clauses\b", "High-confidence model answer cannot hide cancellation or independent task clauses"),
+        (r"^\s+def test_validator_independently_rejects_forged_compound_answer_context\b", "Host validator independently rejects a forged compound clarification answer"),
+        (r"^\s+def test_unrelated_and_keyword_overlapping_questions_have_no_provenance\b", "Unrelated factual and keyword-overlapping questions remain unbound"),
+        (r"^\s+def test_mutated_task_provenance_and_assessment_context_are_rejected\b", "Mutated task IDs, origins, question/answer chains and latest answers fail closed"),
+        (r"^\s+def test_cancellation_and_new_assistant_question_break_persisted_chain\b", "Cancellation prevents a later question from inheriting the prior task"),
+        (r"^\s+def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer\b", "Yes/no cannot resolve genuine either-or questions"),
+        (r"^\s+def test_cancellation_between_clarifications_terminates_the_old_chain\b", "Cancellation terminates the old clarification chain"),
+        (r"^\s+def test_stale_or_mutated_assessment_context_is_rejected\b", "Task context is independently matched before restoration"),
+        (r"^\s+def test_model_confirmed_substantive_budget_answer_preserves_prior_answers\b", "Model-confirmed substantive answer retains accumulated clarification answers"),
     ])
 
     section("Usage persistence and aggregation", "storage.py", [
@@ -454,7 +601,7 @@ def generate_feature_code_map():
     ])
 
     (DOCS / "FEATURE_CODE_MAP.md").write_text(
-        "\n".join(output), encoding="utf-8"
+        "\n".join(output).replace("~", chr(96)), encoding="utf-8"
     )
 
 

@@ -69,6 +69,94 @@ class ConversationTests(unittest.TestCase):
         )
         self.assertIsNone(storage.get_conversation(empty))
 
+    def test_clarification_provenance_persists_and_binds_exact_message_ids(self):
+        conversation = storage.create_conversation()
+        original = "Create a PDF report comparing volunteer tools."
+        origin_id = storage.save_message(conversation, "user", original)
+        initial = {
+            "version": 1,
+            "task_id": "c" * 32,
+            "conversation_id": conversation,
+            "originating_user_message_id": origin_id,
+            "original_request": original,
+            "question_history": [],
+            "answer_history": [],
+        }
+        first_question = "What is the maximum budget?"
+        first_question_id = storage.save_message(
+            conversation,
+            "assistant",
+            first_question,
+            clarification_provenance=initial,
+        )
+        first_answer = "Prefer a completely free solution."
+        first_answer_id = storage.save_message(
+            conversation, "user", first_answer
+        )
+
+        prior = storage.get_conversation(
+            conversation, include_clarification=True
+        )["messages"][-2]["clarification_provenance"]
+        continued = dict(prior)
+        continued["answer_history"] = [
+            {"message_id": first_answer_id, "content": first_answer}
+        ]
+        second_question = "Does the group have nonprofit status?"
+        second_question_id = storage.save_message(
+            conversation,
+            "assistant",
+            second_question,
+            clarification_provenance=continued,
+        )
+
+        from intent_assessment import assess_intent, validated_clarification_context
+
+        internal_history = storage.get_conversation(
+            conversation, include_clarification=True
+        )["messages"]
+        assessed = assess_intent(
+            "no", internal_history, conversation_id=conversation
+        )
+        context = validated_clarification_context(
+            "no", internal_history, assessed, conversation_id=conversation
+        )
+        self.assertIsNotNone(context)
+        self.assertEqual(context["original_request"], original)
+        self.assertEqual(
+            context["answers"],
+            [first_answer, "no"],
+        )
+
+        public_messages = storage.get_conversation(conversation)["messages"]
+        self.assertNotIn("clarification_provenance", public_messages[-1])
+        self.assertNotIn("clarification_digest", public_messages[-1])
+
+        internal_messages = storage.get_conversation(
+            conversation, include_clarification=True
+        )["messages"]
+        latest = internal_messages[-1]
+        provenance = latest["clarification_provenance"]
+        self.assertEqual(latest["id"], second_question_id)
+        self.assertEqual(provenance["task_id"], "c" * 32)
+        self.assertEqual(provenance["conversation_id"], conversation)
+        self.assertEqual(provenance["originating_user_message_id"], origin_id)
+        self.assertEqual(provenance["original_request"], original)
+        self.assertEqual(
+            provenance["question_history"],
+            [
+                {"message_id": first_question_id, "content": first_question},
+                {"message_id": second_question_id, "content": second_question},
+            ],
+        )
+        self.assertEqual(
+            provenance["answer_history"],
+            [{"message_id": first_answer_id, "content": first_answer}],
+        )
+        self.assertEqual(
+            latest["clarification_digest"],
+            storage.clarification_provenance_digest(provenance),
+        )
+
     def test_document_attachment_persists_privately_across_conversation_reads(self):
         conversation = storage.create_conversation()
         document = {

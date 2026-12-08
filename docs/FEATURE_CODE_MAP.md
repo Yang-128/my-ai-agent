@@ -40,50 +40,196 @@
 
 ### Backend API and refresh — `app.py`
 
-- **L622** Usage route: `@app.get("/api/usage")`
-- **L623** Usage API handler: `def daily_usage():`
-- **L625** Storage interaction: `"daily": get_daily_usage(),`
-- **L626** Storage interaction: `"turns": get_turn_usage()`
-- **L629** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L642** Usage route: `@app.post("/api/usage/refresh")`
-- **L643** Provider refresh handler: `def refresh_usage():`
-- **L658** Storage interaction: `record_usage(`
-- **L682** Storage interaction: `record_usage(`
-- **L699** Storage interaction: `"usage": get_daily_usage(),`
-- **L700** Storage interaction: `"turns": get_turn_usage()`
-- **L704** Provider header parser: `def _int_header(headers, name):`
+- **L608** Manual MCP tool API and document-output verification: `def run_tool(tool_name: str, arguments: dict):`
+- **L661** Usage route: `@app.get("/api/usage")`
+- **L662** Usage API handler: `def daily_usage():`
+- **L664** Storage interaction: `"daily": get_daily_usage(),`
+- **L665** Storage interaction: `"turns": get_turn_usage()`
+- **L668** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L681** Usage route: `@app.post("/api/usage/refresh")`
+- **L682** Provider refresh handler: `def refresh_usage():`
+- **L697** Storage interaction: `record_usage(`
+- **L721** Storage interaction: `record_usage(`
+- **L738** Storage interaction: `"usage": get_daily_usage(),`
+- **L739** Storage interaction: `"turns": get_turn_usage()`
+- **L743** Provider header parser: `def _int_header(headers, name):`
+
+### Chat research source capture — `chat.py`
+
+- **L807** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+
+### Clarification provenance and validation — `intent_assessment.py`
+
+- **L166** Deterministic task-slot relevance for model-proposed clarification questions: `def _task_relevant_clarification(`
+- **L325** Independent answer-slot validation before model-confirmed task restoration: `def _model_answer_compatible(answer: str, pending: dict[str, Any]) -> bool:`
+- **L394** Validated provenance lookup before creating a new task anchor: `def has_pending_clarification(`
+- **L512** Server-owned provenance anchored to the originating user message: `def build_initial_clarification_provenance(`
+- **L538** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
+- **L582** Independent fail-closed context validation: `def validated_clarification_context(`
+- **L651** Complete-message clause splitting for compound clarification replies: `def _clarification_message_clauses(message: str) -> list[str]:`
+- **L679** Cancellation detection across every clause of a compound response: `def _contains_cancellation_clause(message: str) -> bool:`
+- **L722** Fail-closed rejection of cancellation and unrelated instructions anywhere in a reply: `def _is_new_task_or_cancel(message: str, pending_question: str | None = None) -> bool:`
+- **L742** Suppresses document execution when a valid answer is compounded with cancellation or a new task: `def is_compound_clarification_task_switch(`
+- **L773** Persisted provenance, digest, task-relevant questions and exact message-sequence validation: `def _pending_clarification(`
+- **L933** Deterministic pending-answer classification: `def assess_intent(`
+- **L1020** Deterministic pending-answer classification: `def assess_intent_with_model(`
+
+### Clarification provenance persistence — `storage.py`
+
+- **L60** Canonical metadata integrity digest: `def clarification_provenance_digest(value):`
+- **L314** Internal read of message IDs and provenance metadata: `def get_conversation(`
+- **L368** Server persistence of assistant-question provenance: `def save_message(`
+
+### Chat clarification and authorization boundary — `chat.py`
+
+- **L42** Restoration gated by provenance and answer-slot validation: `validated_clarification_context,`
+- **L44** Continuation state appended only after task relevance is validated: `build_followup_clarification_provenance,`
+- **L47** Compound answer plus task-switch blocks the document execution boundary: `is_compound_clarification_task_switch,`
+- **L568** Validation before restoring the original task and document authorization: `def chat(request: ChatRequest):`
+- **L688** Restoration gated by provenance and answer-slot validation: `clarification_context = validated_clarification_context(`
+- **L697** Compound answer plus task-switch blocks the document execution boundary: `compound_clarification_task_switch = is_compound_clarification_task_switch(`
+- **L709** Existing pending task prevents unrelated questions from creating a replacement anchor: `pending_chain_exists = has_pending_clarification(`
+- **L719** Host-side task relevance gate for initial and follow-up clarification provenance: `and is_task_relevant_clarification(`
+- **L723** Continuation state appended only after task relevance is validated: `provenance = build_followup_clarification_provenance(`
+- **L728** Host-side task relevance gate for initial and follow-up clarification provenance: `and is_task_relevant_clarification(`
+- **L778** Compound answer plus task-switch blocks the document execution boundary: `if compound_clarification_task_switch:`
+
+### Chat document result contract — `document_contract.py`
+
+- **L160** Affirmative creation intent, target formats, prohibitions and artifact counts: `def document_request_contract(message):`
+- **L301** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
+- **L495** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
+- **L609** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
+- **L637** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
+- **L801** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
+- **L837** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
+- **L964** Rejects questions, advice, hypotheticals, conditions and quoted overwrite examples: `def _overwrite_clause_is_affirmative(user_message: str, action_start: int) -> bool:`
+- **L1018** Extracts only affirmatively authorized exact normalized destinations: `def _explicit_overwrite_target(user_message):`
+- **L1072** Exact-destination user authorization before overwrite-enabled tool execution: `def _authorize_overwrite_arguments(arguments, user_message, outcomes, fmt):`
+- **L1106** Chat authorization, exact overwrite consent, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L1252** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+
+### MCP document writer — `mcp_server.py`
+
+- **L32** Pinned home-relative directory descriptors with no-follow traversal: `def _open_document_directory(folder):`
+- **L70** Detects destination-component replacement before publication: `def _assert_pinned_document_directory(descriptors, names):`
+- **L124** Host-verification finalization or atomic rollback of a published artifact: `def _complete_document_transaction(path, transaction_id, action):`
+- **L1060** All-format descriptor-staged writer with atomic no-clobber/replace publication: `def mac_create_document(`
+- **L1598** Internal host verification commit of a pending publication: `def mac_finalize_document_transaction(path: str, transaction_id: str) -> str:`
+- **L1604** Internal rollback when host artifact verification fails: `def mac_rollback_document_transaction(path: str, transaction_id: str) -> str:`
+
+## Document generation and artifact delivery
+
+1. The chat route captures same-turn web-search results and fetched-page URLs/titles while tools execute.
+2. `document_request_contract` requires affirmative file-creation intent, resolves requested output formats, and tracks each requested artifact. General prose requests such as `write about PDF documents` are not file-creation authorization.
+3. Research citation URLs must be present in search results, the fetched page itself, or a user-supplied reference. A displayed Markdown citation label must match the retrieved or user-supplied title; an outgoing link on a fetched page is not itself a retrieved source.
+4. `mac_create_document` traverses the destination with pinned directory descriptors and no-follow opens, writes to a private descriptor-pinned staging directory, validates staged bytes, and publishes with atomic replacement or no-clobber hard-link creation.
+5. Overwrite publication retains the previous inode as a hard-link recovery backup under an exclusive per-destination transaction lock until host verification finalizes or rolls back the transaction.
+6. PDF long paragraphs and Markdown tables use page-aware layout. `LongTable` permits splitting oversized rows as well as rows between pages and repeats table headers.
+7. Chat and manual tool execution use the same host-side artifact verifier before returning a successful document result; verification failure triggers rollback when the published identity is unchanged.
+8. CI checks parsing and extracted content; rendered macOS inspection is still needed for pixel-level clipping and readability.
+
+### PDF layout and writer regression coverage — `tests/test_document_generation.py`
+
+- **L224** Multi-page PDF paragraphs, large tables, repeated headers and source links: `def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations(self):`
+- **L290** Single oversized row split across pages: `def test_pdf_splits_a_single_oversized_table_row_across_pages(self):`
+- **L349** Staged non-PDF validation, write/permission failures and existing-file preservation: `def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures(self):`
+- **L386** Final and intermediate symlinks are rejected without writing through them: `def test_writer_rejects_final_and_intermediate_symlinks_without_following_them(self):`
+- **L409** Directory-component swap is detected before a write can escape through a symlink: `def test_pinned_directory_component_swap_is_detected_before_publication(self):`
+- **L447** Malformed CSV does not publish or replace an existing file: `def test_strict_csv_failure_does_not_publish_or_replace_existing_file(self):`
+
+### Authorization, citation and manual-tool regression coverage — `tests/test_chat_document_contract.py`
+
+- **L135** Exact source URL preservation: `def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations(self):`
+- **L145** Actual search/fetch source-reference collection: `def test_research_source_references_are_collected_from_search_and_fetch_results(self):`
+- **L180** Unsupported citation rejected before writer invocation: `def test_research_document_rejects_fabricated_citation_before_writer_runs(self):`
+- **L223** Retrieved and explicitly titled user-supplied sources: `def test_research_document_accepts_retrieved_and_user_supplied_urls(self):`
+- **L247** Mismatched displayed source title rejected: `def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source(self):`
+- **L274** Unfetched outgoing links rejected as source provenance: `def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source(self):`
+- **L309** Research citation URL requires a displayed source title: `def test_research_source_url_without_displayed_title_is_rejected(self):`
+- **L335** Bare user URL cannot justify a descriptive citation title: `def test_user_supplied_url_requires_a_matching_explicit_source_title(self):`
+- **L352** Unicode source titles remain comparable: `def test_unicode_retrieved_source_titles_match_exactly(self):`
+- **L374** Mismatched CJK citation titles are rejected: `def test_mismatched_chinese_and_japanese_source_titles_are_rejected(self):`
+- **L397** Empty normalized citation labels and titles are rejected: `def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty(self):`
+- **L445** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
+- **L478** Advisory questions cannot authorize document creation: `def test_advisory_questions_about_creation_never_execute_document_writer(self):`
+- **L521** Direct assistant-directed creation requests remain permitted: `def test_assistant_directed_creation_request_remains_authorized(self):`
+- **L529** A later assistant-directed instruction survives an advisory clause: `def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction(self):`
+- **L536** User-supplied empty titles fail closed and exact CJK titles match: `def test_empty_and_unicode_user_supplied_source_titles_are_validated(self):`
+- **L560** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
+- **L609** Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX: `def test_standalone_spreadsheet_aliases_authorize_xlsx(self):`
+- **L622** PDF and XLSX writers and missing outputs are accounted for independently: `def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):`
+- **L762** Third-format rejection stays separate from each requested output's own state: `def test_third_format_rejection_is_never_attributed_to_both_requested_outputs(self):`
+- **L864** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
+- **L1443** Real writer preserves original bytes when host verification fails after publication: `def test_real_writer_rolls_back_existing_file_when_host_verifier_fails_after_publication(self):`
+- **L1512** No-clobber publication preserves a competing file created after authorization: `def test_no_clobber_publication_preserves_a_competing_file_created_after_authorization(self):`
+- **L1574** Unapproved overwrite on a missing destination is downgraded to no-clobber: `def test_unapproved_overwrite_for_missing_target_uses_no_clobber_writer_mode(self):`
+- **L1820** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
+- **L2005** Ordinary assistant questions do not acquire task clarification provenance: `def test_ordinary_assistant_question_does_not_create_task_provenance(self):`
+- **L2075** Unrelated assistant question cannot reach the writer or verifier: `def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):`
+- **L2166** Initial unrelated clarification cannot establish document authorization provenance: `def test_initial_photosynthesis_clarification_cannot_create_or_restore_document_provenance(self):`
+- **L2194** Keyword-overlapping advisory clarification cannot revive a document task: `def test_keyword_overlapping_advisory_clarification_cannot_restore_document_provenance(self):`
+- **L2226** Model continuation flag cannot extend provenance for an unrelated follow-up question: `def test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance(self):`
+- **L2271** Model-classified unrelated response cannot restore prior document authorization: `def test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization(self):`
+- **L2297** Compound clarification replies cannot restore pending PDF/XLSX task authorization: `def test_compound_clarification_answers_cannot_restore_pdf_or_xlsx_tools(self):`
+- **L2355** Questions, advice, hypotheticals and quoted examples cannot authorize overwrite: `def test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement(self):`
+- **L2396** Exact overwrite consent normalizes relative, home-relative and absolute destination forms: `def test_affirmative_overwrite_consent_normalizes_supported_destination_forms(self):`
+- **L2413** Traversal paths cannot resolve to overwrite authorization: `def test_overwrite_traversal_does_not_resolve_to_an_authorized_target(self):`
+- **L2420** Model overwrite flag cannot replace an existing file without exact-path consent: `def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent(self):`
+- **L2453** Explicit exact-destination consent permits verified overwrite: `def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat(self):`
+- **L2505** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L2543** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+
+### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
+
+- **L275** Coordinated nonprofit/charitable descriptors remain polar but genuine choices do not: `def test_nonprofit_or_charitable_status_is_a_polar_question(self):`
+- **L289** Exact multi-turn PDF/spreadsheet incident preserves original task and both answers: `def test_exact_multiturn_document_incident_preserves_task_and_both_answers(self):`
+- **L348** Unrelated new task breaks stale document authorization: `def test_unrelated_task_breaks_old_document_clarification_scope(self):`
+- **L372** Unrelated yes/no cannot inherit an earlier document request: `def test_unrelated_no_cannot_recover_authorization_from_old_document_request(self):`
+- **L388** Yes/no cannot resolve genuine either-or questions: `def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer(self):`
+- **L404** Cancellation terminates the old clarification chain: `def test_cancellation_between_clarifications_terminates_the_old_chain(self):`
+- **L415** Task context is independently matched before restoration: `def test_stale_or_mutated_assessment_context_is_rejected(self):`
+- **L431** Unrelated factual and keyword-overlapping questions remain unbound: `def test_unrelated_and_keyword_overlapping_questions_have_no_provenance(self):`
+- **L477** Mutated task IDs, origins, question/answer chains and latest answers fail closed: `def test_mutated_task_provenance_and_assessment_context_are_rejected(self):`
+- **L522** Cancellation prevents a later question from inheriting the prior task: `def test_cancellation_and_new_assistant_question_break_persisted_chain(self):`
+- **L541** Persisted question syntax and keyword overlap cannot establish task relevance: `def test_persisted_question_shape_alone_cannot_establish_task_relevance(self):`
+- **L560** Model continuation flag is not sufficient to authorize a follow-up question: `def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question(self):`
+- **L581** High-confidence model answer cannot hide cancellation or independent task clauses: `def test_model_answer_rejects_compound_cancellation_and_new_task_clauses(self):`
+- **L626** Host validator independently rejects a forged compound clarification answer: `def test_validator_independently_rejects_forged_compound_answer_context(self):`
+- **L657** Model answer decision cannot bind an unrelated substantive response: `def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):`
+- **L872** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 
-- **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L114** Turn usage table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
-- **L125** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
-- **L134** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
-- **L135** Rolling usage event table/query: `ON usage_events(created_at);`
-- **L137** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
-- **L138** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L392** Daily quota persistence: `def record_usage(`
-- **L414** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L426** Daily quota table/query: `usage_daily.requests_limit`
-- **L430** Daily quota table/query: `usage_daily.requests_remaining`
-- **L434** Daily quota table/query: `usage_daily.requests_reset`
-- **L438** Daily quota table/query: `usage_daily.tokens_limit`
-- **L440** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L444** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L455** Rolling request event persistence: `def record_provider_request(`
-- **L469** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L489** Daily quota table/query: `FROM usage_daily`
-- **L499** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L518** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L543** Daily quota table/query: `FROM usage_daily AS u`
-- **L561** Rolling usage event table/query: `FROM usage_events`
-- **L568** Rolling usage event table/query: `FROM usage_events`
-- **L580** Rolling usage event table/query: `FROM usage_events`
-- **L758** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L764** Turn usage table/query: `INSERT INTO usage_turns (`
-- **L775** Turn statistics aggregation: `def get_turn_usage():`
-- **L796** Rolling usage event table/query: `FROM usage_events`
-- **L811** Turn usage table/query: `FROM usage_turns AS t`
+- **L114** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
+- **L128** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L139** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
+- **L148** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
+- **L149** Rolling usage event table/query: `ON usage_events(created_at);`
+- **L151** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
+- **L152** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+- **L469** Daily quota persistence: `def record_usage(`
+- **L491** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L503** Daily quota table/query: `usage_daily.requests_limit`
+- **L507** Daily quota table/query: `usage_daily.requests_remaining`
+- **L511** Daily quota table/query: `usage_daily.requests_reset`
+- **L515** Daily quota table/query: `usage_daily.tokens_limit`
+- **L517** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L521** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L532** Rolling request event persistence: `def record_provider_request(`
+- **L546** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L566** Daily quota table/query: `FROM usage_daily`
+- **L576** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L595** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L620** Daily quota table/query: `FROM usage_daily AS u`
+- **L638** Rolling usage event table/query: `FROM usage_events`
+- **L645** Rolling usage event table/query: `FROM usage_events`
+- **L657** Rolling usage event table/query: `FROM usage_events`
+- **L835** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L841** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L852** Turn statistics aggregation: `def get_turn_usage():`
+- **L873** Rolling usage event table/query: `FROM usage_events`
+- **L888** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
@@ -121,53 +267,6 @@
 - **L2445** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L2509** Responsive breakpoint: `@media (max-width: 390px) {`
 - **L2515** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
-
-## Provider model catalogs and picker eligibility
-
-### Account-specific catalogs and compatible chat capabilities
-
-- **L769–L782** `static/app.js` refreshes provider status from `GET /api/providers`; **L354–L374** `populateModelSelector()` combines the authenticated model list with the separate free-model catalog.
-- **L548–L569** `app.py` returns provider configuration, default model, and account-visible model entries; **L430–L441** exposes the independent free-model discovery endpoint.
-- **L474** `providers.py` is the shared account-specific model-discovery entry point.
-- **L488–L505** `providers.py` enumerates the authenticated Groq Models API list, retaining active general chat models rather than relying on a stale short allowlist. Tool-call support is enabled for hosted chat models; vision capability is tracked separately.
-- **L516–L525** `providers.py` requests OpenRouter text-output models that advertise the `tools` parameter and returns both paid and zero-priced compatible chat models. **L310–L368** separates all chat models from the free-only variant; **L86 / L326–L329** excludes only expired or explicitly deprecated models, not future retirement dates.
-- **L527–L579** `providers.py` intersects Google's paginated OpenAI-compatible model list (the endpoint this application actually calls) with the native paginated ListModels data and `generateContent`. It canonicalizes through `baseModelId`; Gemini 3.8 Flash and 3.7 Flash remain exact account-specific exclusions.
-- **L69–L98 / L423–L434** `providers.py` filters task-specific endpoints using token-aware model-name checks, avoiding broad substring exclusions.
-- **L443–L470** `discover_free_models()` applies the same eligibility rules to the free-model picker; **L81–L115** `provider_ranking.py` assembles public free-provider recommendations.
-- **L12–L25** `coding_chain.py` uses only free, tool-capable discoveries for the optional coding fallback catalog.
-- **L58** `tests/test_capabilities.py` checks Gemini native/OpenAI-compatible catalog intersection and variants; **L181** checks active Groq models; **L247 / L362** check paid/free OpenRouter chat retention and image pricing.
-
-## Conversation history and titles
-
-### Draft creation, summaries, and cleanup
-
-- **L1883** `static/app.js` resets the composer to a client-side draft without creating a history record.
-- **L2135** `static/app.js` loads history on startup without creating an empty conversation.
-- **L2013** `static/app.js` creates the server-side conversation only after the first message is validated.
-- **L33** `chat.py` imports the intent assessment and summary generator.
-- **L553** `chat.py` handles `POST /api/chat`.
-- **L601 / L603** `chat.py` assesses the turn and generates an updated short title using the selected model.
-- **L328** `storage.py` persists message content and compact summary metadata.
-- **L216** `storage.py` migrates legacy prompt-based titles to short labels.
-- **L270** `storage.py` removes only untouched empty placeholder conversations.
-- **L21 / L502** `intent_assessment.py` specifies and validates the 3–6 word title summary.
-- **L200** `tests/test_chat_intent_assessment.py` covers title propagation from assessment to persistence.
-- **L407** `tests/test_intent_assessment.py` covers valid and invalid summary metadata.
-- **L50 / L62** `tests/test_storage.py` covers summary updates and safe placeholder cleanup.
-
-## Purposeful clarification (#149)
-
-### Request assessment and clarification recovery
-
-- **L33** `chat.py` imports the provider-agnostic assessment functions.
-- **L553** `chat.py` handles `POST /api/chat`.
-- **L601 / L603** `chat.py` performs deterministic recovery and then a bounded assessment with the selected provider/model; assessment errors fail open.
-- **L662–L685** `chat.py` persists clarification turns as assistant messages and reconstructs the original request with accumulated answers.
-- **L270** `intent_assessment.py` recognizes pending single-question turns, rejects new requests/cancellations, and retains earlier answers.
-- **L330** `intent_assessment.py` exposes deterministic `assess_intent()` recovery.
-- **L413** `intent_assessment.py` exposes selected-model `assess_intent_with_model()` assessment.
-- **L31–L185** `tests/test_chat_intent_assessment.py` covers clarification persistence, usage accounting, and fail-open behavior.
-- **L33–L222** `tests/test_intent_assessment.py` covers pending-turn recovery and selected-model assessment behavior.
 
 ## Current redesign targets
 

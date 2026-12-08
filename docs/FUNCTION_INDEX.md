@@ -930,6 +930,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 46 | class | `CodingMemoryOptInTests` |
 | 47 | function | `CodingMemoryOptInTests.test_coding_mode_memory_is_default_off_and_forwarded` |
 
+
+### `tests/test_coding_chain.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 20 | class | `CodingChainTests` |
+| 53 | function | `CodingChainTests.test_workplace_memory_is_retrieved_only_when_explicitly_enabled` |
+| 70 | function | `CodingChainTests.test_handoff_across_providers` |
+| 79 | function | `CodingChainTests.test_resume_after_restart` |
+| 90 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
+| 97 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
+| 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
+| 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
+| 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+
 ## JavaScript
 
 ### `static/app.js`

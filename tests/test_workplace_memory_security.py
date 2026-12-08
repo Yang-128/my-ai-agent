@@ -3740,6 +3740,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertNotIn(tail, json.dumps(after_result, ensure_ascii=False))
 
 
+    def test_f01_shortened_dash_nested_begin_with_single_footer_fails_closed(self):
         # F-01 discriminating reproducer: the shortened-dash nested BEGIN is
         # followed by exactly one canonical END. The old parser missed the
         # nested opener and therefore stopped at this only footer, exposing

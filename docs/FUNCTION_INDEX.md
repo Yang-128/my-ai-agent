@@ -1224,6 +1224,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 3270 | function | `WorkplaceMemorySecurityTests.test_malformed_embedded_and_suffixed_pgp_footers_fail_closed` |
 | 3294 | function | `WorkplaceMemorySecurityTests.test_fail_closed_on_later_malformed_block_preserves_prior_redactions` |
 | 3320 | function | `WorkplaceMemorySecurityTests.test_malformed_second_footer_after_premature_valid_footer_fails_closed` |
+| 3743 | function | `WorkplaceMemorySecurityTests.test_f01_shortened_dash_nested_begin_with_single_footer_fails_closed` |
 
 ### `tool_loading.py`
 

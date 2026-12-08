@@ -128,7 +128,9 @@ def file_purpose(name):
         return "GitHub Actions workflow."
     if name.endswith(".py"):
         return f"Python module for {Path(name).stem.replace('_', ' ')}."
-    raise ValueError(f"Missing file purpose: {name}")
+    if Path(name).name == "Dockerfile":
+        return "Docker image build definition."
+    return f"Repository file: {Path(name).name}."
 
 
 def inventory():

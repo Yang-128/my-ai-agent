@@ -865,6 +865,87 @@ def _yaml_alias_names_in_text(value):
     return _yaml_scan_indicator_names(value, "*")
 
 
+def _yaml_flow_alias_key_is_credential(value, anchor_values):
+    """Detect credential aliases used as keys inside a YAML flow mapping."""
+    aliases = dict(
+        _yaml_scan_indicator_names(value, "*", with_positions=True)
+    )
+    expected_closers = []
+    quote = None
+    index = 0
+
+    while index < len(value):
+        char = value[index]
+
+        if quote == '"':
+            if char == "\\":
+                index += 2
+                continue
+            if char == '"':
+                quote = None
+            index += 1
+            continue
+
+        if quote == "'":
+            if char == "'":
+                if index + 1 < len(value) and value[index + 1] == "'":
+                    index += 2
+                    continue
+                quote = None
+            index += 1
+            continue
+
+        if char in {"'", '"'}:
+            quote = char
+            index += 1
+            continue
+
+        if char == "#" and (
+            index == 0 or value[index - 1].isspace()
+        ):
+            while index < len(value) and value[index] not in "\r\n":
+                index += 1
+            continue
+
+        name = aliases.get(index)
+        if name is not None:
+            end = index + 1 + len(name)
+            if "}" in expected_closers and re.match(
+                r"[ \t\r\n]*:", value[end:]
+            ):
+                resolved = anchor_values.get(name)
+                if resolved and _YAML_CREDENTIAL_KEY.fullmatch(resolved):
+                    return True
+            index = end
+            continue
+
+        if char == "[":
+            expected_closers.append("]")
+        elif char == "{":
+            expected_closers.append("}")
+        elif char in "]}":
+            if expected_closers and expected_closers[-1] == char:
+                expected_closers.pop()
+            else:
+                expected_closers.clear()
+
+        index += 1
+
+    return False
+
+
+def _yaml_value_has_credential_flow_alias_key(
+    lines, line_index, parent_indent, value, anchor_values
+):
+    """Inspect an inline or continuation node for aliased flow-map keys."""
+    end = _yaml_credential_value_end(
+        lines, line_index, parent_indent, value
+    )
+    end = min(max(end, line_index + 1), len(lines))
+    node_text = "".join(lines[line_index:end])
+    return _yaml_flow_alias_key_is_credential(node_text, anchor_values)
+
+
 def _yaml_flow_collection_end(lines, line_index, initial_value):
     """Return the end of a flow node; malformed nodes extend to EOF."""
     expected_closers = []
@@ -1348,7 +1429,20 @@ def _yaml_collect_credential_aliases(lines):
                 and rest.startswith(":")
                 and (len(rest) == 1 or rest[1] in " \t")
             ):
-                if pending["credential"]:
+                flow_credential_key = (
+                    _yaml_value_has_credential_flow_alias_key(
+                        lines,
+                        index,
+                        marker_indent,
+                        rest[1:],
+                        current_anchor_values,
+                    )
+                )
+                if pending["credential"] or flow_credential_key:
+                    if flow_credential_key:
+                        explicit_credential_key_lines.add(
+                            pending["line_index"]
+                        )
                     collect_value(index, marker_indent, rest[1:])
                 pending = None
                 continue
@@ -1400,6 +1494,19 @@ def _yaml_collect_credential_aliases(lines):
                     key_tail, lines, index, parent_indent
                 )
 
+            flow_credential_key = bool(
+                inline
+                and _yaml_value_has_credential_flow_alias_key(
+                    lines,
+                    index,
+                    parent_indent,
+                    inline[2],
+                    current_anchor_values,
+                )
+            )
+            if flow_credential_key:
+                is_credential = True
+
             if is_credential:
                 explicit_credential_key_lines.add(index)
 
@@ -1420,8 +1527,20 @@ def _yaml_collect_credential_aliases(lines):
                 resolved_key = current_anchor_values.get(
                     resolved_key[1:], resolved_key
                 )
-            if _YAML_CREDENTIAL_KEY.fullmatch(resolved_key):
-                if entry[0].startswith("*"):
+            flow_credential_key = (
+                _yaml_value_has_credential_flow_alias_key(
+                    lines,
+                    index,
+                    parent_indent,
+                    entry[2],
+                    current_anchor_values,
+                )
+            )
+            if (
+                _YAML_CREDENTIAL_KEY.fullmatch(resolved_key)
+                or flow_credential_key
+            ):
+                if entry[0].startswith("*") or flow_credential_key:
                     implicit_credential_key_lines.add(index)
                 collect_value(index, parent_indent, entry[2])
 

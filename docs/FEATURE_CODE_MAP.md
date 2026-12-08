@@ -55,10 +55,17 @@
 
 ### Chat document result contract — `document_contract.py`
 
-- **L105** Document creation request and output-format classifier: `def document_request_contract(message):`
-- **L277** Saved path and output-format verification: `def verify_document_artifact(output, arguments):`
-- **L359** MCP execution and verified-result tracking: `def execute_tracked_document_tool(`
-- **L413** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L108** Affirmative intent, source/target formats, prohibitions and per-artifact expectations: `def document_request_contract(message):`
+- **L240** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
+- **L362** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
+- **L476** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
+- **L504** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
+- **L602** Chat execution authorization, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L668** Distinct artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+
+### MCP document writer — `mcp_server.py`
+
+- **L898** Writer path validation, symlink rejection and document generation: `def mac_create_document(`
 
 ### Usage persistence and aggregation — `storage.py`
 

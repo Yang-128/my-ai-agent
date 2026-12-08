@@ -51,6 +51,10 @@
 - `tool_loading`
 - `tools`
 
+### `document_contract.py`
+
+- `app`
+
 ### `intent_assessment.py`
 
 - No imports of other local Python modules detected.
@@ -77,10 +81,6 @@
 - `google_integrations`
 - `storage`
 - `web_search`
-
-### `document_contract.py`
-
-- `app`
 
 ### `provider_configuration.py`
 

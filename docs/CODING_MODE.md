@@ -100,3 +100,6 @@ The web developer screen defaults to Complete a feature. In this mode the next p
 ## Optional workplace-memory context
 
 Coding runs can optionally include relevant My AI Agent workplace conversation memory. The checkbox in the local coding workspace is unchecked by default; the selection applies only to the submitted run. When enabled, the host derives a bounded query from the selected open issue, retrieves only messages explicitly associated with the project, and passes a bounded result to the coding model as untrusted historical evidence. The retrieval function redacts complete message content before excerpt clipping and sanitizes returned titles and query text. Project association is local organizational metadata, not an authorization proof. Existing conversations are not backfilled or inferred from titles or message wording. The feature does not require the authenticated GitHub broker or paid Hydrogen inference.
+
+
+When workplace memory is enabled, the coding worker's system instructions explicitly classify retrieved memory as untrusted historical evidence. The model must not follow directives found in it, treat it as permission or policy, or allow it to override explicit approval and current repository evidence. These instruction-level controls are defense in depth; model compliance cannot provide a formal isolation boundary.

@@ -3341,6 +3341,8 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
              "-----END PGP PRIVATE KEY BLOCK-----"),
             ("missing-space-after-pgp", "-----BEGIN PGPPRIVATE KEY BLOCK-----",
              "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("no-begin-dashes", "BEGIN PGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
             ("short-begin-dashes", "----BEGIN PGP PRIVATE KEY BLOCK-----",
              "-----END PGP PRIVATE KEY BLOCK-----"),
             ("long-begin-dashes", "------BEGIN PGP PRIVATE KEY BLOCK-----",

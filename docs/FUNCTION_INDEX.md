@@ -91,23 +91,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 48 | function | `_build_execution_messages` |
-| 70 | function | `claims_task_proposal` |
-| 80 | function | `execute_chat_tool` |
-| 128 | function | `format_provider_error` |
-| 169 | class | `ChatRequest` |
-| 180 | function | `validate_images` |
-| 227 | function | `_int_header` |
-| 235 | function | `save_provider_headers` |
-| 247 | function | `ai_decide_extensions` |
-| 517 | class | `ExtensionDecisionRequest` |
-| 525 | function | `decide_extensions` |
-| 553 | function | `chat` |
-| 711 | function | `chat.generate` |
-| 719 | function | `chat.generate.progress` |
-| 1584 | function | `chat.generate.progress.parse_compact_time` |
-| 1924 | function | `execution_status` |
-| 1932 | function | `latest_conversation_execution` |
+| 49 | function | `_build_execution_messages` |
+| 71 | function | `claims_task_proposal` |
+| 81 | function | `execute_chat_tool` |
+| 129 | function | `format_provider_error` |
+| 170 | class | `ChatRequest` |
+| 182 | function | `validate_images` |
+| 229 | function | `_int_header` |
+| 237 | function | `save_provider_headers` |
+| 249 | function | `ai_decide_extensions` |
+| 519 | class | `ExtensionDecisionRequest` |
+| 527 | function | `decide_extensions` |
+| 555 | function | `chat` |
+| 731 | function | `chat.generate` |
+| 739 | function | `chat.generate.progress` |
+| 1604 | function | `chat.generate.progress.parse_compact_time` |
+| 1946 | function | `execution_status` |
+| 1954 | function | `latest_conversation_execution` |
 
 ### `gmail_approval.py`
 
@@ -398,24 +398,24 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `get_gemini_limits` |
 | 73 | function | `get_default_gemini_rpd` |
 | 78 | function | `init_db` |
-| 253 | function | `create_conversation` |
-| 268 | function | `list_conversations` |
-| 292 | function | `get_conversation` |
-| 328 | function | `save_message` |
-| 372 | function | `parse_reset_seconds` |
-| 392 | function | `record_usage` |
-| 455 | function | `record_provider_request` |
-| 518 | function | `get_daily_usage` |
-| 758 | function | `record_turn_usage` |
-| 775 | function | `get_turn_usage` |
-| 824 | function | `get_tool_settings` |
-| 833 | function | `set_tools_enabled` |
-| 846 | function | `set_tool_enabled` |
-| 851 | function | `start_execution` |
-| 864 | function | `append_execution_event` |
-| 907 | function | `resolve_execution_approval` |
-| 952 | function | `get_execution` |
-| 976 | function | `get_latest_execution` |
+| 256 | function | `create_conversation` |
+| 271 | function | `list_conversations` |
+| 295 | function | `get_conversation` |
+| 335 | function | `save_message` |
+| 383 | function | `parse_reset_seconds` |
+| 403 | function | `record_usage` |
+| 466 | function | `record_provider_request` |
+| 529 | function | `get_daily_usage` |
+| 769 | function | `record_turn_usage` |
+| 786 | function | `get_turn_usage` |
+| 835 | function | `get_tool_settings` |
+| 844 | function | `set_tools_enabled` |
+| 857 | function | `set_tool_enabled` |
+| 862 | function | `start_execution` |
+| 875 | function | `append_execution_event` |
+| 918 | function | `resolve_execution_approval` |
+| 963 | function | `get_execution` |
+| 987 | function | `get_latest_execution` |
 
 ### `task_approval.py`
 
@@ -743,6 +743,192 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 54 | function | `_validate_public_url` |
 | 88 | function | `_download` |
 | 123 | function | `fetch_webpage` |
+
+
+### `workplace_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 6 | constant | `PROJECT_KEY` |
+| 8 | constant | `_CREDENTIAL_SEPARATOR` |
+| 9 | constant | `_CREDENTIAL_NAMES` |
+| 24 | constant | `_CREDENTIAL_KEY_PATTERN` |
+| 33 | constant | `_YAML_CREDENTIAL_KEY` |
+| 36 | function | `_yaml_split_line` |
+| 48 | function | `_yaml_strip_comment` |
+| 74 | function | `_yaml_skip_node_properties` |
+| 108 | function | `_yaml_quoted_key_end` |
+| 132 | function | `_yaml_decode_double_quoted` |
+| 199 | function | `_yaml_parse_mapping_entry` |
+| 248 | function | `_yaml_parse_explicit_key` |
+| 298 | function | `_yaml_explicit_key_is_credential` |
+| 362 | function | `_yaml_sequence_payload` |
+| 377 | function | `_yaml_block_scalar_indent` |
+| 392 | function | `_yaml_is_block_scalar` |
+| 401 | function | `_yaml_leading_spaces` |
+| 405 | function | `_yaml_indentation_for_parent` |
+| 414 | function | `_yaml_has_leading_tab` |
+| 419 | function | `_yaml_has_malformed_verbatim_tag` |
+| 427 | function | `_yaml_empty_value` |
+| 432 | function | `_yaml_is_node_property_line` |
+| 441 | function | `_yaml_find_continuation_block_scalar` |
+| 497 | function | `_yaml_find_malformed_continuation_header` |
+| 537 | function | `_yaml_indented_subtree_end` |
+| 568 | function | `_yaml_scalar_end` |
+| 666 | function | `_yaml_redacted_header` |
+| 672 | function | `_yaml_known_secret_marker` |
+| 681 | function | `_yaml_redact_continuation_scalar` |
+| 748 | function | `_yaml_redact_credential_value` |
+| 790 | function | `_yaml_node_anchor_names` |
+| 831 | function | `_yaml_alias_name` |
+| 840 | function | `_yaml_continuation_anchor_names` |
+| 860 | function | `_yaml_scan_indicator_names` |
+| 917 | function | `_yaml_anchor_names_in_text` |
+| 921 | function | `_yaml_alias_names_in_text` |
+| 925 | function | `_yaml_anchor_scalar_value` |
+| 935 | function | `_yaml_anchor_scalar_value.decode_scalar` |
+| 1063 | function | `_yaml_flow_node_end` |
+| 1122 | function | `_yaml_flow_scan` |
+| 1129 | function | `_yaml_flow_scan.skip_space` |
+| 1134 | function | `_yaml_flow_scan.scalar_mask_span` |
+| 1154 | function | `_yaml_flow_scan.find_key_colon` |
+| 1201 | function | `_yaml_flow_scan.key_value` |
+| 1230 | function | `_yaml_flow_scan.key_is_credential` |
+| 1238 | function | `_yaml_flow_scan.parse_node` |
+| 1398 | function | `_yaml_flow_alias_value_spans` |
+| 1405 | function | `_yaml_apply_flow_redactions` |
+| 1424 | function | `_yaml_flow_collection_end` |
+| 1496 | function | `_yaml_credential_value_end` |
+| 1562 | function | `_yaml_collect_credential_aliases` |
+| 1602 | function | `_yaml_collect_credential_aliases.mask_inline_plain_scalar` |
+| 1619 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+| 1833 | function | `_yaml_collect_credential_aliases.add_masked_flow_span` |
+| 1950 | function | `_yaml_collect_credential_aliases.flow_alias_is_credential` |
+| 1964 | function | `_yaml_collect_credential_aliases.collect_flow_alias_values` |
+| 1999 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 2165 | function | `_redact_yaml_block_scalars` |
+| 2361 | constant | `SECRET_PATTERNS` |
+| 2392 | function | `_redact` |
+| 2401 | function | `_snippet` |
+| 2419 | function | `search_project_memory` |
+
+
+### `tests/test_workplace_memory_security.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 8 | class | `WorkplaceMemorySecurityTests` |
+| 9 | function | `WorkplaceMemorySecurityTests.test_redacts_authorization_headers_and_jwts` |
+| 17 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_json_and_yaml_block_scalars` |
+| 29 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_numeric_indentation_and_chomping_indicators` |
+| 49 | function | `WorkplaceMemorySecurityTests.test_yaml_numeric_indicators_do_not_leak_into_final_memory_results` |
+| 80 | function | `WorkplaceMemorySecurityTests.test_yaml_block_scalar_chomping_indicator_without_indent_number` |
+| 90 | function | `WorkplaceMemorySecurityTests.test_redacts_quoted_yaml_keys_and_scalar_node_properties` |
+| 110 | function | `WorkplaceMemorySecurityTests.test_redacts_aws_secret_access_key_assignments` |
+| 116 | function | `WorkplaceMemorySecurityTests.test_redacts_common_cloud_and_provider_credentials` |
+| 130 | function | `WorkplaceMemorySecurityTests.test_redacts_complete_and_unterminated_private_key_blocks` |
+| 147 | function | `WorkplaceMemorySecurityTests.test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results` |
+| 181 | function | `WorkplaceMemorySecurityTests.test_final_memory_object_redacts_title_query_and_clipped_pem` |
+| 204 | function | `WorkplaceMemorySecurityTests.test_retry_without_saving_uses_only_matching_persisted_turn_metadata` |
+| 210 | function | `WorkplaceMemorySecurityTests.test_title_marker_does_not_admit_unassociated_messages` |
+| 225 | function | `WorkplaceMemorySecurityTests.test_quoted_project_marker_does_not_qualify_personal_message` |
+| 240 | function | `WorkplaceMemorySecurityTests.test_structured_association_qualifies_message_without_text_marker` |
+| 257 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_double_quoted_yaml_credential_keys` |
+| 283 | function | `WorkplaceMemorySecurityTests.test_escaped_yaml_credential_key_does_not_leak_into_retrieval` |
+| 318 | function | `WorkplaceMemorySecurityTests.test_redacts_four_confirmed_yaml_mapping_key_bypasses` |
+| 363 | function | `WorkplaceMemorySecurityTests.test_preserves_original_quoted_anchor_and_tagged_yaml_cases` |
+| 378 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_key_properties_sequence_mappings_and_indicators` |
+| 424 | function | `WorkplaceMemorySecurityTests.test_redacts_crlf_blank_lines_tabs_and_multiple_nested_scalars` |
+| 454 | function | `WorkplaceMemorySecurityTests.test_nested_scalar_redaction_preserves_unrelated_sibling_fields` |
+| 471 | function | `WorkplaceMemorySecurityTests.test_confirmed_yaml_bypasses_do_not_leak_into_complete_retrieval_results` |
+| 544 | function | `WorkplaceMemorySecurityTests.test_retrieval_preserves_nested_siblings_after_yaml_redaction` |
+| 573 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_line_yaml_block_scalars` |
+| 619 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_headers_properties_and_header_relative_indent` |
+| 659 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalar_with_crlf_and_blank_lines` |
+| 683 | function | `WorkplaceMemorySecurityTests.test_continuation_yaml_secrets_do_not_leak_from_complete_memory_retrieval` |
+| 743 | function | `WorkplaceMemorySecurityTests.test_redacts_minimum_indentation_continuation_scalars` |
+| 854 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalars_with_crlf_and_blank_lines` |
+| 875 | function | `WorkplaceMemorySecurityTests.test_malformed_continuation_block_headers_fail_closed` |
+| 907 | function | `WorkplaceMemorySecurityTests.test_minimum_indentation_continuation_secrets_never_reach_retrieval` |
+| 966 | function | `WorkplaceMemorySecurityTests.test_redacts_explicit_mapping_key_with_continuation_scalar` |
+| 986 | function | `WorkplaceMemorySecurityTests.test_explicit_key_continuation_secret_never_reaches_retrieval` |
+| 1021 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_yaml_continuation_lines` |
+| 1090 | function | `WorkplaceMemorySecurityTests.test_unterminated_verbatim_tag_continuation_fails_closed` |
+| 1106 | function | `WorkplaceMemorySecurityTests.test_property_only_yaml_continuations_never_reach_retrieval` |
+| 1166 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_explicit_credential_keys` |
+| 1210 | function | `WorkplaceMemorySecurityTests.test_multiline_explicit_credential_keys_never_reach_retrieval` |
+| 1262 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_plain_scalar_values` |
+| 1310 | function | `WorkplaceMemorySecurityTests.test_property_only_plain_scalars_never_reach_retrieval` |
+| 1356 | function | `WorkplaceMemorySecurityTests.test_anchor_prefixed_malformed_tag_and_tab_indentation_fail_closed` |
+| 1387 | function | `WorkplaceMemorySecurityTests.test_malformed_tag_and_tab_indentation_never_reach_retrieval` |
+| 1438 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_credential_value_nodes` |
+| 1502 | function | `WorkplaceMemorySecurityTests.test_multiline_credential_value_nodes_never_reach_retrieval` |
+| 1554 | function | `WorkplaceMemorySecurityTests.test_redacts_anchor_definitions_referenced_by_credentials` |
+| 1587 | function | `WorkplaceMemorySecurityTests.test_referenced_anchor_definitions_never_reach_retrieval` |
+| 1635 | function | `WorkplaceMemorySecurityTests.test_redacts_outdented_flow_collections_and_nested_credential_aliases` |
+| 1712 | function | `WorkplaceMemorySecurityTests.test_outdented_flow_and_nested_aliases_never_reach_retrieval` |
+| 1767 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_flow_nodes_with_outdented_closers` |
+| 1800 | function | `WorkplaceMemorySecurityTests.test_continuation_flow_nodes_with_outdented_closers_never_reach_retrieval` |
+| 1851 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_flow_collection` |
+| 1870 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_flow_collection_never_reaches_retrieval` |
+| 1901 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_fail_closed` |
+| 1916 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_never_reach_retrieval` |
+| 1943 | function | `WorkplaceMemorySecurityTests.test_redacts_prefixed_yaml_credential_keys` |
+| 1976 | function | `WorkplaceMemorySecurityTests.test_prefixed_yaml_credential_keys_never_reach_retrieval` |
+| 2017 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_text_does_not_redact_unrelated_anchor` |
+| 2035 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_fail_closed` |
+| 2051 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_never_reach_retrieval` |
+| 2076 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_explicit_credential_key` |
+| 2090 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_explicit_key_never_reaches_retrieval` |
+| 2116 | function | `WorkplaceMemorySecurityTests.test_redacts_alias_based_explicit_credential_keys` |
+| 2131 | function | `WorkplaceMemorySecurityTests.test_alias_based_explicit_credential_key_never_reaches_retrieval` |
+| 2157 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_respects_document_scope_and_redefinitions` |
+| 2178 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_lookalikes_preserve_unrelated_anchor` |
+| 2204 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
+| 2223 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
+| 2253 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
+| 2272 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
+| 2301 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
+| 2318 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
+| 2333 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
+| 2360 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses` |
+| 2478 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
+| 2626 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
+| 2759 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
+
+
+### `tests/test_workplace_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 7 | class | `WorkplaceMemoryTests` |
+| 10 | function | `WorkplaceMemoryTests.test_returns_only_project_conversations_and_redacts_secrets` |
+| 27 | function | `WorkplaceMemoryTests.test_empty_memory_returns_empty_results` |
+
+
+### `tests/test_storage_project_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 9 | class | `StorageProjectMemoryTests` |
+| 10 | function | `StorageProjectMemoryTests.test_message_project_association_persists` |
+| 25 | function | `StorageProjectMemoryTests.test_unassociated_message_defaults_to_no_project` |
+| 36 | function | `StorageProjectMemoryTests.test_migration_adds_project_key_without_losing_existing_message_data` |
+| 85 | function | `StorageProjectMemoryTests.test_project_metadata_is_not_exposed_by_default_conversation_projection` |
+| 102 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
+
+
+### `tests/test_project_memory_ui.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 5 | constant | `ROOT` |
+| 8 | class | `ProjectMemoryComposerTests` |
+| 9 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_unsupported_image_early_return` |
+| 21 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_image_conversion_failure_early_return` |
+| 34 | function | `ProjectMemoryComposerTests.test_project_key_is_captured_before_the_checkbox_is_cleared` |
+| 46 | class | `CodingMemoryOptInTests` |
+| 47 | function | `CodingMemoryOptInTests.test_coding_mode_memory_is_default_off_and_forwarded` |
 
 ## JavaScript
 

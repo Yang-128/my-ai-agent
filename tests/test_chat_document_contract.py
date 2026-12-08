@@ -1,0 +1,279 @@
+import asyncio
+import json
+import tempfile
+import unittest
+from contextlib import ExitStack
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+import app
+import chat
+import mcp_server
+from document_contract import (
+    build_document_completion_reply,
+    document_request_contract,
+    execute_tracked_document_tool,
+    verify_document_artifact,
+)
+
+
+class FakeToolCall:
+    def __init__(self, name, arguments, call_id="document-call"):
+        self.id = call_id
+        self.function = SimpleNamespace(name=name, arguments=json.dumps(arguments))
+
+
+class FakeMessage:
+    def __init__(self, content=None, tool_calls=None):
+        self.content = content
+        self.tool_calls = tool_calls or []
+
+    def model_dump(self, exclude_none=True):
+        return {
+            "role": "assistant",
+            "content": self.content,
+            "tool_calls": [
+                {
+                    "id": call.id,
+                    "type": "function",
+                    "function": {
+                        "name": call.function.name,
+                        "arguments": call.function.arguments,
+                    },
+                }
+                for call in self.tool_calls
+            ],
+        }
+
+
+class FakeRawResponse:
+    def __init__(self, message):
+        self.headers = {}
+        self.message = message
+
+    def parse(self):
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=self.message)],
+            usage=None,
+        )
+
+
+def consume_stream(response):
+    async def collect():
+        chunks = []
+        async for chunk in response.body_iterator:
+            chunks.append(chunk if isinstance(chunk, bytes) else chunk.encode("utf-8"))
+        return b"".join(chunks).decode("utf-8")
+
+    return asyncio.run(collect())
+
+
+class DocumentRequestContractTests(unittest.TestCase):
+    def test_request_detection_and_explicit_formats(self):
+        self.assertEqual(
+            document_request_contract("Please create a PDF report."),
+            {"requested": True, "formats": ("pdf",)},
+        )
+        self.assertEqual(
+            document_request_contract("Create a PDF and DOCX copy."),
+            {"requested": True, "formats": ("pdf", "docx")},
+        )
+        self.assertEqual(
+            document_request_contract("Do not create a PDF."),
+            {"requested": False, "formats": ()},
+        )
+        self.assertEqual(
+            document_request_contract("What is a PDF?"),
+            {"requested": False, "formats": ("pdf",)},
+        )
+
+    def test_pdf_result_is_verified_from_disk(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-contract-", dir=str(documents_root)) as directory:
+            folder = Path(directory).relative_to(Path.home()).as_posix()
+            output = mcp_server.mac_create_document(
+                "verified-report",
+                "# Verified report\n\nThis content must be extractable.",
+                format="pdf",
+                folder=folder,
+            )
+            with patch.object(app, "DOCUMENTS_ROOT", Path(directory)):
+                outcome = verify_document_artifact(output, {"format": "pdf"})
+
+            self.assertTrue(outcome["success"], outcome)
+            self.assertEqual(outcome["format"], "pdf")
+            self.assertEqual(outcome["library_path"], "verified-report.pdf")
+            self.assertGreater(outcome["size"], 0)
+
+    def test_nonexistent_or_mismatched_output_is_not_verified(self):
+        with tempfile.TemporaryDirectory(prefix="document-missing-", dir=str(Path.home())) as directory:
+            missing = Path(directory) / "missing.pdf"
+            outcome = verify_document_artifact(
+                f"Document created successfully: {missing}",
+                {"format": "pdf"},
+            )
+        self.assertFalse(outcome["success"])
+        self.assertIn("Output verification failed", outcome["error"])
+
+    def test_explicit_format_substitution_is_rejected_before_execution(self):
+        outcomes = []
+        executor = unittest.mock.Mock()
+        with self.assertRaisesRegex(ValueError, "requested PDF"):
+            execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                {"filename": "report", "format": "docx"},
+                "Create a PDF report.",
+                None,
+                document_request_contract("Create a PDF report."),
+                outcomes,
+            )
+        executor.assert_not_called()
+        reply = build_document_completion_reply(
+            document_request_contract("Create a PDF report."),
+            outcomes,
+        )
+        self.assertIn("not created or could not be verified", reply)
+        self.assertIn("refusing to create a DOCX substitute", reply)
+
+    def test_requested_document_without_tool_result_cannot_claim_success(self):
+        reply = build_document_completion_reply(
+            document_request_contract("Create a PDF report."),
+            [],
+        )
+        self.assertIn("No output file is verified as saved", reply)
+
+
+class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
+    def _run_chat_with_document_tool(self, root, message, executor):
+        folder = Path(root).relative_to(Path.home()).as_posix()
+        tool_arguments = {
+            "filename": "report",
+            "content": "# Chat PDF test\n\nVerified content from the chat tool.",
+            "format": "pdf",
+            "folder": folder,
+        }
+        tool_definition = {
+            "type": "function",
+            "function": {
+                "name": "mcp_mac_create_document",
+                "description": "Create a document.",
+                "parameters": {"type": "object", "properties": {}},
+            },
+        }
+        responses = iter([
+            FakeRawResponse(FakeMessage(
+                tool_calls=[FakeToolCall("mcp_mac_create_document", tool_arguments)]
+            )),
+            FakeRawResponse(FakeMessage(
+                content="The PDF was created successfully at /fake/not-the-real-file.pdf."
+            )),
+        ])
+        provider = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    with_raw_response=SimpleNamespace(
+                        create=lambda **kwargs: next(responses)
+                    )
+                )
+            )
+        )
+        conversation = {"id": "document-test", "messages": []}
+        request = chat.ChatRequest(
+            conversation_id="document-test",
+            message=message,
+            provider="groq",
+            model="test-model",
+        )
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(chat, "get_conversation", return_value=conversation))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+            stack.enter_context(patch.object(chat, "get_provider_client", return_value=provider))
+            stack.enter_context(patch.object(chat, "assess_intent", return_value={
+                "needs_clarification": False,
+                "intent_type": "direct",
+            }))
+            stack.enter_context(patch.object(chat, "assess_intent_with_model", return_value={
+                "needs_clarification": False,
+                "intent_type": "direct",
+            }))
+            stack.enter_context(patch.object(chat, "save_message"))
+            stack.enter_context(patch.object(chat, "start_execution"))
+            stack.enter_context(patch.object(chat, "append_execution_event", return_value=1))
+            stack.enter_context(patch.object(chat, "get_all_tool_definitions", return_value=[tool_definition]))
+            stack.enter_context(patch.object(chat, "select_initial_tools", return_value=([tool_definition], "full")))
+            stack.enter_context(patch.object(chat, "execute_tool", return_value="Local time: 2026-12-07T12:00:00-08:00"))
+            stack.enter_context(patch.object(chat, "save_provider_headers"))
+            stack.enter_context(patch.object(chat, "record_provider_request"))
+            stack.enter_context(patch.object(chat, "record_usage"))
+            stack.enter_context(patch.object(chat, "record_turn_usage"))
+            stack.enter_context(patch.object(chat, "execute_chat_tool", side_effect=executor))
+            response = chat.chat(request)
+            return consume_stream(response)
+
+    def test_chat_success_uses_verified_path_and_document_routes(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="chat-document-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+
+            def create_document(name, arguments, user_message, reference_time):
+                return mcp_server.mac_create_document(
+                    filename=arguments["filename"],
+                    content=arguments["content"],
+                    format=arguments["format"],
+                    folder=arguments["folder"],
+                )
+
+            with patch.object(app, "DOCUMENTS_ROOT", root):
+                body = self._run_chat_with_document_tool(
+                    root,
+                    "Create a PDF report for testing.",
+                    create_document,
+                )
+                self.assertIn("Created and verified", body)
+                self.assertIn(str(root / "report.pdf"), body)
+                self.assertIn("/api/documents/pdf?path=report.pdf", body)
+                self.assertIn("/api/documents/download?path=report.pdf", body)
+                self.assertNotIn("/fake/not-the-real-file.pdf", body)
+
+                with TestClient(app.app) as client:
+                    preview = client.get("/api/documents/pdf", params={"path": "report.pdf"})
+                    download = client.get("/api/documents/download", params={"path": "report.pdf"})
+
+                self.assertEqual(preview.status_code, 200)
+                self.assertEqual(preview.headers["content-type"], "application/pdf")
+                self.assertTrue(preview.content.startswith(b"%PDF-"))
+                self.assertEqual(download.status_code, 200)
+                self.assertIn("attachment", download.headers["content-disposition"])
+                self.assertEqual(download.content, preview.content)
+
+    def test_chat_tool_failure_overrides_model_success_claim(self):
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="chat-document-failure-", dir=str(documents_root)) as directory:
+            root = Path(directory)
+
+            def fail_document(name, arguments, user_message, reference_time):
+                raise PermissionError("write denied by test")
+
+            with patch.object(app, "DOCUMENTS_ROOT", root):
+                body = self._run_chat_with_document_tool(
+                    root,
+                    "Create a PDF report for testing.",
+                    fail_document,
+                )
+
+            self.assertIn("not created or could not be verified", body)
+            self.assertIn("write denied by test", body)
+            self.assertNotIn("/fake/not-the-real-file.pdf", body)
+            self.assertFalse((root / "report.pdf").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

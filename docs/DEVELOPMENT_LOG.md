@@ -1,10 +1,17 @@
 # Development Log
 
-## Development priorities (reviewed 2026-12-07)
+## 2026-12-08 — PR #160 final-review follow-up
+
+- Expanded advisory-intent rejection to cover first-person contractions, prospective intentions, preference constructions and advice questions, including all five additional examples from Agent B. The execution-boundary regression asserts that the writer is never called for these prompts while both direct assistant-request positive controls remain authorized.
+- Narrowed advisory masking to the matched action cue instead of the rest of the sentence. Added the mixed-clause regression `Should I create a PDF report, or can you create a PDF report for me?` to ensure the subsequent assistant-directed instruction still authorizes creation.
+- Added direct validator coverage for the user-supplied `[!!!](https://example.org/source)` title case, which must fail closed, plus exact-match Chinese and Japanese user-supplied title cases.
+- Added both new regressions to the generator-owned feature map and asserted their generated entries. Updated the feature guide and data-flow description. Exact-head Project checks and generated-index workflow are pending for this change; PR #160 remains open/draft and Issue #117 remains open.
+
+## Development priorities (reviewed 2026-12-08)
 
 1. Finish provider/model compatibility evidence and core regression coverage (#5, #101, #103). Account-specific catalog discovery is now substantially implemented, but the optional live model census and broader end-to-end regression work remain.
 2. Complete model selection, capability and quota contracts (#1, #64–#70, #73). Provider setup/configuration (#71, #72, #75) and free-model catalog expansion (#67) are completed; quota provenance and live catalogs have advanced, while tier enforcement, normalized shared-quota accounting and fallback remain.
-3. Finish document and artifact acceptance (#33–#39, #117). Agent B's second review found remaining authorization, citation provenance/title, oversized-table-row and generated-index defects in PR #160. The current follow-up addresses the advisory-intent and non-Latin citation-normalization findings. Exact-change-set CI passes 283 tests at `574d130fd9f63f13327f0f3ef2bc16fa8227d3f2` (push #1052, PR #1053); generated-index workflow #11 produced current snapshot `0fed9510d8e8849feed0b2cef30ab54e1134f11b`. Final independent review, macOS visual inspection and live integration acceptance remain outstanding. Bounded cross-format reading and existing-document editing remain outstanding.
+3. Finish document and artifact acceptance (#33–#39, #117). Agent B's latest re-review of PR #160 found first-person intention/advice authorization gaps, clause-wide advisory masking that suppressed a later direct instruction, and missing user-supplied empty-title regression coverage. The current follow-up addresses all three; fresh exact-head CI and generated-index verification are pending. The prior exact-head checks passed 283 tests at `d590727a131911da82a57baa9d0cf4a33e640918` (push #1055, PR #1056), with generated-index workflow #12 current. Independent confirmation, macOS visual inspection and live integration acceptance remain outstanding. Bounded cross-format reading and existing-document editing remain outstanding.
 4. Verify phone usability and document phone-based development (#113, #118).
 
 Prioritize reliable everyday workflows before native distribution, the extension marketplace, and in-product multi-agent features.

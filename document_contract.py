@@ -75,18 +75,28 @@ _INSTRUCTIONAL_CUE = re.compile(
     r"guide(?:\s+me)?\s+to\b|tutorial\s+(?:on|for)\b)",
     re.IGNORECASE,
 )
-# User-directed advisory/ability questions describe the user's possible action,
-# not an instruction for the assistant to create an artifact.
+# User-directed advisory/ability questions and first-person intentions describe
+# the user's possible action, not an instruction for the assistant to create.
 _ADVISORY_CREATION_CUE = re.compile(
     r"\b(?:"
     r"(?:should|can|could|may|might|would)\s+(?:i|we)\s+"
-    r"(?:create|make|generate|prepare|produce|export|save|convert|turn|write)\b|"
-    r"(?:i|we)\s+(?:(?:should|can|could|may|might|would|will|need|want|plan|intend)\s+"
-    r"(?:to\s+)?|am\s+(?:going|planning)\s+to\s+)"
-    r"(?:create|make|generate|prepare|produce|export|save|convert|turn|write)\b|"
+    rf"{_CREATION_ACTION_WORDS}\b|"
+    r"(?:i|we)\s+(?:(?:should|can|could|may|might|would|will|need|want|plan|intend|prefer)\s+(?:to\s+)?|"
+    r"am\s+(?:going|planning|intending|about)\s+to|"
+    r"are\s+(?:going|planning|intending|about)\s+to)"
+    rf"{_CREATION_ACTION_WORDS}\b|"
+    r"(?:i|we)\s+would\s+(?:like|love|prefer)\s+to\s+"
+    rf"{_CREATION_ACTION_WORDS}\b|"
+    r"(?:i|we)['’]d\s+(?:like|love|prefer)\s+to\s+"
+    rf"{_CREATION_ACTION_WORDS}\b|"
+    r"(?:i['’]m|we['’]re)\s+(?:going|planning|intending|about)\s+to\s+"
+    rf"{_CREATION_ACTION_WORDS}\b|"
+    r"(?:would|is|was)\s+it\s+(?:be\s+)?(?:a\s+)?"
+    r"(?:good|wise|sensible)\s+idea\s+for\s+(?:me|us)\s+to\s+"
+    rf"{_CREATION_ACTION_WORDS}\b|"
     r"(?:whether|if)\s+(?:(?:i|we)\s+)?"
     r"(?:(?:should|can|could|may|might|would)\s+)?(?:to\s+)?"
-    r"(?:create|make|generate|prepare|produce|export|save|convert|turn|write)\b"
+    rf"{_CREATION_ACTION_WORDS}\b"
     r")",
     re.IGNORECASE,
 )
@@ -171,10 +181,11 @@ def document_request_contract(message):
     for match in instructional_matches:
         _mask_span(masked, match.start(), _clause_end(text, match.end()))
 
-    # Advisory questions about the user's own action do not authorize the assistant.
+    # Remove only the first-person/advisory action cue. Masking the rest of
+    # the sentence would also discard a later, separate assistant-directed request.
     advisory_matches = list(_ADVISORY_CREATION_CUE.finditer(text))
     for match in advisory_matches:
-        _mask_span(masked, match.start(), _clause_end(text, match.end()))
+        _mask_span(masked, match.start(), match.end())
 
     intent_text = "".join(masked)
     actions = list(_CREATION_ACTION.finditer(intent_text))

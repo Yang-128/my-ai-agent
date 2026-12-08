@@ -21,6 +21,8 @@ class GeneratedCodeMapTests(unittest.TestCase):
         self.assertNotIn("Lnull", generated)
         self.assertEqual(generated.count("### Chat document result contract"), 1)
         self.assertIn("Direct assistant-directed creation requests remain permitted", generated)
+        self.assertIn("A later assistant-directed instruction survives an advisory clause", generated)
+        self.assertIn("User-supplied empty titles fail closed and exact CJK titles match", generated)
         self.assertIn("Chat research source capture", generated)
         self.assertIn("Chat document result contract", generated)
         self.assertIn("validate_research_document_sources", generated)

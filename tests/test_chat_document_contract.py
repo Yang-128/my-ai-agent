@@ -424,6 +424,13 @@ class DocumentRequestContractTests(unittest.TestCase):
             "I need to create a PDF report.",
             "Tell me whether I should create a PDF report.",
             "I am researching whether to create a PDF report.",
+            "I'm going to create a PDF report.",
+            "I am about to create a PDF report.",
+            "I would like to create a PDF report.",
+            "Would it be a good idea for me to create a PDF report?",
+            "We are planning to create a PDF report.",
+            "I'd like to create a PDF report.",
+            "We're planning to create a PDF report.",
         )
         for prompt in prompts:
             with self.subTest(prompt=prompt):
@@ -458,6 +465,37 @@ class DocumentRequestContractTests(unittest.TestCase):
         self.assertTrue(
             document_request_contract("Please create a PDF report.")["requested"]
         )
+
+    def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction(self):
+        prompt = "Should I create a PDF report, or can you create a PDF report for me?"
+        request = document_request_contract(prompt)
+        self.assertTrue(request["requested"], request)
+        self.assertEqual(request["formats"], ("pdf",), request)
+        self.assertEqual(request["artifacts"], ("pdf",), request)
+
+    def test_empty_and_unicode_user_supplied_source_titles_are_validated(self):
+        from document_contract import validate_research_document_sources
+
+        empty_url = "https://example.org/source"
+        empty_prompt = f"Research this topic using [!!!]({empty_url})."
+        with self.assertRaisesRegex(ValueError, "contains no Unicode letters or numbers"):
+            validate_research_document_sources(
+                f"# Report\n\n## Sources\n\n[Official]({empty_url})",
+                empty_prompt,
+                [],
+            )
+
+        unicode_references = (
+            ("官方學校日曆", "https://example.org/chinese-source"),
+            ("公式学校カレンダー", "https://example.org/japanese-source"),
+        )
+        for title, url in unicode_references:
+            with self.subTest(title=title):
+                validate_research_document_sources(
+                    f"# Report\n\n## Sources\n\n[{title}]({url})",
+                    f"Research this topic using [{title}]({url}).",
+                    [],
+                )
 
     def test_write_file_request_requires_an_explicit_file_target(self):
         self.assertEqual(

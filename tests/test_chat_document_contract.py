@@ -75,11 +75,11 @@ class DocumentRequestContractTests(unittest.TestCase):
     def test_request_detection_and_explicit_formats(self):
         self.assertEqual(
             document_request_contract("Please create a PDF report."),
-            {"requested": True, "formats": ("pdf",)},
+            {"requested": True, "formats": ("pdf",), "artifacts": ("pdf",)},
         )
         self.assertEqual(
             document_request_contract("Create a PDF and DOCX copy."),
-            {"requested": True, "formats": ("pdf", "docx")},
+            {"requested": True, "formats": ("pdf", "docx"), "artifacts": ("pdf", "docx")},
         )
         self.assertEqual(
             document_request_contract("Create a PDF report from this DOCX."),
@@ -91,11 +91,11 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertEqual(
             document_request_contract("Create a report from this DOCX."),
-            {"requested": True, "formats": ()},
+            {"requested": True, "formats": (), "artifacts": ()},
         )
         self.assertEqual(
             document_request_contract("Do not create a PDF."),
-            {"requested": False, "formats": (), "prohibited": True},
+            {"requested": False, "formats": (), "artifacts": (), "prohibited": True},
         )
         self.assertEqual(
             document_request_contract("What is a PDF?"),
@@ -118,7 +118,7 @@ class DocumentRequestContractTests(unittest.TestCase):
                 folder=folder,
             )
             with patch.object(app, "DOCUMENTS_ROOT", Path(directory)):
-                outcome = verify_document_artifact(output, {"format": "pdf", "filename": "verified-report", "folder": folder})
+                outcome = verify_document_artifact(output, {"format": "pdf", "filename": "verified-report", "folder": folder, "content": "# Verified report\\n\\nThis content must be extractable."})
 
             self.assertTrue(outcome["success"], outcome)
             self.assertEqual(outcome["format"], "pdf")
@@ -524,7 +524,7 @@ class DocumentRequestContractTests(unittest.TestCase):
                 },
             )
         self.assertFalse(outcome["success"])
-        self.assertIn("csv.Error", outcome["error"])
+        self.assertIn("unexpected end of data", outcome["error"])
 
     def test_formula_only_xlsx_is_verified_without_cached_values(self):
         from openpyxl import Workbook
@@ -606,7 +606,7 @@ class DocumentRequestContractTests(unittest.TestCase):
                     )
                     outcome = verify_document_artifact(
                         output,
-                        {"format": fmt, "filename": filename, "folder": folder},
+                        {"format": fmt, "filename": filename, "folder": folder, "content": body},
                     )
                     self.assertTrue(outcome["success"], outcome)
                     self.assertEqual(outcome["format"], fmt)

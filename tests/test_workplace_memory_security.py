@@ -3578,6 +3578,167 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertIn("[REDACTED_PRIVATE_KEY]", rendered)
         self.assertIn(safe_after_words, rendered)
 
+        # The conservative candidate parser must catch these forms even though
+        # the strict supported-syntax validator rejects each complete line.
+        from workplace_memory import _PGP_PRIVATE_OPEN_LINE
+        separator_cases = (
+            ("priv-hyphen", "-----BEGIN PGP PRIV-ATE KEY BLOCK-----"),
+            ("pgp-periods", "-----BEGIN P.G.P PRIVATE KEY BLOCK-----"),
+            ("block-period", "-----BEGIN PGP PRIVATE KEY BL.OCK-----"),
+            ("pgp-duplicate-periods", "-----BEGIN P..G..P PRIVATE KEY BLOCK-----"),
+            ("priv-duplicate-hyphens", "-----BEGIN PGP PRIV--ATE KEY BLOCK-----"),
+            ("key-duplicate-underscores", "-----BEGIN PGP PRIVATE K__EY BLOCK-----"),
+            ("block-duplicate-periods", "-----BEGIN PGP PRIVATE KEY BL..OCK-----"),
+        )
+        for index, (name, opening) in enumerate(separator_cases):
+            with self.subTest(separator_case=name):
+                before = f"SAFE_BEFORE_SEPARATOR_{index}_UNIQUE"
+                private = f"PGP_SEPARATOR_{index}_PRIVATE_SENTINEL_123456"
+                after = f"PGP_SEPARATOR_{index}_AFTER_FOOTER_SENTINEL_234567"
+                after_second = f"PGP_SEPARATOR_{index}_AFTER_SECOND_FOOTER_SENTINEL_345678"
+                trailing = f"PGP_SEPARATOR_{index}_TRAILING_SENTINEL_456789"
+                self.assertIsNone(_PGP_PRIVATE_OPEN_LINE.fullmatch(opening))
+                source = (
+                    before + "\n" + opening + "\n" + private + "\n"
+                    "-----END PGP PRIVATE KEY BLOCK-----\n"
+                    + after + "\n-----END PGP PRIVATE KEY BLOCK-----\n"
+                    + after_second + "\n" + trailing
+                )
+                redacted = _redact(source)
+                self.assertTrue(redacted.endswith("[REDACTED_PRIVATE_KEY]"))
+                self.assertIn(before, redacted)
+                for secret in (opening, private, after, after_second, trailing):
+                    self.assertNotIn(secret, redacted)
+                before_snippet = _snippet(source, [before.casefold()])
+                self.assertIn(before, before_snippet)
+                self.assertEqual(_snippet(source, [after.casefold()]), "")
+                self.assertEqual(_snippet(source, [trailing.casefold()]), "")
+                for secret in (private, after, after_second, trailing):
+                    self.assertNotIn(secret, before_snippet)
+                with patch(
+                    "workplace_memory.list_project_memory_messages",
+                    return_value=[{
+                        "conversation_id": f"separator-{index}",
+                        "role": "user",
+                        "content": "deployment architecture " + source,
+                        "created_at": "2026-12-08T13:00:00+00:00",
+                    }],
+                ):
+                    result = search_project_memory("deployment architecture")
+                    after_result = search_project_memory(after)
+                rendered_result = json.dumps(result, ensure_ascii=False)
+                self.assertIn(before, rendered_result)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", rendered_result)
+                for secret in (opening, private, after, after_second, trailing):
+                    self.assertNotIn(secret, rendered_result)
+                self.assertEqual(after_result["results"], [])
+
+        # Two nested malformed BEGIN candidates with different dash counts and
+        # punctuation keep the complete outer private region redacted through EOF.
+        nested_before = "SAFE_BEFORE_MULTIPLE_NESTED_SENTINEL"
+        nested_outer = "PGP_MULTI_NESTED_OUTER_PRIVATE_SENTINEL_111111"
+        nested_one = "PGP_MULTI_NESTED_FIRST_PRIVATE_SENTINEL_222222"
+        nested_two = "PGP_MULTI_NESTED_SECOND_PRIVATE_SENTINEL_333333"
+        nested_after_inner = "PGP_MULTI_NESTED_AFTER_INNER_FOOTER_SENTINEL_444444"
+        nested_after_footers = "PGP_MULTI_NESTED_AFTER_SUBSEQUENT_FOOTERS_SENTINEL_555555"
+        nested_tail = "PGP_MULTI_NESTED_TRAILING_SENTINEL_666666"
+        nested_opening_one = "--BEGIN P..G..P SECRET KEY BL..OCK-----"
+        nested_opening_two = "------BEGIN PGP PRIV--ATE SUBKEY BLOCK-----"
+        self.assertIsNone(_PGP_PRIVATE_OPEN_LINE.fullmatch(nested_opening_one))
+        self.assertIsNone(_PGP_PRIVATE_OPEN_LINE.fullmatch(nested_opening_two))
+        nested_source = (
+            nested_before + "\n-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + nested_outer + "\n" + nested_opening_one + "\n"
+            + nested_one + "\n" + nested_opening_two + "\n" + nested_two + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + nested_after_inner + "\n"
+            "-----END PGP SECRET KEY BLOCK-----\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + nested_after_footers + "\n" + nested_tail
+        )
+        nested_secrets = (
+            nested_outer, nested_one, nested_two, nested_after_inner,
+            nested_after_footers, nested_tail, nested_opening_one, nested_opening_two,
+        )
+        nested_redacted = _redact(nested_source)
+        self.assertTrue(nested_redacted.endswith("[REDACTED_PRIVATE_KEY]"))
+        self.assertIn(nested_before, nested_redacted)
+        for secret in nested_secrets:
+            self.assertNotIn(secret, nested_redacted)
+        self.assertIn(nested_before, _snippet(nested_source, [nested_before.casefold()]))
+        for secret in nested_secrets:
+            self.assertNotIn(secret, _snippet(nested_source, [nested_before.casefold()]))
+        for secret in (nested_outer, nested_one, nested_two, nested_after_inner,
+                       nested_after_footers, nested_tail):
+            self.assertEqual(_snippet(nested_source, [secret.casefold()]), "")
+        with patch(
+            "workplace_memory.list_project_memory_messages",
+            return_value=[{
+                "conversation_id": "multiple-nested",
+                "role": "assistant",
+                "content": "deployment architecture " + nested_source,
+                "created_at": "2026-12-08T13:05:00+00:00",
+            }],
+        ):
+            nested_result = search_project_memory("deployment architecture")
+            nested_after_result = search_project_memory(nested_after_footers)
+        nested_json = json.dumps(nested_result, ensure_ascii=False)
+        self.assertIn(nested_before, nested_json)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", nested_json)
+        for secret in nested_secrets:
+            self.assertNotIn(secret, nested_json)
+        self.assertEqual(nested_after_result["results"], [])
+
+        # Independent LF, CRLF and bare-CR fixtures exercise redaction, snippets,
+        # retrieval and JSON serialization on both sides of malformed nested armor.
+        for newline_index, newline in enumerate(("\n", "\r\n", "\r")):
+            with self.subTest(newline=repr(newline)):
+                before = f"SAFE_BEFORE_NEWLINE_{newline_index}_UNIQUE"
+                outer = f"PGP_NEWLINE_{newline_index}_OUTER_PRIVATE_SENTINEL_111111"
+                inner = f"PGP_NEWLINE_{newline_index}_INNER_PRIVATE_SENTINEL_222222"
+                after_inner = f"PGP_NEWLINE_{newline_index}_AFTER_INNER_FOOTER_SENTINEL_333333"
+                after_footer = f"PGP_NEWLINE_{newline_index}_AFTER_SUBSEQUENT_FOOTER_SENTINEL_444444"
+                tail = f"PGP_NEWLINE_{newline_index}_POSTFOOTER_LEAKCHECK_UNIQUE_555555"
+                malformed_nested = "--BEGIN P.G.P PRIV-ATE K__EY BL..OCK-----"
+                source = (
+                    before + newline + "-----BEGIN PGP PRIVATE KEY BLOCK-----" + newline
+                    + outer + newline + malformed_nested + newline + inner + newline
+                    + "-----END PGP PRIVATE KEY BLOCK-----" + newline + after_inner + newline
+                    + "-----END PGP SECRET KEY BLOCK-----" + newline + after_footer + newline
+                    + "-----END PGP PRIVATE KEY BLOCK-----" + newline + tail
+                )
+                hidden = (outer, inner, after_inner, after_footer, tail, malformed_nested)
+                redacted = _redact(source)
+                self.assertTrue(redacted.endswith("[REDACTED_PRIVATE_KEY]"))
+                self.assertIn(before, redacted)
+                for secret in hidden:
+                    self.assertNotIn(secret, redacted)
+                before_snippet = _snippet(source, [before.casefold()])
+                after_snippet = _snippet(source, [tail.casefold()])
+                self.assertIn(before, before_snippet)
+                self.assertEqual(after_snippet, "")
+                for secret in hidden:
+                    self.assertNotIn(secret, before_snippet)
+                    self.assertNotIn(secret, after_snippet)
+                with patch(
+                    "workplace_memory.list_project_memory_messages",
+                    return_value=[{
+                        "conversation_id": f"newline-{newline_index}",
+                        "role": "user",
+                        "content": "deployment architecture " + source,
+                        "created_at": "2026-12-08T13:10:00+00:00",
+                    }],
+                ):
+                    result = search_project_memory("deployment architecture")
+                    after_result = search_project_memory(tail)
+                result_json = json.dumps(result, ensure_ascii=False)
+                self.assertIn(before, result_json)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", result_json)
+                for secret in hidden:
+                    self.assertNotIn(secret, result_json)
+                self.assertEqual(after_result["results"], [])
+                self.assertNotIn(tail, json.dumps(after_result, ensure_ascii=False))
+
 
 if __name__ == "__main__":
     unittest.main()

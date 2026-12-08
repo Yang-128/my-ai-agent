@@ -3357,6 +3357,24 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
              "-----END PGP PRIVATE SUBKEY BLOCK-----"),
             ("secret-subkey-separator", "-----BEGIN PGP SECRET SUB-KEY BLOCK-----",
              "-----END PGP SECRET SUBKEY BLOCK-----"),
+            ("pgp-internal-period", "-----BEGIN P.G.P PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("private-internal-period", "-----BEGIN PGP PRIV.ATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("key-internal-underscore", "-----BEGIN PGP PRIVATE K_EY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("private-internal-space", "-----BEGIN PGP PRIV ATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("block-internal-period", "-----BEGIN PGP PRIVATE KEY BL.OCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("secret-mixed-case-punctuation", "-----bEgIn P@G#P sE.CRET S_U BKEY BL.OCK-----",
+             "-----eNd PgP SeCrEt SuBkEy BlOcK-----"),
+            ("private-subkey-internal-spaces", "-----BEGIN P G P P R I V A T E S U B K E Y B L O C K-----",
+             "-----END PGP PRIVATE SUBKEY BLOCK-----"),
+            ("private-internal-tab", "-----BEGIN PGP PRIV\\tATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("block-internal-form-feed", "-----BEGIN PGP PRIVATE KEY BLO\\fCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
         )
         public_material = "PGP_MALFORMED_BEGIN_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
         public_block = (
@@ -3414,6 +3432,129 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertIn("[REDACTED_PRIVATE_KEY]", serialized)
                 for secret in (opening, private, after_footer, safe_after):
                     self.assertNotIn(secret, serialized)
+
+
+        # A malformed nested BEGIN with any dash count is a nesting signal,
+        # not a replacement closing delimiter for the original private block.
+        public_material = "PGP_NESTED_DASH_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
+        public_block = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n"
+            + public_material + "\\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+        )
+        for dash_count in (0, 1, 2, 3, 4, 6):
+            with self.subTest(nested_begin_dash_count=dash_count):
+                before = f"SAFE_BEFORE_NESTED_DASH_{dash_count}"
+                outer = f"PGP_NESTED_DASH_OUTER_{dash_count}_PRIVATE_SENTINEL"
+                inner = f"PGP_NESTED_DASH_INNER_{dash_count}_PRIVATE_SENTINEL"
+                after_inner = f"PGP_NESTED_DASH_AFTER_INNER_{dash_count}_PRIVATE_SENTINEL"
+                after_outer = f"PGP_NESTED_DASH_AFTER_OUTER_{dash_count}_PRIVATE_SENTINEL"
+                following = f"PGP_NESTED_DASH_FOLLOWING_{dash_count}_SENTINEL"
+                nested_opening = "-" * dash_count + "BEGIN PGP PRIVATE KEY BLOCK-----"
+                source = (
+                    before + "\\n" + public_block
+                    + "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+                    + outer + "\\n" + nested_opening + "\\n"
+                    + inner + "\\n"
+                    "-----END PGP PRIVATE KEY BLOCK-----\\n"
+                    + after_inner + "\\n"
+                    "-----END PGP PRIVATE KEY BLOCK-----\\n"
+                    + after_outer + "\\n" + following
+                )
+
+                rendered = _redact(source)
+                self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+                self.assertIn(before, rendered)
+                self.assertIn(public_material, rendered)
+                for secret in (outer, inner, after_inner, after_outer, following):
+                    self.assertNotIn(secret, rendered)
+
+                before_excerpt = _snippet(source, [before.casefold()])
+                self.assertIn(before, before_excerpt)
+                self.assertIn(public_material, before_excerpt)
+                self.assertEqual(_snippet(source, [inner.casefold()]), "")
+                self.assertEqual(_snippet(source, [following.casefold()]), "")
+                for secret in (outer, inner, after_inner, after_outer, following):
+                    self.assertNotIn(secret, before_excerpt)
+
+                with patch(
+                    "workplace_memory.list_project_memory_messages",
+                    return_value=[{
+                        "conversation_id": f"nested-dash-{dash_count}",
+                        "role": "user",
+                        "content": "deployment architecture " + source,
+                        "created_at": "2026-12-08T12:45:00+00:00",
+                    }],
+                ):
+                    result = search_project_memory("deployment architecture")
+                serialized = json.dumps(result, ensure_ascii=False)
+                self.assertIn(before, serialized)
+                self.assertIn(public_material, serialized)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", serialized)
+                for secret in (outer, inner, after_inner, after_outer, following):
+                    self.assertNotIn(secret, serialized)
+
+        # LF, CRLF and bare CR keep the same conservative candidate behavior.
+        for newline in ("\\n", "\\r\\n", "\\r"):
+            private = "PGP_OBFUSCATED_NEWLINE_PRIVATE_SENTINEL_" + str(len(newline))
+            tail = "PGP_OBFUSCATED_NEWLINE_TAIL_SENTINEL_" + str(len(newline))
+            opening = " \\t----BEGIN P.G.P PRIV.ATE K_EY BL.OCK----- \\t"
+            source = (
+                "SAFE_BEFORE_OBFUSCATED_NEWLINE" + newline
+                + opening + newline + private + newline
+                + "-----END PGP PRIVATE KEY BLOCK-----" + newline + tail
+            )
+            rendered = _redact(source)
+            self.assertIn("SAFE_BEFORE_OBFUSCATED_NEWLINE", rendered)
+            self.assertNotIn(private, rendered)
+            self.assertNotIn(tail, rendered)
+            self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+
+        # Preserve public armor before and after an earlier valid private block.
+        # Public armor following a malformed candidate is in its fail-closed
+        # EOF region, and is deliberately not returned.
+        public_before_material = "PGP_PUBLIC_BEFORE_MALFORMED_SENTINEL"
+        public_after_valid_material = "PGP_PUBLIC_AFTER_VALID_PRIVATE_SENTINEL"
+        public_after_malformed_material = "PGP_PUBLIC_AFTER_MALFORMED_PRIVATE_SENTINEL"
+        public_before = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n" + public_before_material + "\\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+        )
+        valid_private = (
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+            "PGP_VALID_PRIVATE_BEFORE_MALFORMED_SENTINEL\\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\\n"
+        )
+        public_after_valid = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n" + public_after_valid_material + "\\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+        )
+        malformed_private = (
+            "-----BEGIN PGP PRIVATE K_EY BLOCK-----\\n"
+            "PGP_MULTIPLE_MALFORMED_BLOCKS_FIRST_SENTINEL\\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\\n"
+            "-----BEGIN P.G.P SECRET SUBKEY BLOCK-----\\n"
+            "PGP_MULTIPLE_MALFORMED_BLOCKS_SECOND_SENTINEL\\n"
+        )
+        public_after_malformed = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n" + public_after_malformed_material + "\\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+        )
+        source = (
+            public_before + valid_private + public_after_valid
+            + malformed_private + public_after_malformed + "SAFE_AFTER_MALFORMED_PUBLIC"
+        )
+        rendered = _redact(source)
+        for preserved in (public_before_material, public_after_valid_material):
+            self.assertIn(preserved, rendered)
+        for hidden in (
+            "PGP_VALID_PRIVATE_BEFORE_MALFORMED_SENTINEL",
+            "PGP_MULTIPLE_MALFORMED_BLOCKS_FIRST_SENTINEL",
+            "PGP_MULTIPLE_MALFORMED_BLOCKS_SECOND_SENTINEL",
+            public_after_malformed_material,
+            "SAFE_AFTER_MALFORMED_PUBLIC",
+        ):
+            self.assertNotIn(hidden, rendered)
 
 
 if __name__ == "__main__":

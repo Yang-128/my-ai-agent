@@ -182,6 +182,24 @@ class CodingChainTests(unittest.TestCase):
              "-----END PGP PRIVATE SUBKEY BLOCK-----"),
             ("secret-subkey-separator", "-----BEGIN PGP SECRET SUB-KEY BLOCK-----",
              "-----END PGP SECRET SUBKEY BLOCK-----"),
+            ("pgp-internal-period", "-----BEGIN P.G.P PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("private-internal-period", "-----BEGIN PGP PRIV.ATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("key-internal-underscore", "-----BEGIN PGP PRIVATE K_EY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("private-internal-space", "-----BEGIN PGP PRIV ATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("block-internal-period", "-----BEGIN PGP PRIVATE KEY BL.OCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("secret-mixed-case-punctuation", "-----bEgIn P@G#P sE.CRET S_U BKEY BL.OCK-----",
+             "-----eNd PgP SeCrEt SuBkEy BlOcK-----"),
+            ("private-subkey-internal-spaces", "-----BEGIN P G P P R I V A T E S U B K E Y B L O C K-----",
+             "-----END PGP PRIVATE SUBKEY BLOCK-----"),
+            ("private-internal-tab", "-----BEGIN PGP PRIV\\tATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("block-internal-form-feed", "-----BEGIN PGP PRIVATE KEY BLO\\fCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
         )
         for name, opening, footer in malformed_openers:
             private = "PGP_CODING_PROVIDER_%s_PRIVATE_SENTINEL_123456" % name.upper()
@@ -194,6 +212,33 @@ class CodingChainTests(unittest.TestCase):
                 "deployment architecture follow-up context\n"
             )
             fixtures.append((name, content, (private, after_footer), opening))
+
+
+        # Exercise malformed nested openers through run_chain -> run_issue and
+        # inspect the exact messages submitted to chat.completions.create().
+        for dash_count in (0, 1, 2, 3, 4, 6):
+            name = f"nested-opening-{dash_count}-leading-dashes"
+            outer = f"PGP_CODING_PROVIDER_NESTED_OUTER_{dash_count}_SENTINEL"
+            inner = f"PGP_CODING_PROVIDER_NESTED_INNER_{dash_count}_SENTINEL"
+            after_inner = f"PGP_CODING_PROVIDER_NESTED_AFTER_INNER_{dash_count}_SENTINEL"
+            after_outer = f"PGP_CODING_PROVIDER_NESTED_AFTER_OUTER_{dash_count}_SENTINEL"
+            following = f"PGP_CODING_PROVIDER_NESTED_FOLLOWING_{dash_count}_SENTINEL"
+            malformed_opening = "-" * dash_count + "BEGIN PGP PRIVATE KEY BLOCK-----"
+            content = (
+                "deployment architecture coding-memory nested malformed fixture\\n"
+                + public_block
+                + "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+                + outer + "\\n" + malformed_opening + "\\n"
+                + inner + "\\n"
+                "-----END PGP PRIVATE KEY BLOCK-----\\n"
+                + after_inner + "\\n"
+                "-----END PGP PRIVATE KEY BLOCK-----\\n"
+                + after_outer + "\\n" + following
+            )
+            fixtures.append((
+                name, content, (outer, inner, after_inner, after_outer, following),
+                malformed_opening,
+            ))
 
         provider_message = Mock(content="No changes.", tool_calls=[])
         provider_message.model_dump.return_value = {

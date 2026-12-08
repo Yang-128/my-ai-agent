@@ -2487,10 +2487,10 @@ def search_project_memory(query, *, issue_number=None, limit=5):
 # PGP armor delimiters are parsed as lines rather than with a lazy body regex.
 # Candidate patterns also notice malformed delimiters so private material fails closed.
 _PGP_PRIVATE_BEGIN_CANDIDATE = re.compile(
-    r"-*BEGIN[\W_]*PGP[\W_]*(?:PRIVATE|SECRET)[\W_]*(?:SUB[\W_]*KEY|KEY)[\W_]*BLOCK", re.I
+    r"-*B[\W_]*E[\W_]*G[\W_]*I[\W_]*N[\W_]*P[\W_]*G[\W_]*P[\W_]*(?:P[\W_]*R[\W_]*I[\W_]*V[\W_]*A[\W_]*T[\W_]*E|S[\W_]*E[\W_]*C[\W_]*R[\W_]*E[\W_]*T)[\W_]*(?:S[\W_]*U[\W_]*B[\W_]*K[\W_]*E[\W_]*Y|K[\W_]*E[\W_]*Y)[\W_]*B[\W_]*L[\W_]*O[\W_]*C[\W_]*K", re.I
 )
-_PGP_ANY_BEGIN_CANDIDATE = re.compile(r"-----BEGIN", re.I)
-_PGP_ANY_END_CANDIDATE = re.compile(r"-----END", re.I)
+_PGP_ANY_BEGIN_CANDIDATE = re.compile(r"(?<![A-Z0-9_])-*B[\W_]*E[\W_]*G[\W_]*I[\W_]*N", re.I)
+_PGP_ANY_END_CANDIDATE = re.compile(r"(?<![A-Z0-9_])-*E[\W_]*N[\W_]*D", re.I)
 _PGP_PRIVATE_OPEN_LINE = re.compile(
     r"[ \t]*-----BEGIN[ \t]+PGP[ \t]+"
     r"(?P<kind>PRIVATE|SECRET)[ \t]+"

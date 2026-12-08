@@ -46,9 +46,45 @@ class RepositoryIndexGenerationTests(unittest.TestCase):
             if line.startswith("|") and len(line.split("|")) > 2
         }
         self.assertTrue(expected_tracked.issubset(indexed_paths))
+        generic_purpose = re.compile(
+            r"^(?:Repository support asset at .+|"
+            r"(?:Python module|JavaScript application script|HTML application page|"
+            r"Application stylesheet|Rust desktop application source|"
+            r"TOML package or build configuration|JSON application or tooling configuration|"
+            r"YAML workflow configuration|YAML configuration|Project documentation|"
+            r"Application image asset|macOS application icon asset|"
+            r"Web application manifest) for [^.]+)\\.$"
+        )
         for name in expected_tracked:
             with self.subTest(path=name):
-                self.assertTrue(generate_code_map.file_purpose(name).strip())
+                purpose = generate_code_map.file_purpose(name)
+                self.assertTrue(purpose.strip())
+                self.assertIsNone(
+                    generic_purpose.fullmatch(purpose),
+                    f"{name} has a generic or path-only purpose: {purpose}",
+                )
+
+        expected_purposes = {
+            "coding_sandbox/Dockerfile": (
+                "Builds the isolated coding workspace image with pinned Node.js and Python runtimes, "
+                "trusted worker helpers, and a non-root writable workspace."
+            ),
+            "coding_sandbox/policy.py": (
+                "Defines the coding workspace source allowlist, path-safety checks, and per-file "
+                "and aggregate source limits."
+            ),
+            "coding_sandbox/worker.py": (
+                "Implements trusted in-container file listing, reading, searching, snapshotting, "
+                "and bounded edits for the isolated coding workspace."
+            ),
+            "scripts/start-coding.sh": (
+                "Starts the separate loopback-only Coding Mode listener on port 8001 and issues "
+                "a per-session token without restarting the main application."
+            ),
+        }
+        for name, expected_purpose in expected_purposes.items():
+            with self.subTest(specific_purpose=name):
+                self.assertEqual(generate_code_map.file_purpose(name), expected_purpose)
 
         dependency_map = (ROOT / "docs" / "DEPENDENCY_MAP.md").read_text(encoding="utf-8")
         for name in (

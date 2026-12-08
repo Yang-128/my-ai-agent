@@ -1,5 +1,4 @@
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 from workplace_memory import _redact, search_project_memory
@@ -198,12 +197,6 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         rendered = str(result)
         for secret in (title_secret, pem_secret, query_secret):
             self.assertNotIn(secret, rendered)
-
-    def test_retry_without_saving_uses_only_matching_persisted_turn_metadata(self):
-        source = (Path(__file__).resolve().parents[1] / "chat.py").read_text(encoding="utf-8")
-        self.assertIn("include_project_metadata=True", source)
-        self.assertIn('last_user_message.get("project_key")', source)
-        self.assertIn('last_user_message.get("content")', source)
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")

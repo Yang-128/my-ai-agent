@@ -26,7 +26,7 @@ Inventory entries: **128** (tracked and visible untracked files).
 | `coding_sandbox/Dockerfile` | Other | Repository support asset at coding_sandbox/Dockerfile. | tracked |
 | `coding_sandbox/policy.py` | Python | Python module for policy. | tracked |
 | `coding_sandbox/worker.py` | Python | Python module for worker. | tracked |
-| `dist/backend` | Other | Repository support asset at dist/backend. | tracked |
+| `dist/backend` | Other | Packaged backend executable for desktop distribution. | tracked |
 | `docs/ARCHITECTURE.md` | Documentation | Implemented system components and architectural boundaries. | tracked |
 | `docs/CLEANUP_AUDIT.md` | Documentation | Cleanup findings, risks, and investigation candidates. | tracked |
 | `docs/CODING_MODE.md` | Documentation | Experimental local coding-mode behavior and security boundaries. | tracked |

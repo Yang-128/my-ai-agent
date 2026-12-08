@@ -213,6 +213,7 @@
 - `app`
 - `chat`
 - `document_contract`
+- `intent_assessment`
 - `mcp_server`
 - `storage`
 

@@ -715,8 +715,8 @@ def extract_research_source_references(tool_name, output):
 def validate_research_document_sources(content, user_message, source_references):
     """Reject citation URLs that are not user-supplied or grounded in web-tool output."""
     research_request = bool(re.search(
-        r"\b(?:research|sources?|citations?|references?|official\s+(?:website|source)|"
-        r"look\s+up|retrieved\s+information|extracted\s+(?:information|data))\b",
+        r"\b(?:research|sources|citations?|references?|source\s+(?:citations?|references?|links?|urls?)|"
+        r"official\s+(?:website|source)|look\s+up|retrieved\s+information|extracted\s+(?:information|data))\b",
         str(user_message or ""),
         re.IGNORECASE,
     ))

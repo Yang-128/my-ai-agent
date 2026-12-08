@@ -112,10 +112,10 @@
 - **L500** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
 - **L549** Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX: `def test_standalone_spreadsheet_aliases_authorize_xlsx(self):`
 - **L562** PDF and XLSX writers and missing outputs are accounted for independently: `def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):`
-- **L678** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
-- **L1324** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
-- **L1508** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1546** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L701** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
+- **L1347** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
+- **L1531** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1569** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
 

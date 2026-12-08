@@ -2,6 +2,8 @@
 import csv
 import html
 from html.parser import HTMLParser
+import io
+import json
 import os
 from pathlib import Path
 import re
@@ -34,20 +36,22 @@ CREATION_OBJECTS = (
     r"presentation|slides?|csv|markdown|plain[- ]text|html|word|excel|powerpoint)\b"
 )
 SUCCESS_PREFIX = "Document created successfully:"
+_CREATION_ACTION = re.compile(CREATION_VERBS, re.IGNORECASE)
+_CREATION_OBJECT = re.compile(CREATION_OBJECTS, re.IGNORECASE)
 _NEGATED_CREATION = re.compile(
-    r"\b(?:do\s+not|did\s+not|don't|didn't|dont|never|avoid|without|"
-    r"not\s+asking\s+you\s+to|not\s+requesting)\b"
-    r"(?:\s+\w+){0,7}\s+"
-    r"\b(?:create|make|generate|prepare|produce|export|save|write|convert|turn)\w*\b",
+    r"\b(?:(?:there\s+is\s+)?no\s+need(?:\s+for\s+you)?\s+to|"
+    r"must\s+not|mustn't|should\s+not|shouldn't|do\s+not|don't|dont|"
+    r"did\s+not|didn't|never|avoid|without|not\s+asking\s+you\s+to|"
+    r"not\s+requesting(?:\s+you)?\s+to)\b"
+    r"(?:\s+\w+){0,7}?\s+"
+    r"(?:create|make|generate|prepare|produce|export|save|write|convert|turn)\w*\b",
     re.IGNORECASE,
 )
-_INSTRUCTIONAL_REQUEST = re.compile(
-    r"\b(?:how\s+(?:do\s+i|can\s+i|could\s+i|to)|"
-    r"explain\s+how(?:\s+to|\s+i\s+can)?|show\s+me\s+how(?:\s+to)?|"
-    r"steps?\s+to|guide(?:\s+me)?\s+to|tutorial\s+(?:on|for))\b"
-    r".{0,120}\b(?:create|make|generate|prepare|produce|export|save|write|convert)\w*\b"
-    r".{0,60}\b(?:document|pdf|report|spreadsheet|file|xlsx|docx|pptx|"
-    r"presentation|slides?|csv|markdown|plain[- ]text|html|word|excel|powerpoint)\b",
+_INSTRUCTIONAL_CUE = re.compile(
+    r"\b(?:how\s+(?:do\s+i|can\s+i|could\s+i|do\s+you|can\s+you|to)\b|"
+    r"explain\s+how(?:\s+to)?\b|show(?:\s+me)?\s+how(?:\s+to)?\b|"
+    r"tell\s+me\s+how(?:\s+to)?\b|steps?\s+to\b|"
+    r"guide(?:\s+me)?\s+to\b|tutorial\s+(?:on|for)\b)",
     re.IGNORECASE,
 )
 _DESTINATION_INTRO = re.compile(
@@ -60,6 +64,11 @@ _SOURCE_INTRO = re.compile(
     re.IGNORECASE,
 )
 _CLAUSE_END = re.compile(r"[.!?;\n]")
+_CONTRAST = re.compile(r"\b(?:but|however|instead|yet|rather)\b", re.IGNORECASE)
+_ARTIFACT_COUNTS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+}
 
 
 def _format_occurrences(text):
@@ -70,87 +79,166 @@ def _format_occurrences(text):
     return sorted(occurrences)
 
 
-def _requested_output_formats(text, occurrences):
-    """Separate target formats from source formats and retain shared targets."""
-    destination_positions = []
-    for start, end, fmt in occurrences:
-        prefix = text[max(0, start - 64):start]
-        intro = _DESTINATION_INTRO.search(prefix)
-        if intro:
-            destination_positions.append((start, end, fmt))
+def _mask_span(characters, start, end):
+    for index in range(max(0, start), min(len(characters), end)):
+        characters[index] = " "
 
-    if destination_positions:
-        first_target = min(item[0] for item in destination_positions)
-        clause_end = _CLAUSE_END.search(text, first_target)
-        limit = clause_end.start() if clause_end else len(text)
-        source = _SOURCE_INTRO.search(text, first_target, limit)
-        if source:
-            limit = min(limit, source.start())
-        return tuple(dict.fromkeys(
-            fmt for start, _, fmt in occurrences
-            if first_target <= start < limit
-        ))
 
-    source = _SOURCE_INTRO.search(text)
-    if source:
-        # In "create a PDF from this DOCX", only the format before "from"
-        # can be the requested output. A source-only request has no target.
-        return tuple(dict.fromkeys(
-            fmt for start, _, fmt in occurrences if start < source.start()
-        ))
+def _clause_end(text, position):
+    match = _CLAUSE_END.search(text, position)
+    return match.start() if match else len(text)
 
-    return tuple(dict.fromkeys(fmt for _, _, fmt in occurrences))
+
+def _explicit_artifact_count(text, action_end, format_start):
+    prefix = text[max(action_end, format_start - 64):format_start]
+    match = re.search(
+        r"\b(?P<count>\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+        r"\s+(?:(?:separate|distinct|different|individual)\s+)?"
+        r"(?:[A-Za-z][\w-]*\s+){0,2}$",
+        prefix,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    value = match.group("count").lower()
+    count = int(value) if value.isdigit() else _ARTIFACT_COUNTS[value]
+    return count if count > 1 else None
 
 
 def document_request_contract(message):
-    """Return creation intent, all explicit targets, and any prohibited formats."""
+    """Return affirmative creation intent and one entry per requested artifact."""
     text = str(message or "")
     occurrences = _format_occurrences(text)
-    formats = _requested_output_formats(text, occurrences)
-
+    masked = list(text)
     negative_matches = list(_NEGATED_CREATION.finditer(text))
     prohibited_formats = []
-    prohibited_all = False
-    intent_text = text
-    for match in reversed(negative_matches):
-        intent_text = intent_text[:match.start()] + " " * (match.end() - match.start()) + intent_text[match.end():]
 
-        clause_end = _CLAUSE_END.search(text, match.end())
-        limit = clause_end.start() if clause_end else len(text)
-        contrast = re.search(r"\b(?:but|however|instead|yet|rather)\b", text, re.IGNORECASE)
-        if contrast and match.end() <= contrast.start() < limit:
-            limit = contrast.start()
-        mentioned = [
+    for match in negative_matches:
+        end = _clause_end(text, match.end())
+        contrast = _CONTRAST.search(text, match.end(), end)
+        mask_end = contrast.start() if contrast else end
+        prohibited_formats.extend(
             fmt for start, _, fmt in occurrences
-            if match.end() <= start < limit
+            if match.end() <= start < mask_end
+        )
+        _mask_span(masked, match.start(), mask_end)
+
+    # An instructional clause is not permission to create a file, even when
+    # its format name occurs earlier in the same question.
+    instructional_matches = list(_INSTRUCTIONAL_CUE.finditer(text))
+    for match in instructional_matches:
+        _mask_span(masked, match.start(), _clause_end(text, match.end()))
+
+    intent_text = "".join(masked)
+    actions = list(_CREATION_ACTION.finditer(intent_text))
+    artifacts = []
+
+    for action_index, action in enumerate(actions):
+        clause_end = _clause_end(text, action.end())
+        next_action = next(
+            (
+                candidate.start()
+                for candidate in actions[action_index + 1:]
+                if candidate.start() < clause_end
+            ),
+            clause_end,
+        )
+        segment_end = min(clause_end, next_action)
+        segment = intent_text[action.end():segment_end]
+        candidates = [
+            item for item in occurrences
+            if action.end() <= item[0] < segment_end
+            and intent_text[item[0]:item[1]].strip()
         ]
-        prohibited_formats.extend(mentioned)
-        if not mentioned:
-            tail = text[match.end():limit]
-            if re.search(r"\b(?:any|all|a|the)?\s*(?:documents?|files?|artifacts?)\b", tail, re.IGNORECASE):
-                prohibited_all = True
+        has_creation_object = bool(_CREATION_OBJECT.search(segment))
+        if not candidates and not has_creation_object:
+            continue
+
+        destination_positions = []
+        for start, end, fmt in candidates:
+            prefix = text[max(action.end(), start - 90):start]
+            if _DESTINATION_INTRO.search(prefix):
+                destination_positions.append((start, end, fmt))
+
+        if destination_positions:
+            first_target = min(item[0] for item in destination_positions)
+            target_candidates = [
+                item for item in candidates if item[0] >= first_target
+            ]
+        else:
+            source = _SOURCE_INTRO.search(text, action.end(), segment_end)
+            limit = source.start() if source else segment_end
+            target_candidates = [item for item in candidates if item[0] < limit]
+
+        # Count each target format independently. Repeated target mentions
+        # represent separate files unless an explicit quantity specifies the
+        # total number of same-format artifacts.
+        by_format = {}
+        for start, _, fmt in target_candidates:
+            by_format.setdefault(fmt, []).append(start)
+        for fmt, positions in by_format.items():
+            explicit_count = _explicit_artifact_count(
+                text, action.end(), positions[0]
+            )
+            count = explicit_count or len(positions)
+            artifacts.extend([fmt] * count)
+
+    requested = bool(actions and (
+        any(
+            _CREATION_OBJECT.search(
+                intent_text[action.end():_clause_end(text, action.end())]
+            )
+            for action in actions
+        )
+        or artifacts
+    ))
+    negative_only = bool(negative_matches and not requested)
+    if not requested:
+        artifacts = []
 
     prohibited_formats = tuple(dict.fromkeys(prohibited_formats))
-    instructional = bool(_INSTRUCTIONAL_REQUEST.search(text))
-    requested = bool(
-        re.search(CREATION_VERBS, intent_text, re.IGNORECASE)
-        and re.search(CREATION_OBJECTS, intent_text, re.IGNORECASE)
-        and not instructional
-    )
-
-    # A negative-only request is not a creation request. Mixed instructions
-    # such as "create a PDF but do not create a DOCX" retain the positive PDF.
-    negative_only = bool(negative_matches and not requested)
-    contract = {"requested": requested, "formats": () if negative_only else formats}
-    if prohibited_all or negative_only:
+    formats = tuple(dict.fromkeys(artifacts))
+    contract = {
+        "requested": requested,
+        "formats": formats,
+        "artifacts": tuple(artifacts),
+    }
+    if negative_only:
         contract["prohibited"] = True
     elif prohibited_formats:
         contract["prohibited_formats"] = prohibited_formats
     return contract
 
 
+def _normalise_home_path(path):
+    home = Path.home().resolve()
+    candidate = Path(path).expanduser()
+    if ".." in candidate.parts:
+        raise ValueError("Parent-directory traversal is not permitted in document paths.")
+    if not candidate.is_absolute():
+        candidate = home / candidate
+    candidate = Path(os.path.abspath(os.fspath(candidate)))
+    if not candidate.is_relative_to(home):
+        raise ValueError("The requested document path is outside the home directory.")
+    return home, candidate
+
+
+def _reject_symlink_components(path):
+    home, candidate = _normalise_home_path(path)
+    current = home
+    for part in candidate.relative_to(home).parts:
+        current = current / part
+        try:
+            metadata = current.lstat()
+        except FileNotFoundError:
+            break
+        if stat.S_ISLNK(metadata.st_mode):
+            raise ValueError(f"Symbolic links are not allowed in document paths: {current}")
+    return candidate
+
+
 def expected_document_path(arguments):
-    """Mirror the MCP writer's filename/folder normalization for provenance checks."""
+    """Derive a lexical destination without dereferencing a final-component symlink."""
     fmt = str(arguments.get("format") or "docx").strip().lower().lstrip(".")
     if fmt not in FORMAT_LABELS:
         raise ValueError(f"Unsupported document format: {fmt or '(empty)'}.")
@@ -167,29 +255,115 @@ def expected_document_path(arguments):
     folder = arguments.get("folder", "Documents/My AI Agent")
     if not isinstance(folder, str):
         raise ValueError("The requested document folder is invalid.")
-    home = Path.home().resolve()
-    destination_folder = (home / folder).resolve()
-    if not destination_folder.is_relative_to(home):
-        raise ValueError("The requested document folder is outside the home directory.")
-    target = (destination_folder / filename).resolve()
-    if not target.is_relative_to(home) or target.parent != destination_folder:
-        raise ValueError("The requested output file is outside the permitted destination.")
+    home, destination_folder = _normalise_home_path(Path.home() / folder)
+    _reject_symlink_components(destination_folder)
+    target = destination_folder / filename
+    _reject_symlink_components(target)
+    if target.parent != destination_folder:
+        raise ValueError("The requested output file must be directly inside its destination folder.")
     return fmt, target
 
 
 class _VisibleTextParser(HTMLParser):
+    _SUPPRESSED_TAGS = {"head", "script", "style", "template", "noscript"}
+    _VOID_TAGS = {
+        "area", "base", "br", "col", "embed", "hr", "img", "input",
+        "link", "meta", "param", "source", "track", "wbr",
+    }
+
     def __init__(self):
-        super().__init__()
+        super().__init__(convert_charrefs=True)
         self.parts = []
+        self.stack = []
+        self.suppressed_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        attributes = {key.lower(): value for key, value in attrs}
+        style = str(attributes.get("style") or "").lower().replace(" ", "")
+        hidden = (
+            tag.lower() in self._SUPPRESSED_TAGS
+            or "hidden" in attributes
+            or str(attributes.get("aria-hidden") or "").lower() == "true"
+            or "display:none" in style
+            or "visibility:hidden" in style
+        )
+        if tag.lower() not in self._VOID_TAGS:
+            self.stack.append((tag.lower(), hidden))
+            if hidden:
+                self.suppressed_depth += 1
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                removed = self.stack[index:]
+                self.stack = self.stack[:index]
+                self.suppressed_depth -= sum(1 for _, hidden in removed if hidden)
+                self.suppressed_depth = max(0, self.suppressed_depth)
+                break
 
     def handle_data(self, data):
-        if data and data.strip():
+        if self.suppressed_depth == 0 and data and data.strip():
             self.parts.append(data.strip())
 
 
-def _verify_open_file(stream, target, fmt):
-    """Parse through one open file descriptor rather than reopening a pathname."""
+def _normalised_content(value):
+    return re.sub(r"[\W_]+", "", str(value or "").casefold())
+
+
+def _expected_values(fmt, expected_content):
+    if not isinstance(expected_content, str) or not expected_content.strip():
+        return []
+    if fmt == "xlsx":
+        data = json.loads(expected_content)
+        return [
+            str(value)
+            for sheet in data.get("sheets", [])
+            for row in sheet.get("rows", [])
+            for value in row
+            if value is not None and str(value).strip()
+        ]
+    if fmt == "pptx":
+        data = json.loads(expected_content)
+        values = []
+        for slide in data.get("slides", []):
+            title = slide.get("title")
+            body = slide.get("body")
+            if title is not None and str(title).strip():
+                values.append(str(title))
+            if body is not None and str(body).strip():
+                values.extend(line.strip() for line in str(body).splitlines() if line.strip())
+        return values
+    if fmt == "csv":
+        rows = list(csv.reader(io.StringIO(expected_content, newline=""), strict=True))
+        return [cell for row in rows for cell in row if cell.strip()]
+    if fmt == "html":
+        parser = _VisibleTextParser()
+        parser.feed(expected_content)
+        return parser.parts
+    return [expected_content]
+
+
+def _require_expected_values(expected_values, actual_text, fmt):
+    actual = _normalised_content(actual_text)
+    missing = [
+        value for value in expected_values
+        if _normalised_content(value)
+        and _normalised_content(value) not in actual
+    ]
+    if missing:
+        preview = ", ".join(repr(value[:48]) for value in missing[:3])
+        raise ValueError(
+            f"The saved {FORMAT_LABELS.get(fmt, fmt.upper())} does not contain "
+            f"all requested content; missing {len(missing)} value(s): {preview}."
+        )
+
+
+def _verify_open_file(stream, target, fmt, expected_content=None):
+    """Parse bytes from the pinned descriptor and compare retained requested content."""
+    expected_values = _expected_values(fmt, expected_content)
     stream.seek(0)
+
     if fmt == "pdf":
         from pypdf import PdfReader
 
@@ -199,8 +373,11 @@ def _verify_open_file(stream, target, fmt):
         reader = PdfReader(stream, strict=True)
         if not reader.pages:
             raise ValueError("The saved PDF contains no pages.")
-        if not any((page.extract_text() or "").strip() for page in reader.pages):
+        extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
+        if not extracted.strip():
             raise ValueError("The saved PDF contains no readable text.")
+        _require_expected_values(expected_values, extracted, fmt)
+
     elif fmt == "docx":
         import zipfile
         from docx import Document
@@ -216,8 +393,11 @@ def _verify_open_file(stream, target, fmt):
             for row in table.rows
             for cell in row.cells
         )
-        if not any(value.strip() for value in visible):
+        extracted = "\n".join(visible)
+        if not extracted.strip():
             raise ValueError("The saved DOCX contains no readable text.")
+        _require_expected_values(expected_values, extracted, fmt)
+
     elif fmt == "xlsx":
         import zipfile
         from openpyxl import load_workbook
@@ -225,20 +405,24 @@ def _verify_open_file(stream, target, fmt):
         if not zipfile.is_zipfile(stream):
             raise ValueError("The saved XLSX is not a valid Office package.")
         stream.seek(0)
-        workbook = load_workbook(stream, read_only=True, data_only=True)
+        # data_only=False preserves formula expressions when no cached value exists.
+        workbook = load_workbook(stream, read_only=True, data_only=False)
         try:
             if not workbook.sheetnames:
                 raise ValueError("The saved XLSX contains no worksheets.")
-            has_cells = any(
-                value is not None and str(value).strip()
+            values = [
+                str(value)
                 for sheet in workbook.worksheets
                 for row in sheet.iter_rows(values_only=True)
                 for value in row
-            )
-            if not has_cells:
-                raise ValueError("The saved XLSX contains no readable cell values.")
+                if value is not None and str(value).strip()
+            ]
+            if not values:
+                raise ValueError("The saved XLSX contains no readable cell values or formulas.")
+            _require_expected_values(expected_values, "\n".join(values), fmt)
         finally:
             workbook.close()
+
     elif fmt == "pptx":
         import zipfile
         from pptx import Presentation
@@ -249,33 +433,78 @@ def _verify_open_file(stream, target, fmt):
         presentation = Presentation(stream)
         if not presentation.slides:
             raise ValueError("The saved PPTX contains no slides.")
-        has_text = any(
+        visible = [
             getattr(shape, "text", "").strip()
             for slide in presentation.slides
             for shape in slide.shapes
-        )
-        if not has_text:
+            if getattr(shape, "text", "").strip()
+        ]
+        extracted = "\n".join(visible)
+        if not extracted.strip():
             raise ValueError("The saved PPTX contains no readable slide text.")
+        _require_expected_values(expected_values, extracted, fmt)
+
     else:
         stream.seek(0)
         text = stream.read().decode("utf-8-sig")
         if not text.strip():
             raise ValueError("The saved text document is empty.")
         if fmt == "csv":
-            rows = list(csv.reader(text.splitlines()))
+            rows = list(csv.reader(io.StringIO(text, newline=""), strict=True))
             if not rows or not any(cell.strip() for row in rows for cell in row):
                 raise ValueError("The saved CSV contains no readable cells.")
+            expected_rows = (
+                list(csv.reader(io.StringIO(expected_content, newline=""), strict=True))
+                if isinstance(expected_content, str) and expected_content.strip()
+                else []
+            )
+            if expected_rows and rows != expected_rows:
+                raise ValueError("The saved CSV rows or cells do not match the requested content.")
         elif fmt == "html":
             parser = _VisibleTextParser()
             parser.feed(text)
-            if not parser.parts:
-                raise ValueError("The saved HTML contains no readable text.")
+            extracted = "\n".join(parser.parts)
+            if not extracted.strip():
+                raise ValueError("The saved HTML contains no visible text.")
+            _require_expected_values(expected_values, extracted, fmt)
+        else:
+            _require_expected_values(expected_values, text, fmt)
 
     return True
 
 
+def _open_home_directory(path):
+    """Open each directory component relative to a trusted home-directory descriptor."""
+    home = Path.home().resolve()
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        candidate = home / candidate
+    candidate = Path(os.path.abspath(os.fspath(candidate)))
+    if not candidate.is_relative_to(home):
+        raise ValueError("The output directory is outside the permitted home directory.")
+
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    nofollow_flag = getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(home, os.O_RDONLY | directory_flag)
+    try:
+        for component in candidate.relative_to(home).parts:
+            next_descriptor = os.open(
+                component,
+                os.O_RDONLY | directory_flag | nofollow_flag,
+                dir_fd=descriptor,
+            )
+            os.close(descriptor)
+            descriptor = next_descriptor
+        return descriptor
+    except Exception:
+        os.close(descriptor)
+        raise
+
+
 def verify_document_artifact(output, arguments):
-    """Verify the exact requested destination and parse bytes through a stable descriptor."""
+    """Verify the requested destination, then parse through stable directory/file descriptors."""
+    parent_descriptor = None
+    descriptor = None
     try:
         fmt, expected = expected_document_path(arguments)
         result_text = str(output or "").strip()
@@ -292,50 +521,59 @@ def verify_document_artifact(output, arguments):
         candidate = Path(reported_path).expanduser()
         if not candidate.is_absolute():
             raise ValueError("The document tool returned a non-absolute saved file path.")
-        if candidate.is_symlink():
-            raise ValueError("The reported output path is a symbolic link.")
-        target = candidate.resolve(strict=True)
-        if target != expected:
+        candidate = Path(os.path.abspath(os.fspath(candidate)))
+        if candidate != expected:
             raise ValueError(
                 "The reported output path does not match the requested filename and folder."
             )
-        if not target.is_relative_to(Path.home().resolve()):
-            raise ValueError("The reported output path is outside the permitted home directory.")
 
+        _reject_symlink_components(candidate)
+        parent_descriptor = _open_home_directory(candidate.parent)
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-        descriptor = os.open(target, flags)
-        try:
-            before = os.fstat(descriptor)
-            if not stat.S_ISREG(before.st_mode):
-                raise ValueError("The reported output path is not a regular file.")
-            if before.st_size <= 0:
-                raise ValueError("The saved file is empty.")
-            path_before = os.stat(target, follow_symlinks=False)
-            if stat.S_ISLNK(path_before.st_mode) or (
-                path_before.st_dev, path_before.st_ino
-            ) != (before.st_dev, before.st_ino):
-                raise ValueError("The saved file changed while verification was starting.")
+        descriptor = os.open(candidate.name, flags, dir_fd=parent_descriptor)
+        before = os.fstat(descriptor)
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("The reported output path is not a regular file.")
+        if before.st_size <= 0:
+            raise ValueError("The saved file is empty.")
+        path_before = os.stat(
+            candidate.name, dir_fd=parent_descriptor, follow_symlinks=False
+        )
+        if stat.S_ISLNK(path_before.st_mode) or (
+            path_before.st_dev, path_before.st_ino
+        ) != (before.st_dev, before.st_ino):
+            raise ValueError("The saved file changed while verification was starting.")
 
-            with os.fdopen(os.dup(descriptor), "rb") as stream:
-                _verify_open_file(stream, target, fmt)
+        with os.fdopen(os.dup(descriptor), "rb") as stream:
+            _verify_open_file(stream, candidate, fmt, arguments.get("content"))
 
-            after = os.fstat(descriptor)
-            path_after = os.stat(target, follow_symlinks=False)
-            identity_before = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
-            identity_after = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
-            path_identity = (path_after.st_dev, path_after.st_ino)
-            if identity_before != identity_after or path_identity != (before.st_dev, before.st_ino):
-                raise ValueError("The saved file changed during verification; output identity is unstable.")
-            size = after.st_size
-        finally:
-            os.close(descriptor)
+        after = os.fstat(descriptor)
+        path_after = os.stat(
+            candidate.name, dir_fd=parent_descriptor, follow_symlinks=False
+        )
+        identity_before = (
+            before.st_dev, before.st_ino, before.st_size,
+            before.st_mtime_ns, before.st_ctime_ns,
+        )
+        identity_after = (
+            after.st_dev, after.st_ino, after.st_size,
+            after.st_mtime_ns, after.st_ctime_ns,
+        )
+        path_identity = (path_after.st_dev, path_after.st_ino)
+        if identity_before != identity_after or path_identity != (
+            before.st_dev, before.st_ino
+        ):
+            raise ValueError(
+                "The saved file changed during verification; output identity is unstable."
+            )
+        size = after.st_size
 
         library_path = None
         try:
             from app import DOCUMENTS_ROOT
 
             root = Path(DOCUMENTS_ROOT).resolve()
-            relative = target.relative_to(root)
+            relative = candidate.relative_to(root)
             if not any(part.startswith(".") for part in relative.parts):
                 library_path = relative.as_posix()
         except (ImportError, ValueError, OSError):
@@ -344,7 +582,7 @@ def verify_document_artifact(output, arguments):
         return {
             "success": True,
             "format": fmt,
-            "path": str(target),
+            "path": str(candidate),
             "size": size,
             "library_path": library_path,
         }
@@ -354,13 +592,18 @@ def verify_document_artifact(output, arguments):
             "format": str(arguments.get("format") or "docx").strip().lower().lstrip("."),
             "error": f"Output verification failed: {type(error).__name__}: {error}",
         }
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+        if parent_descriptor is not None:
+            os.close(parent_descriptor)
 
 
 def execute_tracked_document_tool(
     executor, name, arguments, user_message, reference_time,
     request_contract, outcomes,
 ):
-    """Run a chat tool only when the user requested creation; verify its output."""
+    """Run only authorized document calls, enforce artifact counts, and verify results."""
     if name != "mcp_mac_create_document":
         return executor(name, arguments, user_message, reference_time)
 
@@ -388,7 +631,19 @@ def execute_tracked_document_tool(
     if requested_formats and fmt not in requested_formats:
         expected = ", ".join(FORMAT_LABELS[item] for item in requested_formats)
         error = (
-            f"The user requested {expected}; refusing to create a {FORMAT_LABELS.get(fmt, fmt.upper())} substitute."
+            f"The user requested {expected}; refusing to create a "
+            f"{FORMAT_LABELS.get(fmt, fmt.upper())} substitute."
+        )
+        outcomes.append({"success": False, "format": fmt, "error": error})
+        raise ValueError(error)
+
+    expected_artifacts = request_contract.get("artifacts", ())
+    expected_count = expected_artifacts.count(fmt) if expected_artifacts else None
+    prior_attempts = sum(1 for item in outcomes if item.get("format") == fmt)
+    if expected_count is not None and prior_attempts >= expected_count:
+        error = (
+            f"The request contains {expected_count} {FORMAT_LABELS.get(fmt, fmt.upper())} "
+            "artifact(s); refusing an additional unrequested file."
         )
         outcomes.append({"success": False, "format": fmt, "error": error})
         raise ValueError(error)
@@ -411,39 +666,61 @@ def execute_tracked_document_tool(
 
 
 def build_document_completion_reply(request_contract, outcomes):
-    """Render host-verified results and account for every expected output format."""
+    """Render each distinct verified artifact and account for every requested artifact."""
     requested = bool(request_contract.get("requested"))
     if not requested and not outcomes:
         return None
 
-    expected_formats = list(request_contract.get("formats") or ())
-    if not expected_formats:
-        expected_formats = list(dict.fromkeys(
+    expected_artifacts = list(request_contract.get("artifacts") or ())
+    if not expected_artifacts:
+        expected_artifacts = list(request_contract.get("formats") or ())
+    if not expected_artifacts:
+        expected_artifacts = list(dict.fromkeys(
             item.get("format") for item in outcomes if item.get("format")
         ))
-    if not expected_formats:
+    if not expected_artifacts:
         if request_contract.get("prohibited"):
             return "No document was created because the request did not authorize document creation."
         return "I couldn't confirm that a document was created. No output file is verified as saved."
 
-    verified = {}
+    verified_by_format = {}
+    seen_paths = set()
     for item in outcomes:
-        if item.get("success"):
-            verified[item["format"]] = item
+        if not item.get("success") or not item.get("path"):
+            continue
+        path_key = os.path.normcase(os.path.abspath(str(item["path"])))
+        if path_key in seen_paths:
+            continue
+        seen_paths.add(path_key)
+        verified_by_format.setdefault(item["format"], []).append(item)
 
-    missing = [fmt for fmt in expected_formats if fmt not in verified]
+    expected_counts = {}
+    for fmt in expected_artifacts:
+        expected_counts[fmt] = expected_counts.get(fmt, 0) + 1
+    verified_counts = {
+        fmt: len(items) for fmt, items in verified_by_format.items()
+    }
+    missing_counts = {
+        fmt: max(0, count - verified_counts.get(fmt, 0))
+        for fmt, count in expected_counts.items()
+    }
+    is_missing = any(missing_counts.values())
     lines = []
-    if verified:
+    verified_items = [
+        item
+        for fmt in expected_counts
+        for item in verified_by_format.get(fmt, [])[:expected_counts[fmt]]
+    ]
+
+    if verified_items:
         heading = (
             "Created and verified:"
-            if not missing else
+            if not is_missing else
             "Created and verified (the full request is not yet complete):"
         )
         lines.append(heading)
-        for fmt in expected_formats:
-            item = verified.get(fmt)
-            if not item:
-                continue
+        for item in verified_items:
+            fmt = item["format"]
             safe_path = html.escape(str(item["path"])).replace(chr(96), "&#96;")
             line = (
                 f"- **{FORMAT_LABELS.get(fmt, fmt.upper())}** — "
@@ -461,14 +738,16 @@ def build_document_completion_reply(request_contract, outcomes):
                     line += f" · [Download original](/api/documents/download?path={encoded})"
             lines.append(line)
 
-    if missing:
+    if is_missing:
         lines.append(
             "Not created or not verified:"
-            if verified else
+            if verified_items else
             "The requested files were not created or could not be verified. "
             "No output file is verified as saved:"
         )
-        for fmt in missing:
+        for fmt, count in missing_counts.items():
+            if not count:
+                continue
             failure = next(
                 (item for item in reversed(outcomes)
                  if not item.get("success") and item.get("format") == fmt),
@@ -484,6 +763,8 @@ def build_document_completion_reply(request_contract, outcomes):
                 if failure else "No successful document-tool result was received."
             )
             reason = " ".join(reason.split())[:700]
-            lines.append(f"- **{FORMAT_LABELS.get(fmt, fmt.upper())}** — {reason}")
+            label = FORMAT_LABELS.get(fmt, fmt.upper())
+            suffix = f" ({count} remaining)" if count > 1 else ""
+            lines.append(f"- **{label}**{suffix} — {reason}")
 
     return "\n\n".join(lines)

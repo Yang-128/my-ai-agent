@@ -1269,7 +1269,7 @@ def mac_create_document(
         if overwrite:
             os.replace(target, final_target)
         else:
-            target.hardlink_to(final_target)
+            os.link(target, final_target)
     return f"Document created successfully: {final_target}"
 
 

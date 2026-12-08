@@ -415,7 +415,7 @@ class PDFGenerationTests(unittest.TestCase):
             home.mkdir()
             target_directory.mkdir()
             outside.mkdir()
-            outside_file = outside / "report.txt"
+            outside_file = outside / "victim.txt"
             outside_file.write_bytes(b"outside must remain unchanged")
             real_assert = mcp_server._assert_pinned_document_directory
             calls = []

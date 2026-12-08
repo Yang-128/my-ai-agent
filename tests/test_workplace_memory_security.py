@@ -3113,8 +3113,11 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertIn("SAFE_PROJECT_CONTEXT_BEFORE", serialized)
 
         header_query_result = search_project_memory("PGP PRIVATE KEY BLOCK")
-        self.assertEqual(header_query_result["results"], [])
-        self.assertNotIn(sentinel, repr(header_query_result))
+        header_query_rendered = repr(header_query_result)
+        self.assertNotIn(sentinel, header_query_rendered)
+        self.assertNotIn("BEGIN PGP PRIVATE KEY", header_query_rendered)
+        self.assertNotIn("END PGP PRIVATE KEY", header_query_rendered)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", header_query_rendered)
 
 if __name__ == "__main__":
     unittest.main()

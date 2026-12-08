@@ -315,3 +315,13 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - GitHub Actions Project checks run #789 executed the full 330-test suite on the first hardening head. The two failures were overly strict assertions that expected quoted alias-looking text inside a credential value to remain visible; the redactor correctly removed the entire credential node. Removed those incorrect assertions. Further scalar-scope and explicit-key regressions were added after that run; a successful check on the latest head is still pending.
 
 - Validation: GitHub Actions Project checks run #796 executed `python scripts/check.py` on the final source and regression-test changes. Python source compilation and static JavaScript `node --check` passed; the complete project suite ran 332 tests and passed. The run completed successfully before this documentation-only validation entry.
+
+## 2026-12-07 — PR #155 B2-01 Agent B follow-up YAML redaction hardening
+
+- Resolved ordinary implicit YAML alias mapping keys by resolving `*alias` keys against the preceding scalar anchor value before credential-key classification. Credential values under alias-resolved keys now follow the same redaction path as ordinary and explicit credential mapping keys.
+- Extended scalar-content masking to plain-scalar continuations belonging to separate-line explicit mapping keys. Anchor- and alias-looking text inside those continuations is no longer treated as YAML structure and cannot shadow a genuine credential anchor.
+- Added fail-closed recognition for unterminated quoted explicit credential keys and conservative handling of malformed block-scalar headers whose following content is not an unambiguous sibling YAML node.
+- Expanded credential-key separator recognition to cover quoted whitespace- and dot-separated names such as `api key` and `api.key`, while retaining underscore, hyphen, vendor-prefix, and header forms.
+- Added direct-redaction and complete workplace-memory retrieval regressions for all five Agent B findings. The security suite now contains 74 test methods.
+- Validation: GitHub Actions Project checks run [#802](https://github.com/Yang-128/my-ai-agent/actions/runs/47954486048) passed on remediation commit `c086e8dda8388b56a03428e69927bec2aabad06b`. The workflow executed `python scripts/check.py`; the complete project suite reported 334 tests and passed. The workflow also completed Python compilation and JavaScript syntax checks successfully.
+- The implementation remains a bounded scanner, not a complete YAML parser or comprehensive secret detector. PR #155 remains open and draft; no merge or approval was performed.

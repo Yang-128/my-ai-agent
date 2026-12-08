@@ -311,3 +311,10 @@
 ## Runtime call relationships
 
 See [Architecture](ARCHITECTURE.md) and [Data Flow](DATA_FLOW.md). This generated file deliberately does not infer runtime calls from imports.
+
+
+### `tests/test_coding_chain.py`
+
+- `coding_chain`
+- `coding_checkpoints`
+- `terminal_runner`

@@ -2431,7 +2431,6 @@ def search_project_memory(query, *, issue_number=None, limit=5):
         data = get_conversation(item["id"], include_project_metadata=True)
         if not data:
             continue
-        title = str(data.get("title", ""))
         candidates, score = [], 0
         for message in data.get("messages", []):
             if message.get("role") not in {"user", "assistant"}:
@@ -2451,7 +2450,6 @@ def search_project_memory(query, *, issue_number=None, limit=5):
         if candidates and score:
             candidates.sort(key=lambda value: value[0], reverse=True)
             matches.append({
-                "title": _redact(title)[:160],
                 "updated_at": data.get("updated_at", ""),
                 "score": score,
                 "excerpts": [value[1] for value in candidates[:2]],

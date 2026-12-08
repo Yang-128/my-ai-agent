@@ -1,3 +1,10 @@
+## 2026-12-08 — Prevent conversation-title leakage across project-memory scopes
+
+- Addressed Agent B's medium-severity mixed-scope disclosure finding: `search_project_memory()` no longer reads or returns the conversation-level title. Project-memory result objects contain only the matching project-scoped excerpts and the existing non-title metadata.
+- Added a mixed-scope security regression with an unassociated conversation title and a matching project-associated message. It asserts that the title field and its sentinel value are absent from the returned memory context; the existing final-result regression also now requires title omission.
+- Refreshed the affected function-index entries and project-memory feature-map and feature-guide descriptions. Repository inventory and dependency relationships are unchanged.
+- Full exact-head CI and a fresh independent Agent B security review are required before PR #161 can be considered for approval. The PR remains a draft and must not be merged on the basis of this fix alone.
+
 ## 2026-12-08 — Exact-head retry security CI validation
 
 - Exact integrated code head `920865e3c867a43185eafd3d2bfc5560e3711f04` passed GitHub Actions push run [#48020892390](https://github.com/Yang-128/my-ai-agent/actions/runs/48020892390) and pull-request run [#48020901725](https://github.com/Yang-128/my-ai-agent/actions/runs/48020901725).

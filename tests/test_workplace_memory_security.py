@@ -177,7 +177,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
-    def test_final_memory_object_redacts_title_query_and_clipped_pem(self, get_conversation, list_conversations):
+    def test_final_memory_object_omits_title_and_redacts_query_and_clipped_pem(self, get_conversation, list_conversations):
         title_secret = "private-title-secret-123456789"
         pem_secret = "LONG_PRIVATE_KEY_MATERIAL_"
         long_pem = "-----BEGIN RSA PRIVATE KEY-----\n" + (pem_secret * 80) + "\n-----END RSA PRIVATE KEY-----"
@@ -195,6 +195,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         query_secret = "query-secret-credential-123456"
         result = search_project_memory("deployment architecture api_key=" + query_secret)
         rendered = str(result)
+        self.assertNotIn("title", result["results"][0])
         for secret in (title_secret, pem_secret, query_secret):
             self.assertNotIn(secret, rendered)
 
@@ -2854,6 +2855,39 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     values = preserved if isinstance(preserved, tuple) else (preserved,)
                     for value in values:
                         self.assertIn(value, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_mixed_scope_conversation_title_is_not_returned(self, get_conversation, list_conversations):
+        unassociated_title = "PERSONAL_UNASSOCIATED_CONVERSATION_TITLE_SENTINEL"
+        list_conversations.return_value = [{"id": "mixed-scope"}]
+        get_conversation.return_value = {
+            "title": unassociated_title,
+            "updated_at": "2026-12-08",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": "Private planning notes from an unassociated conversation.",
+                },
+                {
+                    "role": "user",
+                    "project_key": "my-ai-agent",
+                    "content": "My AI Agent deployment architecture and checkpoint recovery notes.",
+                },
+            ],
+        }
+
+        result = search_project_memory("deployment architecture")
+
+        self.assertEqual(len(result["results"]), 1)
+        self.assertNotIn("title", result["results"][0])
+        self.assertNotIn(unassociated_title, str(result))
+        self.assertIn(
+            "deployment architecture",
+            result["results"][0]["excerpts"][0].casefold(),
+        )
+
+
 
 if __name__ == "__main__":
     unittest.main()

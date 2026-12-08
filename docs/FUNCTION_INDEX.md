@@ -764,8 +764,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
 | 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
 | 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
-| 135 | function | CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_coding_provider_context |
-
+| 135 | function | `CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_coding_provider_context` |
 
 ### `tests/test_coding_external.py`
 
@@ -1211,12 +1210,11 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2680 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
 | 2814 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
 | 2923 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped` |
-| 2991 | function | WorkplaceMemorySecurityTests.test_redacts_multiple_pgp_private_secret_and_subkey_blocks |
-| 3018 | function | WorkplaceMemorySecurityTests.test_unterminated_or_mismatched_pgp_footer_redacts_through_eof |
-| 3041 | function | WorkplaceMemorySecurityTests.test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved |
-| 3064 | function | WorkplaceMemorySecurityTests.test_snippet_redacts_pgp_material_before_before_inside_and_after_queries |
-| 3091 | function | WorkplaceMemorySecurityTests.test_pgp_private_material_never_reaches_final_memory_results |
-
+| 2991 | function | `WorkplaceMemorySecurityTests.test_redacts_multiple_pgp_private_secret_and_subkey_blocks` |
+| 3018 | function | `WorkplaceMemorySecurityTests.test_unterminated_or_mismatched_pgp_footer_redacts_through_eof` |
+| 3041 | function | `WorkplaceMemorySecurityTests.test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved` |
+| 3064 | function | `WorkplaceMemorySecurityTests.test_snippet_redacts_pgp_material_before_before_inside_and_after_queries` |
+| 3091 | function | `WorkplaceMemorySecurityTests.test_pgp_private_material_never_reaches_final_memory_results` |
 
 ### `tool_loading.py`
 

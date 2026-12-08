@@ -5,18 +5,24 @@ from storage import get_conversation, list_conversations
 
 PROJECT_KEY = "my-ai-agent"
 
+_CREDENTIAL_SEPARATOR = r"[_.\s-]*"
 _CREDENTIAL_NAMES = (
-    r"api[_-]?key|api[_-]?token|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"private[_-]?key|password|passwd|authorization|auth[_-]?token|"
-    r"secret[_-]?key|session[_-]?token|id[_-]?token|"
-    r"aws[_-]?secret[_-]?access[_-]?key|aws[_-]?session[_-]?token|"
-    r"aws[_-]?access[_-]?key[_-]?id"
+    rf"api{_CREDENTIAL_SEPARATOR}key|api{_CREDENTIAL_SEPARATOR}token|"
+    rf"access{_CREDENTIAL_SEPARATOR}token|refresh{_CREDENTIAL_SEPARATOR}token|"
+    rf"client{_CREDENTIAL_SEPARATOR}secret|private{_CREDENTIAL_SEPARATOR}key|"
+    rf"password|passwd|authorization|auth{_CREDENTIAL_SEPARATOR}token|"
+    rf"secret{_CREDENTIAL_SEPARATOR}key|session{_CREDENTIAL_SEPARATOR}token|"
+    rf"id{_CREDENTIAL_SEPARATOR}token|"
+    rf"aws{_CREDENTIAL_SEPARATOR}secret{_CREDENTIAL_SEPARATOR}access{_CREDENTIAL_SEPARATOR}key|"
+    rf"aws{_CREDENTIAL_SEPARATOR}session{_CREDENTIAL_SEPARATOR}token|"
+    rf"aws{_CREDENTIAL_SEPARATOR}access{_CREDENTIAL_SEPARATOR}key{_CREDENTIAL_SEPARATOR}id"
 )
 
 # Recognize compound credential names such as openai_api_key, google_api_key,
-# provider_api_key, x-api-key and x-auth-token.
+# provider_api_key, x-api-key and x-auth-token, including quoted keys with
+# whitespace or dot separators.
 _CREDENTIAL_KEY_PATTERN = (
-    r"(?:[A-Za-z0-9]+[_-]+)*(?:" + _CREDENTIAL_NAMES + r")"
+    r"(?:[A-Za-z0-9]+[_.\s-]+)*(?:" + _CREDENTIAL_NAMES + r")"
 )
 
 # Credential mapping keys are recognized without parsing arbitrary YAML.
@@ -288,6 +294,61 @@ def _yaml_parse_explicit_key(
     return None
 
 
+def _yaml_explicit_key_is_credential(
+    rest, lines=None, start_index=None, parent_indent=None
+):
+    """Fail closed when an unterminated quoted explicit key names a credential."""
+    key = _yaml_parse_explicit_key(
+        rest, lines, start_index, parent_indent
+    )
+    if key is not None:
+        return bool(_YAML_CREDENTIAL_KEY.fullmatch(key))
+
+    value = _yaml_strip_comment(rest).strip(" \t")
+    position = _yaml_skip_node_properties(value)
+    value = value[position:].strip(" \t")
+    if not value or value[0] not in {"'", '"'}:
+        return False
+
+    quote = value[0]
+    assembled = value[1:]
+    if lines is not None and start_index is not None:
+        for continuation_index in range(start_index + 1, len(lines)):
+            content, _ = _yaml_split_line(lines[continuation_index])
+            if not content.strip(" \t"):
+                continue
+            if content.lstrip(" \t").startswith("#"):
+                continue
+            leading = len(content) - len(content.lstrip(" \t"))
+            if (
+                parent_indent is not None
+                and _yaml_indentation_for_parent(content, parent_indent)
+                <= parent_indent
+            ):
+                break
+            fragment = content[leading:]
+            if quote == '"' and assembled.endswith("\\"):
+                assembled = assembled[:-1] + fragment
+            else:
+                assembled += " " + fragment
+            if _yaml_quoted_key_end(quote + assembled) is not None:
+                break
+
+    quoted = quote + assembled
+    end = _yaml_quoted_key_end(quoted)
+    if end is not None:
+        token = quoted[:end]
+        candidate = (
+            token[1:-1].replace("''", "'")
+            if quote == "'"
+            else _yaml_decode_double_quoted(token)
+        )
+    else:
+        candidate = assembled.rstrip("\\").strip()
+
+    return bool(candidate and _YAML_CREDENTIAL_KEY.fullmatch(candidate))
+
+
 def _yaml_sequence_payload(line):
     """Remove compact sequence prefixes and return the mapping-node column."""
     indent = len(line) - len(line.lstrip(" "))
@@ -506,9 +567,24 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
             index += 1
             continue
 
+        if content.lstrip(" \t").startswith("#"):
+            index += 1
+            continue
+
         indent = _yaml_indentation_for_parent(content, parent_indent)
         if indent <= parent_indent:
-            return body_start
+            _sibling_indent, sibling_rest, _ = _yaml_sequence_payload(content)
+            sibling_candidate = sibling_rest.lstrip(" \t")
+            structural_sibling = bool(
+                _yaml_parse_mapping_entry(sibling_rest)
+                or sibling_candidate.startswith(("?", ":"))
+                or content.lstrip(" \t").startswith("- ")
+                or (
+                    not content.startswith((" ", "\t"))
+                    and _yaml_strip_comment(content).strip() in {"---", "..."}
+                )
+            )
+            return body_start if structural_sibling else len(lines)
 
         first_indent = indent
         break
@@ -931,6 +1007,7 @@ def _yaml_collect_credential_aliases(lines):
     """Return exact anchor definitions referenced by credentials and aliased credential keys."""
     credential_anchor_lines = set()
     explicit_credential_key_lines = set()
+    implicit_credential_key_lines = set()
     full_text = "".join(lines)
 
     line_starts = []
@@ -992,6 +1069,65 @@ def _yaml_collect_credential_aliases(lines):
                         pending_explicit_indent,
                         _yaml_block_scalar_indent(explicit_value),
                     )
+                elif not _yaml_empty_value(explicit_value):
+                    cleaned_value = _yaml_strip_comment(
+                        explicit_value
+                    ).strip(" \t")
+                    property_position = _yaml_skip_node_properties(
+                        cleaned_value
+                    )
+                    candidate = cleaned_value[property_position:].strip(
+                        " \t"
+                    )
+                    if candidate and not candidate.startswith(
+                        ("[", "{", "'", '"', "|", ">", "*")
+                    ):
+                        scalar_end = _yaml_indented_subtree_end(
+                            lines, line_index + 1, pending_explicit_indent
+                        )
+                        scalar_text_lines.update(
+                            range(line_index + 1, min(scalar_end, len(lines)))
+                        )
+                else:
+                    continuation = _yaml_find_continuation_block_scalar(
+                        lines, line_index, pending_explicit_indent
+                    )
+                    if continuation is not None and continuation[0] == "block":
+                        mask_block_body(
+                            continuation[1],
+                            pending_explicit_indent,
+                            continuation[3],
+                        )
+                    elif continuation is not None and continuation[0] == "node":
+                        node_content, _ = _yaml_split_line(
+                            lines[continuation[1]]
+                        )
+                        leading = len(node_content) - len(
+                            node_content.lstrip(" \t")
+                        )
+                        node_cleaned = _yaml_strip_comment(
+                            node_content[leading:]
+                        ).strip(" \t")
+                        node_position = _yaml_skip_node_properties(
+                            node_cleaned
+                        )
+                        node_candidate = node_cleaned[node_position:].strip(
+                            " \t"
+                        )
+                        if node_candidate and not node_candidate.startswith(
+                            ("[", "{", "'", '"', "|", ">", "*")
+                        ):
+                            scalar_end = _yaml_indented_subtree_end(
+                                lines,
+                                continuation[1] + 1,
+                                pending_explicit_indent,
+                            )
+                            scalar_text_lines.update(
+                                range(
+                                    continuation[1] + 1,
+                                    min(scalar_end, len(lines)),
+                                )
+                            )
                 pending_explicit_indent = None
             elif parent_indent > pending_explicit_indent:
                 continue
@@ -1223,7 +1359,14 @@ def _yaml_collect_credential_aliases(lines):
                 )
                 if key and key.startswith("*"):
                     key = current_anchor_values.get(key[1:], key)
-                if key and _YAML_CREDENTIAL_KEY.fullmatch(key):
+                is_credential = bool(
+                    key and _YAML_CREDENTIAL_KEY.fullmatch(key)
+                )
+                if not is_credential:
+                    is_credential = _yaml_explicit_key_is_credential(
+                        rest, lines, index, marker_indent
+                    )
+                if is_credential:
                     pending["credential"] = True
                     explicit_credential_key_lines.add(
                         pending["line_index"]
@@ -1252,6 +1395,10 @@ def _yaml_collect_credential_aliases(lines):
             is_credential = bool(
                 key and _YAML_CREDENTIAL_KEY.fullmatch(key)
             )
+            if not is_credential and not inline:
+                is_credential = _yaml_explicit_key_is_credential(
+                    key_tail, lines, index, parent_indent
+                )
 
             if is_credential:
                 explicit_credential_key_lines.add(index)
@@ -1267,10 +1414,22 @@ def _yaml_collect_credential_aliases(lines):
             continue
 
         entry = _yaml_parse_mapping_entry(rest)
-        if entry and _YAML_CREDENTIAL_KEY.fullmatch(entry[0]):
-            collect_value(index, parent_indent, entry[2])
+        if entry:
+            resolved_key = entry[0]
+            if resolved_key.startswith("*"):
+                resolved_key = current_anchor_values.get(
+                    resolved_key[1:], resolved_key
+                )
+            if _YAML_CREDENTIAL_KEY.fullmatch(resolved_key):
+                if entry[0].startswith("*"):
+                    implicit_credential_key_lines.add(index)
+                collect_value(index, parent_indent, entry[2])
 
-    return credential_anchor_lines, explicit_credential_key_lines
+    return (
+        credential_anchor_lines,
+        explicit_credential_key_lines,
+        implicit_credential_key_lines,
+    )
 
 
 def _redact_yaml_block_scalars(value):
@@ -1278,9 +1437,11 @@ def _redact_yaml_block_scalars(value):
     lines = value.splitlines(keepends=True)
     output = []
     pending_explicit = None
-    credential_anchor_lines, explicit_credential_key_lines = (
-        _yaml_collect_credential_aliases(lines)
-    )
+    (
+        credential_anchor_lines,
+        explicit_credential_key_lines,
+        implicit_credential_key_lines,
+    ) = _yaml_collect_credential_aliases(lines)
     index = 0
 
     while index < len(lines):
@@ -1323,7 +1484,14 @@ def _redact_yaml_block_scalars(value):
                 key = _yaml_parse_explicit_key(
                     rest, lines, index, marker_indent
                 )
-                if key and _YAML_CREDENTIAL_KEY.fullmatch(key):
+                is_credential_key = bool(
+                    key and _YAML_CREDENTIAL_KEY.fullmatch(key)
+                )
+                if not is_credential_key:
+                    is_credential_key = _yaml_explicit_key_is_credential(
+                        rest, lines, index, marker_indent
+                    )
+                if is_credential_key:
                     pending_explicit["credential"] = True
 
                 output.append(original)
@@ -1351,6 +1519,10 @@ def _redact_yaml_block_scalars(value):
             is_credential = bool(
                 key and _YAML_CREDENTIAL_KEY.fullmatch(key)
             )
+            if not is_credential and not inline:
+                is_credential = _yaml_explicit_key_is_credential(
+                    key_tail, lines, index, parent_indent
+                )
             if index in explicit_credential_key_lines:
                 is_credential = True
 
@@ -1394,6 +1566,7 @@ def _redact_yaml_block_scalars(value):
         if entry:
             is_credential = bool(
                 _YAML_CREDENTIAL_KEY.fullmatch(entry[0])
+                or index in implicit_credential_key_lines
             )
             referenced_anchor = index in credential_anchor_lines
 

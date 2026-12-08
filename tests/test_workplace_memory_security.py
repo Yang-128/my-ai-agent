@@ -3740,5 +3740,91 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertNotIn(tail, json.dumps(after_result, ensure_ascii=False))
 
 
+        # F-01 discriminating reproducer: the shortened-dash nested BEGIN is
+        # followed by exactly one canonical END. The old parser missed the
+        # nested opener and therefore stopped at this only footer, exposing
+        # the outer payload and all text after it.
+        f01_public_material = "F01_PUBLIC_KEY_MATERIAL_PRESERVE_SENTINEL"
+        f01_public_block = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
+            + f01_public_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
+        )
+        f01_private_region = (
+            "SAFE_BEFORE_F01\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "F01_OUTER_PRIVATE_BEFORE_NESTED\n"
+            "----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "F01_NESTED_PRIVATE_MATERIAL\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "F01_OUTER_PRIVATE_AFTER_INNER_FOOTER\n"
+            "F01_TRAILING_POST_FOOTER\n"
+        )
+        self.assertEqual(
+            f01_private_region.count("-----END PGP PRIVATE KEY BLOCK-----"), 1
+        )
+        f01_source = f01_public_block + f01_private_region
+        f01_private_sentinels = (
+            "F01_OUTER_PRIVATE_BEFORE_NESTED",
+            "F01_NESTED_PRIVATE_MATERIAL",
+            "F01_OUTER_PRIVATE_AFTER_INNER_FOOTER",
+            "F01_TRAILING_POST_FOOTER",
+        )
+
+        f01_redacted = _redact(f01_source)
+        self.assertIn("SAFE_BEFORE_F01", f01_redacted)
+        self.assertIn(f01_public_block, f01_redacted)
+        self.assertTrue(f01_redacted.endswith("[REDACTED_PRIVATE_KEY]"))
+        for sentinel in f01_private_sentinels:
+            self.assertNotIn(sentinel, f01_redacted)
+
+        f01_before_snippet = _snippet(f01_source, ["safe_before_f01"])
+        f01_nested_snippet = _snippet(
+            f01_source, ["f01_nested_private_material"]
+        )
+        f01_after_footer_snippet = _snippet(
+            f01_source, ["f01_outer_private_after_inner_footer"]
+        )
+        f01_trailing_snippet = _snippet(
+            f01_source, ["f01_trailing_post_footer"]
+        )
+        self.assertIn("SAFE_BEFORE_F01", f01_before_snippet)
+        self.assertIn(f01_public_material, f01_before_snippet)
+        self.assertEqual(f01_nested_snippet, "")
+        self.assertEqual(f01_after_footer_snippet, "")
+        self.assertEqual(f01_trailing_snippet, "")
+        for snippet in (
+            f01_before_snippet,
+            f01_nested_snippet,
+            f01_after_footer_snippet,
+            f01_trailing_snippet,
+        ):
+            for sentinel in f01_private_sentinels:
+                self.assertNotIn(sentinel, snippet)
+
+        with patch(
+            "workplace_memory.list_project_memory_messages",
+            return_value=[{
+                "conversation_id": "f01-shortened-dash-single-footer",
+                "role": "user",
+                "content": "deployment architecture " + f01_source,
+                "created_at": "2026-12-08T13:30:00+00:00",
+            }],
+        ):
+            f01_result = search_project_memory("deployment architecture")
+        f01_result_rendered = repr(f01_result)
+        f01_serialized = json.dumps(f01_result, ensure_ascii=False)
+        for sentinel in f01_private_sentinels:
+            self.assertNotIn(sentinel, f01_result_rendered)
+        self.assertIn("SAFE_BEFORE_F01", f01_result_rendered)
+        self.assertIn("SAFE_BEFORE_F01", f01_serialized)
+        self.assertIn(f01_public_material, f01_serialized)
+        self.assertIn("-----BEGIN PGP PUBLIC KEY BLOCK-----", f01_serialized)
+        self.assertIn("-----END PGP PUBLIC KEY BLOCK-----", f01_serialized)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", f01_serialized)
+        for sentinel in f01_private_sentinels:
+            self.assertNotIn(sentinel, f01_serialized)
+
+
 if __name__ == "__main__":
     unittest.main()

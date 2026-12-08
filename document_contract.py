@@ -1,5 +1,6 @@
 """Host-side request contracts and verification for chat-created files."""
 import csv
+from collections import Counter
 import html
 from html.parser import HTMLParser
 import io
@@ -80,6 +81,11 @@ _DESTINATION_INTRO = re.compile(
 )
 _SOURCE_INTRO = re.compile(
     r"\b(?:from|based\s+on|using|with\s+the\s+source|source\s+format)\b",
+    re.IGNORECASE,
+)
+_CONTENT_INTRO = re.compile(
+    r"\b(?:about|regarding|covering|containing|including|describing|explaining|"
+    r"focused\s+on|on\s+the\s+topic\s+of)\b",
     re.IGNORECASE,
 )
 _CLAUSE_END = re.compile(r"[.!?;\n]")
@@ -187,6 +193,9 @@ def document_request_contract(message):
         else:
             source = _SOURCE_INTRO.search(text, action.end(), segment_end)
             limit = source.start() if source else segment_end
+            content_intro = _CONTENT_INTRO.search(text, action.end(), limit)
+            if content_intro:
+                limit = content_intro.start()
             target_candidates = [item for item in candidates if item[0] < limit]
 
         # Count each target format independently. Repeated target mentions
@@ -386,24 +395,42 @@ def _expected_values(fmt, expected_content):
 
 def _require_expected_values(expected_values, actual_text, fmt):
     actual_tokens = re.findall(r"\w+", str(actual_text or "").casefold())
-    required_counts = {}
-    for value in expected_values:
-        tokens = tuple(re.findall(r"\w+", str(value or "").casefold()))
-        if tokens:
-            required_counts[tokens] = required_counts.get(tokens, 0) + 1
-
-    available_counts = {}
-    for phrase in required_counts:
-        size = len(phrase)
-        available_counts[phrase] = sum(
-            tuple(actual_tokens[index:index + size]) == phrase
-            for index in range(max(0, len(actual_tokens) - size + 1))
+    missing = []
+    if fmt == "pdf":
+        # LongTable can repeat its header while splitting one oversized row.
+        # That inserts valid header tokens between segments of a single cell,
+        # so PDF preservation is checked by token multiplicity rather than by
+        # requiring every source row/cell to remain one contiguous text run.
+        required_counts = Counter(
+            token
+            for value in expected_values
+            for token in re.findall(r"\w+", str(value or "").casefold())
         )
-    missing = [
-        " ".join(phrase)
-        for phrase, count in required_counts.items()
-        for _ in range(max(0, count - available_counts[phrase]))
-    ]
+        available_counts = Counter(actual_tokens)
+        missing = [
+            token
+            for token, count in required_counts.items()
+            for _ in range(max(0, count - available_counts[token]))
+        ]
+    else:
+        required_counts = {}
+        for value in expected_values:
+            tokens = tuple(re.findall(r"\w+", str(value or "").casefold()))
+            if tokens:
+                required_counts[tokens] = required_counts.get(tokens, 0) + 1
+
+        available_counts = {}
+        for phrase in required_counts:
+            size = len(phrase)
+            available_counts[phrase] = sum(
+                tuple(actual_tokens[index:index + size]) == phrase
+                for index in range(max(0, len(actual_tokens) - size + 1))
+            )
+        missing = [
+            " ".join(phrase)
+            for phrase, count in required_counts.items()
+            for _ in range(max(0, count - available_counts[phrase]))
+        ]
     if missing:
         preview = ", ".join(repr(value[:48]) for value in missing[:3])
         raise ValueError(

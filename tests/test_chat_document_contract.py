@@ -246,6 +246,32 @@ class DocumentRequestContractTests(unittest.TestCase):
                 fetched,
             )
 
+    def test_research_source_url_without_displayed_title_is_rejected(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        sources = extract_research_source_references(
+            "mcp_web_search",
+            json.dumps({
+                "results": [{
+                    "title": "Official District Calendar",
+                    "url": "https://district.example/calendar",
+                }],
+            }),
+        )
+        with self.assertRaisesRegex(ValueError, "titled Markdown citation link"):
+            validate_research_document_sources(
+                (
+                    "# Research report\n\n"
+                    "## Sources\n\n"
+                    "https://district.example/calendar"
+                ),
+                "Research the district calendar and create a cited report.",
+                sources,
+            )
+
     def test_user_supplied_url_requires_a_matching_explicit_source_title(self):
         from document_contract import validate_research_document_sources
 

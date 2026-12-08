@@ -829,7 +829,18 @@ def validate_research_document_sources(content, user_message, source_references)
             f"{preview}{suffix}. Retrieve these sources or remove the unsupported citations."
         )
 
-    for link in _markdown_source_links(content):
+    source_links = _markdown_source_links(content)
+    labelled_urls = {link["url"] for link in source_links}
+    unlabelled = sorted(cited_urls - labelled_urls)
+    if unlabelled:
+        preview = ", ".join(unlabelled[:3])
+        raise ValueError(
+            "Every research source URL must appear as a titled Markdown citation link; "
+            "bare or unlabelled URLs cannot establish source-title integrity: "
+            f"{preview}. Add a descriptive [source title](URL) citation."
+        )
+
+    for link in source_links:
         url = link["url"]
         label = link["label"]
         normalized_label = _normalise_source_label(label)

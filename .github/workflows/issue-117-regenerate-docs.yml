@@ -5,7 +5,12 @@ on:
     branches:
       - agent-a/issue-117-pdf-chat-contract
     paths:
-      - "scripts/generate_code_map.py"
+      - "**"
+      - "!docs/REPOSITORY_MAP.md"
+      - "!docs/FUNCTION_INDEX.md"
+      - "!docs/DEPENDENCY_MAP.md"
+      - "!docs/FEATURE_CODE_MAP.md"
+      - "!.github/workflows/issue-117-regenerate-docs.yml"
 
 permissions:
   contents: write

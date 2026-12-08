@@ -341,6 +341,20 @@ def _expected_values(fmt, expected_content):
         parser = _VisibleTextParser()
         parser.feed(expected_content)
         return parser.parts
+    if fmt in {"pdf", "docx"}:
+        # The writer renders Markdown headings/lists into plain text.
+        values = []
+        for line in expected_content.splitlines():
+            value = line.strip()
+            value = re.sub(r"^#{1,6}\\s+", "", value)
+            value = re.sub(r"^[-*]\\s+", "", value)
+            value = re.sub(r"^\\d+[.)]\\s+", "", value)
+            value = re.sub(r"\\*\\*(.*?)\\*\\*", r"\\1", value)
+            value = re.sub(r"__(.*?)__", r"\\1", value)
+            value = value.replace("`", "")
+            if value:
+                values.append(value)
+        return values
     return [expected_content]
 
 
@@ -764,7 +778,7 @@ def build_document_completion_reply(request_contract, outcomes):
             )
             reason = " ".join(reason.split())[:700]
             label = FORMAT_LABELS.get(fmt, fmt.upper())
-            suffix = f" ({count} remaining)" if count > 1 else ""
+            suffix = f" ({count} remaining)"
             lines.append(f"- **{label}**{suffix} — {reason}")
 
     return "\n\n".join(lines)

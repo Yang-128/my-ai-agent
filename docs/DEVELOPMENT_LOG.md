@@ -1,3 +1,9 @@
+## 2026-12-08 — Workplace-memory integration CI validation
+
+- Exact integrated source/documentation head `6d5800daa360bed348b6918476b8ef0a9692cfad` passed GitHub Actions Project checks: push run [#48018276675](https://github.com/Yang-128/my-ai-agent/actions/runs/48018276675) and pull-request run [#48018280801](https://github.com/Yang-128/my-ai-agent/actions/runs/48018280801).
+- Both runs executed `python scripts/check.py`; unittest discovery reported `Ran 320 tests` followed by `OK`. This includes the workplace-memory sanitizer/retrieval suite, storage migration and projection tests, chat composer tests, retry-association regression, and coding-chain opt-in and one-run consumption regressions.
+- Independent security re-review of the integrated tree remains required before merge. This validation is CI evidence, not security approval or merge authorization.
+
 
 ## 2026-12-08 — Workplace-memory integration CI and one-run opt-in hardening
 

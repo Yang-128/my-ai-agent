@@ -1,3 +1,9 @@
+## 2026-12-08 — Preserve edited retry compatibility without inheriting project scope
+
+- The first retry-attachment implementation also rejected edited unsaved retry text. CI exposed an existing supported path in `tests/test_intent_recovery_review_regressions.py` that uses `retry_without_saving` to try a changed prompt with a new transient document.
+- Adjusted the boundary: only a text-matched retry inherits the persisted project key and is subject to strict attachment identity checks. Edited/nonmatching unsaved retries retain their existing transient document behavior but explicitly receive no inherited project association. This preserves compatibility without allowing new content to be stored as project-associated.
+- Exact-head validation is rerunning after this compatibility correction.
+
 ## 2026-12-08 — Retry attachment identity and coding-memory prompt hardening
 
 - Addressed Agent B Finding B1/R1: `retry_without_saving` now requires the submitted text to match the latest persisted user message. The handler loads the persisted document and project metadata alongside images; omitted attachments reuse the persisted snapshot, while different image payloads, document paths or document contents return HTTP 409 before provider execution.

@@ -87,7 +87,7 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertEqual(
             document_request_contract("Convert this DOCX to PDF."),
-            {"requested": True, "formats": ("pdf",)},
+            {"requested": True, "formats": ("pdf",), "artifacts": ("pdf",)},
         )
         self.assertEqual(
             document_request_contract("Create a report from this DOCX."),

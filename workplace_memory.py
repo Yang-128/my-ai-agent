@@ -1,7 +1,7 @@
 """Bounded retrieval of explicitly associated project messages."""
 import re
 from bisect import bisect_right
-from storage import get_conversation, list_conversations
+from storage import list_project_memory_messages
 
 PROJECT_KEY = "my-ai-agent"
 
@@ -2426,39 +2426,49 @@ def search_project_memory(query, *, issue_number=None, limit=5):
     terms = list(dict.fromkeys(re.findall(r"\w+", query.casefold())))
     if not terms:
         raise ValueError("Query contains no searchable terms.")
-    matches = []
-    for item in list_conversations(include_metadata=False):
-        data = get_conversation(item["id"], include_project_metadata=True)
-        if not data:
+
+    # Storage filters by project_key before reading content and does not select
+    # image or document payloads.
+    matches_by_conversation = {}
+    for message in list_project_memory_messages(PROJECT_KEY):
+        if message.get("role") not in {"user", "assistant"}:
             continue
-        candidates, score, latest_project_match_at = [], 0, ""
-        for message in data.get("messages", []):
-            if message.get("role") not in {"user", "assistant"}:
-                continue
-            if message.get("project_key") != PROJECT_KEY:
-                continue
-            content = str(message.get("content") or "")
-            lowered = content.casefold()
-            overlap = sum(term in lowered for term in terms)
-            if not overlap:
-                continue
-            issue_bonus = 8 if issue_number and re.search(
-                rf"(?i)(?:issue\s*)?#\s*{issue_number}\b", content
-            ) else 0
-            score += overlap * 3 + issue_bonus
-            message_created_at = str(message.get("created_at") or "")
-            if message_created_at > latest_project_match_at:
-                latest_project_match_at = message_created_at
-            excerpt = _snippet(content, terms)
-            if excerpt:
-                candidates.append((overlap + issue_bonus, f"{message['role']}: {excerpt}"))
-        if candidates and score:
-            candidates.sort(key=lambda value: value[0], reverse=True)
-            matches.append({
-                "project_match_at": latest_project_match_at,
-                "score": score,
-                "excerpts": [value[1] for value in candidates[:2]],
-            })
+        content = str(message.get("content") or "")
+        lowered = content.casefold()
+        overlap = sum(term in lowered for term in terms)
+        if not overlap:
+            continue
+        issue_bonus = 8 if issue_number and re.search(
+            rf"(?i)(?:issue\s*)?#\s*{issue_number}\b", content
+        ) else 0
+        conversation_id = message["conversation_id"]
+        match = matches_by_conversation.setdefault(
+            conversation_id,
+            {"candidates": [], "score": 0, "project_match_at": ""},
+        )
+        match["score"] += overlap * 3 + issue_bonus
+        message_created_at = str(message.get("created_at") or "")
+        if message_created_at > match["project_match_at"]:
+            match["project_match_at"] = message_created_at
+        excerpt = _snippet(content, terms)
+        if excerpt:
+            match["candidates"].append(
+                (overlap + issue_bonus, f"{message['role']}: {excerpt}")
+            )
+
+    matches = []
+    for match in matches_by_conversation.values():
+        if not match["candidates"] or not match["score"]:
+            continue
+        candidates = sorted(
+            match["candidates"], key=lambda value: value[0], reverse=True
+        )
+        matches.append({
+            "project_match_at": match["project_match_at"],
+            "score": match["score"],
+            "excerpts": [value[1] for value in candidates[:2]],
+        })
+
     matches.sort(
         key=lambda value: (value["score"], value["project_match_at"]),
         reverse=True,

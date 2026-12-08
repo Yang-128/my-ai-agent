@@ -15,6 +15,8 @@ from pydantic import BaseModel
 
 from storage import (
     get_conversation,
+    get_latest_user_message,
+    get_project_conversation,
     save_message,
     record_usage,
     record_turn_usage,
@@ -44,6 +46,10 @@ from gmail_digest import (
 
 
 router = APIRouter()
+PROJECT_SCOPED_HISTORY_TOOLS = frozenset({
+    "mcp_search_conversations",
+    "mcp_get_conversation_history",
+})
 
 
 def _build_execution_messages(conversation):
@@ -553,35 +559,42 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
 @router.post("/api/chat")
 def chat(request: ChatRequest):
-    conversation = get_conversation(
-        request.conversation_id,
-        include_documents=request.retry_without_saving,
-        include_project_metadata=True,
-    )
-
-    if not conversation:
-        raise HTTPException(status_code=404, detail="Conversation not found")
-
     message = request.message.strip()
     project_key_for_turn = request.project_key
     retry_user_message = None
     retry_matches_persisted_turn = False
     if request.retry_without_saving:
-        retry_user_message = next(
-            (item for item in reversed(conversation.get("messages", []))
-             if item.get("role") == "user"),
-            None,
+        retry_user_message = get_latest_user_message(request.conversation_id)
+        if not retry_user_message:
+            raise HTTPException(
+                status_code=409,
+                detail="There is no persisted user message to retry.",
+            )
+        retry_matches_persisted_turn = (
+            str(retry_user_message.get("content") or "").strip() == message
         )
-        retry_matches_persisted_turn = bool(
-            retry_user_message
-            and str(retry_user_message.get("content") or "").strip() == message
-        )
-        # An edited, unsaved retry is not the same persisted turn and must
-        # never inherit its project association.
+        # Edited, unsaved text is a replacement for this execution only; it
+        # never inherits the persisted turn's project association.
         project_key_for_turn = (
             retry_user_message.get("project_key")
             if retry_matches_persisted_turn else None
         )
+
+    if project_key_for_turn:
+        conversation = get_project_conversation(
+            request.conversation_id,
+            project_key_for_turn,
+            include_documents=request.retry_without_saving,
+        )
+    else:
+        conversation = get_conversation(
+            request.conversation_id,
+            include_documents=request.retry_without_saving,
+        )
+
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
     images = validate_images(request.images)
 
     if not message and not images:
@@ -739,16 +752,49 @@ def chat(request: ChatRequest):
                 + "\n".join(f"- {answer}" for answer in answers)
             )
 
-    # Load private attachment metadata only for execution. The public
-    # conversation endpoint deliberately omits document contents.
-    updated = get_conversation(request.conversation_id, include_documents=True)
-    if document and request.retry_without_saving and not retry_matches_persisted_turn:
-        last_user_message = next(
-            (item for item in reversed(updated["messages"]) if item["role"] == "user"),
+    # Project-scoped turns execute against the same filtered transcript used
+    # for intent assessment. Ordinary turns retain full conversation history.
+    if request.retry_without_saving:
+        source_messages = conversation.get("messages", [])
+        last_user_index = next(
+            (
+                index for index in range(len(source_messages) - 1, -1, -1)
+                if source_messages[index].get("role") == "user"
+            ),
             None,
         )
-        if last_user_message and not last_user_message.get("document"):
-            last_user_message["document"] = document
+        if last_user_index is None:
+            raise HTTPException(
+                status_code=409,
+                detail="There is no persisted user message to retry.",
+            )
+        updated = {
+            **conversation,
+            "messages": [
+                dict(item) for item in source_messages[:last_user_index + 1]
+            ],
+        }
+        retry_turn = updated["messages"][-1]
+        retry_turn["content"] = message
+        retry_turn["images"] = images
+        retry_turn["document"] = document
+        if not retry_matches_persisted_turn:
+            retry_turn["project_key"] = None
+    elif project_key_for_turn:
+        updated = get_project_conversation(
+            request.conversation_id,
+            project_key_for_turn,
+            include_documents=True,
+        )
+    else:
+        # Load private attachment metadata only for execution. Public
+        # conversation reads deliberately omit document contents.
+        updated = get_conversation(
+            request.conversation_id, include_documents=True
+        )
+
+    if not updated:
+        raise HTTPException(status_code=404, detail="Conversation not found")
     messages = _build_execution_messages(updated)
 
     run_id = str(uuid.uuid4())
@@ -776,6 +822,12 @@ def chat(request: ChatRequest):
                 step_id="tool-selection", detail="Select relevant capabilities",
             )
             all_tool_definitions = get_all_tool_definitions()
+            if project_key_for_turn:
+                all_tool_definitions = [
+                    tool for tool in all_tool_definitions
+                    if tool.get("function", {}).get("name")
+                    not in PROJECT_SCOPED_HISTORY_TOOLS
+                ]
             registered_names = {
                 tool["function"]["name"]
                 for tool in all_tool_definitions
@@ -988,6 +1040,13 @@ def chat(request: ChatRequest):
                 ),
             }
 
+            if project_key_for_turn:
+                system_message["content"] += (
+                    " This is a project-scoped turn. Only the explicitly "
+                    "project-associated transcript is available; do not search "
+                    "or retrieve unrelated conversation histories."
+                )
+
             history_intent = re.search(
                 r"\b(previous|prior|earlier|past|last)\s+"
                 r"(conversation|chat|discussion)|"
@@ -997,7 +1056,7 @@ def chat(request: ChatRequest):
                 re.I,
             )
 
-            if history_intent:
+            if history_intent and not project_key_for_turn:
                 stop_words = {
                     "previous", "prior", "earlier", "past", "last",
                     "conversation", "conversations", "discussion",

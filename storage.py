@@ -192,6 +192,13 @@ def init_db():
         if "project_key" not in columns:
             db.execute("ALTER TABLE messages ADD COLUMN project_key TEXT")
 
+        # Partial index keeps project-scoped lookups away from unrelated messages.
+        db.execute(
+            """CREATE INDEX IF NOT EXISTS idx_messages_project_scope
+               ON messages(project_key, conversation_id, id)
+               WHERE project_key IS NOT NULL"""
+        )
+
         if db.execute("PRAGMA user_version").fetchone()[0] == 0:
             # Reconstruct only titles that match the old automatic 45-character prefix.
             candidates = {
@@ -330,6 +337,88 @@ def get_conversation(
                 item["document"] = None
         result["messages"].append(item)
     return result
+
+
+def get_latest_user_message(conversation_id):
+    """Fetch only the latest persisted user turn, including its private attachments."""
+    with connect() as db:
+        row = db.execute(
+            """SELECT role, content, images, document, project_key
+               FROM messages
+               WHERE conversation_id = ? AND role = 'user'
+               ORDER BY id DESC LIMIT 1""",
+            (conversation_id,),
+        ).fetchone()
+
+    if not row:
+        return None
+
+    item = dict(row)
+    try:
+        item["images"] = json.loads(item.get("images") or "[]")
+    except (TypeError, ValueError):
+        item["images"] = []
+    try:
+        item["document"] = json.loads(item.get("document") or "null")
+    except (TypeError, ValueError):
+        item["document"] = None
+    return item
+
+
+def get_project_conversation(conversation_id, project_key, *, include_documents=False):
+    """Load only messages explicitly associated with the requested project."""
+    if project_key != "my-ai-agent":
+        raise ValueError("Unsupported project scope.")
+
+    with connect() as db:
+        conversation = db.execute(
+            "SELECT id FROM conversations WHERE id = ?",
+            (conversation_id,),
+        ).fetchone()
+        if not conversation:
+            return None
+
+        message_columns = "role, content, images, project_key"
+        if include_documents:
+            message_columns += ", document"
+        rows = db.execute(
+            f"""SELECT {message_columns} FROM messages
+                WHERE conversation_id = ? AND project_key = ?
+                ORDER BY id""",
+            (conversation_id, project_key),
+        ).fetchall()
+
+    result = {"id": conversation["id"], "messages": []}
+    for row in rows:
+        item = dict(row)
+        try:
+            item["images"] = json.loads(item.get("images") or "[]")
+        except (TypeError, ValueError):
+            item["images"] = []
+        if include_documents:
+            try:
+                item["document"] = json.loads(item.get("document") or "null")
+            except (TypeError, ValueError):
+                item["document"] = None
+        result["messages"].append(item)
+    return result
+
+
+def list_project_memory_messages(project_key):
+    """Return only project-associated text metadata required for memory search."""
+    if project_key != "my-ai-agent":
+        raise ValueError("Unsupported project scope.")
+
+    with connect() as db:
+        rows = db.execute(
+            """SELECT conversation_id, role, content, created_at
+               FROM messages
+               WHERE project_key = ?
+                 AND role IN ('user', 'assistant')
+               ORDER BY conversation_id, id""",
+            (project_key,),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def save_message(

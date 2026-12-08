@@ -3371,9 +3371,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
              "-----eNd PgP SeCrEt SuBkEy BlOcK-----"),
             ("private-subkey-internal-spaces", "-----BEGIN P G P P R I V A T E S U B K E Y B L O C K-----",
              "-----END PGP PRIVATE SUBKEY BLOCK-----"),
-            ("private-internal-tab", "-----BEGIN PGP PRIV\\tATE KEY BLOCK-----",
+            ("private-internal-tab", "-----BEGIN PGP PRIV\tATE KEY BLOCK-----",
              "-----END PGP PRIVATE KEY BLOCK-----"),
-            ("block-internal-form-feed", "-----BEGIN PGP PRIVATE KEY BLO\\fCK-----",
+            ("block-internal-form-feed", "-----BEGIN PGP PRIVATE KEY BLO\fCK-----",
              "-----END PGP PRIVATE KEY BLOCK-----"),
         )
         public_material = "PGP_MALFORMED_BEGIN_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
@@ -3438,9 +3438,9 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         # not a replacement closing delimiter for the original private block.
         public_material = "PGP_NESTED_DASH_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
         public_block = (
-            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n"
-            + public_material + "\\n"
-            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
+            + public_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
         )
         for dash_count in (0, 1, 2, 3, 4, 6):
             with self.subTest(nested_begin_dash_count=dash_count):
@@ -3452,14 +3452,14 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 following = f"PGP_NESTED_DASH_FOLLOWING_{dash_count}_SENTINEL"
                 nested_opening = "-" * dash_count + "BEGIN PGP PRIVATE KEY BLOCK-----"
                 source = (
-                    before + "\\n" + public_block
-                    + "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-                    + outer + "\\n" + nested_opening + "\\n"
-                    + inner + "\\n"
-                    "-----END PGP PRIVATE KEY BLOCK-----\\n"
-                    + after_inner + "\\n"
-                    "-----END PGP PRIVATE KEY BLOCK-----\\n"
-                    + after_outer + "\\n" + following
+                    before + "\n" + public_block
+                    + "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+                    + outer + "\n" + nested_opening + "\n"
+                    + inner + "\n"
+                    "-----END PGP PRIVATE KEY BLOCK-----\n"
+                    + after_inner + "\n"
+                    "-----END PGP PRIVATE KEY BLOCK-----\n"
+                    + after_outer + "\n" + following
                 )
 
                 rendered = _redact(source)
@@ -3495,10 +3495,10 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     self.assertNotIn(secret, serialized)
 
         # LF, CRLF and bare CR keep the same conservative candidate behavior.
-        for newline in ("\\n", "\\r\\n", "\\r"):
+        for newline in ("\n", "\r\n", "\r"):
             private = "PGP_OBFUSCATED_NEWLINE_PRIVATE_SENTINEL_" + str(len(newline))
             tail = "PGP_OBFUSCATED_NEWLINE_TAIL_SENTINEL_" + str(len(newline))
-            opening = " \\t----BEGIN P.G.P PRIV.ATE K_EY BL.OCK----- \\t"
+            opening = " \t----BEGIN P.G.P PRIV.ATE K_EY BL.OCK----- \t"
             source = (
                 "SAFE_BEFORE_OBFUSCATED_NEWLINE" + newline
                 + opening + newline + private + newline
@@ -3517,28 +3517,28 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         public_after_valid_material = "PGP_PUBLIC_AFTER_VALID_PRIVATE_SENTINEL"
         public_after_malformed_material = "PGP_PUBLIC_AFTER_MALFORMED_PRIVATE_SENTINEL"
         public_before = (
-            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n" + public_before_material + "\\n"
-            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n" + public_before_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
         )
         valid_private = (
-            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-            "PGP_VALID_PRIVATE_BEFORE_MALFORMED_SENTINEL\\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "PGP_VALID_PRIVATE_BEFORE_MALFORMED_SENTINEL\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
         )
         public_after_valid = (
-            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n" + public_after_valid_material + "\\n"
-            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n" + public_after_valid_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
         )
         malformed_private = (
-            "-----BEGIN PGP PRIVATE K_EY BLOCK-----\\n"
-            "PGP_MULTIPLE_MALFORMED_BLOCKS_FIRST_SENTINEL\\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\\n"
-            "-----BEGIN P.G.P SECRET SUBKEY BLOCK-----\\n"
-            "PGP_MULTIPLE_MALFORMED_BLOCKS_SECOND_SENTINEL\\n"
+            "-----BEGIN PGP PRIVATE K_EY BLOCK-----\n"
+            "PGP_MULTIPLE_MALFORMED_BLOCKS_FIRST_SENTINEL\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "-----BEGIN P.G.P SECRET SUBKEY BLOCK-----\n"
+            "PGP_MULTIPLE_MALFORMED_BLOCKS_SECOND_SENTINEL\n"
         )
         public_after_malformed = (
-            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n" + public_after_malformed_material + "\\n"
-            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n" + public_after_malformed_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
         )
         source = (
             public_before + valid_private + public_after_valid

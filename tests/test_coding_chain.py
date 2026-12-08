@@ -196,9 +196,9 @@ class CodingChainTests(unittest.TestCase):
              "-----eNd PgP SeCrEt SuBkEy BlOcK-----"),
             ("private-subkey-internal-spaces", "-----BEGIN P G P P R I V A T E S U B K E Y B L O C K-----",
              "-----END PGP PRIVATE SUBKEY BLOCK-----"),
-            ("private-internal-tab", "-----BEGIN PGP PRIV\\tATE KEY BLOCK-----",
+            ("private-internal-tab", "-----BEGIN PGP PRIV\tATE KEY BLOCK-----",
              "-----END PGP PRIVATE KEY BLOCK-----"),
-            ("block-internal-form-feed", "-----BEGIN PGP PRIVATE KEY BLO\\fCK-----",
+            ("block-internal-form-feed", "-----BEGIN PGP PRIVATE KEY BLO\fCK-----",
              "-----END PGP PRIVATE KEY BLOCK-----"),
         )
         for name, opening, footer in malformed_openers:
@@ -225,15 +225,15 @@ class CodingChainTests(unittest.TestCase):
             following = f"PGP_CODING_PROVIDER_NESTED_FOLLOWING_{dash_count}_SENTINEL"
             malformed_opening = "-" * dash_count + "BEGIN PGP PRIVATE KEY BLOCK-----"
             content = (
-                "deployment architecture coding-memory nested malformed fixture\\n"
+                "deployment architecture coding-memory nested malformed fixture\n"
                 + public_block
-                + "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-                + outer + "\\n" + malformed_opening + "\\n"
-                + inner + "\\n"
-                "-----END PGP PRIVATE KEY BLOCK-----\\n"
-                + after_inner + "\\n"
-                "-----END PGP PRIVATE KEY BLOCK-----\\n"
-                + after_outer + "\\n" + following
+                + "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+                + outer + "\n" + malformed_opening + "\n"
+                + inner + "\n"
+                "-----END PGP PRIVATE KEY BLOCK-----\n"
+                + after_inner + "\n"
+                "-----END PGP PRIVATE KEY BLOCK-----\n"
+                + after_outer + "\n" + following
             )
             fixtures.append((
                 name, content, (outer, inner, after_inner, after_outer, following),

@@ -20,7 +20,6 @@ Inventory entries: **102** (tracked and visible untracked files).
 | `calendar_approval.py` | Python | Pending Google Calendar actions and approval handling. | tracked |
 | `chat.py` | Python | Chat API, streaming, provider calls, and tool orchestration. | tracked |
 | `dist/backend` | Other | Packaged backend executable for desktop distribution. | tracked |
-| `document_contract.py` | Python | Chat request format contract, document verification, and artifact result rendering. | tracked |
 | `docs/ARCHITECTURE.md` | Documentation | Implemented system components and architectural boundaries. | tracked |
 | `docs/CLEANUP_AUDIT.md` | Documentation | Cleanup findings, risks, and investigation candidates. | tracked |
 | `docs/DATA_FLOW.md` | Documentation | Main chat, approval, authentication, and tool execution flows. | tracked |
@@ -35,6 +34,7 @@ Inventory entries: **102** (tracked and visible untracked files).
 | `docs/PROVIDER_CREDENTIALS.md` | Documentation | Provider credentials. | tracked |
 | `docs/README.md` | Documentation | Documentation index and maintenance instructions. | tracked |
 | `docs/REPOSITORY_MAP.md` | Documentation | Generated file inventory with purpose and Git state. | tracked |
+| `document_contract.py` | Python | Chat request format contract, document verification, and artifact result rendering. | tracked |
 | `gmail_approval.py` | Python | Pending Gmail messages and attachment approval handling. | tracked |
 | `gmail_digest.py` | Python | Gmail digest. | tracked |
 | `intent_assessment.py` | Python | Provider-agnostic intent assessment and clarification recovery. | tracked |

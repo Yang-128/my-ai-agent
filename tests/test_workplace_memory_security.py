@@ -529,7 +529,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 self.assertNotIn("title-secret-123456", rendered)
                 self.assertEqual(result["query"], "deployment architecture")
                 self.assertTrue(result["results"])
-                self.assertIn("title", result["results"][0])
+                self.assertNotIn("title", result["results"][0])
                 self.assertTrue(result["results"][0]["excerpts"])
                 self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
 

@@ -1,3 +1,9 @@
+## 2026-12-08 — Align sanitizer regressions with title-free memory results
+
+- The first push workflow on the title-isolation fix exposed seven subcases in an existing sanitizer retrieval regression that still asserted the removed `title` result field was present.
+- Updated that assertion to require title omission while retaining the existing credential-redaction and safe-content-preservation checks. The new mixed-scope title regression remains unchanged.
+- Re-running both exact-head GitHub Actions workflows; the initial failed run is retained as validation history, not reported as a passing check.
+
 ## 2026-12-08 — Prevent conversation-title leakage across project-memory scopes
 
 - Addressed Agent B's medium-severity mixed-scope disclosure finding: `search_project_memory()` no longer reads or returns the conversation-level title. Project-memory result objects contain only the matching project-scoped excerpts and the existing non-title metadata.

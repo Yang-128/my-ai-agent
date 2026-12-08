@@ -555,7 +555,7 @@ def decide_extensions(request: ExtensionDecisionRequest):
 def chat(request: ChatRequest):
     conversation = get_conversation(
         request.conversation_id,
-        include_documents=True,
+        include_documents=request.retry_without_saving,
         include_project_metadata=True,
     )
 

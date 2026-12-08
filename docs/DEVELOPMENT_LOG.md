@@ -1,3 +1,9 @@
+## 2026-12-08 — Avoid loading conversation metadata in memory enumeration
+
+- Tightened the project-memory conversation enumerator to select conversation IDs only. Existing callers retain the default full metadata projection; workplace-memory retrieval explicitly requests the ID-only projection.
+- The per-conversation memory projection already selects only the conversation ID and matching message fields. Together, the listing and detail queries no longer load conversation titles or conversation-level activity timestamps into the memory retrieval path.
+- Added regressions for the ID-only enumeration contract and its use by project-memory retrieval. Refreshed the storage-test function-index line references and the feature/data-flow documentation.
+
 ## 2026-12-08 — Remove conversation activity metadata from project memory
 
 - Addressed Agent B finding F1: the internal project-memory storage projection now selects only the conversation ID and associated message fields, excluding conversation-level title and `updated_at`. It includes message-level `created_at` solely for internal ranking.

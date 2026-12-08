@@ -916,7 +916,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 25 | function | `StorageProjectMemoryTests.test_unassociated_message_defaults_to_no_project` |
 | 36 | function | `StorageProjectMemoryTests.test_migration_adds_project_key_without_losing_existing_message_data` |
 | 85 | function | `StorageProjectMemoryTests.test_project_metadata_is_not_exposed_by_default_conversation_projection` |
-| 106 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
+| 108 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
+
 ### `tests/test_project_memory_ui.py`
 
 | Line | Kind | Symbol |

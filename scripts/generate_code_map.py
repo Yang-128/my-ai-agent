@@ -488,6 +488,7 @@ def generate_feature_code_map():
         (r"^\s+def test_multiturn_clarification_restores_both_document_writers\b", "Exact multi-turn clarification reaches both authorized document writers"),
         (r"^\s+def test_third_format_rejection_is_never_attributed_to_both_requested_outputs\b", "Third-format rejection stays separate from each requested output's own state"),
         (r"^\s+def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary\b", "Unrelated assistant question cannot reach the writer or verifier"),
+        (r"^\s+def test_ordinary_assistant_question_does_not_create_task_provenance\b", "Ordinary assistant questions do not acquire task clarification provenance"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
         (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),
         (r"^\s+def test_research_document_rejects_fabricated_citation_before_writer_runs\b", "Unsupported citation rejected before writer invocation"),

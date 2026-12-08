@@ -35,6 +35,7 @@ class GeneratedCodeMapTests(unittest.TestCase):
         self.assertIn("Canonical metadata integrity digest", generated)
         self.assertIn("Third-format rejection stays separate from each requested output's own state", generated)
         self.assertIn("Unrelated assistant question cannot reach the writer or verifier", generated)
+        self.assertIn("Ordinary assistant questions do not acquire task clarification provenance", generated)
         self.assertIn("Mutated task IDs, origins, question/answer chains and latest answers fail closed", generated)
         self.assertIn("Clarification recovery and task-scope regression coverage", generated)
         self.assertIn("Exact multi-turn PDF/spreadsheet incident preserves original task and both answers", generated)

@@ -2399,7 +2399,7 @@ def _redact(value):
 
 
 def _snippet(content, terms):
-    # Redact before calculating offsets or clipping so a long PEM block cannot
+    # Redact before calculating offsets or clipping so PEM or PGP key blocks cannot
     # be sliced before its closing delimiter is seen.
     safe_content = _redact(content)
     lowered = safe_content.casefold()

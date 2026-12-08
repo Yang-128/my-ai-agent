@@ -136,9 +136,16 @@ class CodingChainTests(unittest.TestCase):
     def test_pgp_private_key_is_absent_from_opted_in_provider_request_messages(self):
         inner_sentinel = "PGP_CODING_PROVIDER_INNER_SENTINEL_987654321"
         outer_sentinel = "PGP_CODING_PROVIDER_OUTER_AFTER_INNER_SENTINEL_123456789"
-        content = (
+        public_material = "PGP_CODING_PROVIDER_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
+        public_block = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
+            + public_material + "\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\n"
+        )
+        nested_content = (
             "deployment architecture coding-memory fixture\n"
-            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + public_block
+            + "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
             "outer private material before nested armor\n"
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
             "Version: OpenPGP test implementation\n"
@@ -148,12 +155,44 @@ class CodingChainTests(unittest.TestCase):
             "-----END PGP PRIVATE KEY BLOCK-----\n"
             "deployment architecture follow-up context\n"
         )
-        memory_rows = [{
-            "conversation_id": "project-memory",
-            "role": "user",
-            "content": content,
-            "created_at": "2026-12-08T12:00:00+00:00",
-        }]
+        fixtures = [(
+            "nested-valid-looking-inner-footer",
+            nested_content,
+            (inner_sentinel, outer_sentinel),
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+        )]
+        malformed_openers = (
+            ("missing-space-after-begin", "-----BEGINPGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("missing-space-after-pgp", "-----BEGIN PGPPRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("short-begin-dashes", "----BEGIN PGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("long-begin-dashes", "------BEGIN PGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("short-end-dashes", "-----BEGIN PGP PRIVATE KEY BLOCK----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("private-key-separator", "-----BEGIN PGP PRIVATEKEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("secret-key-separator", "-----BEGIN PGP SECRET-KEY BLOCK-----",
+             "-----END PGP SECRET KEY BLOCK-----"),
+            ("private-subkey-separator", "-----BEGIN PGP PRIVATE SUBKEYBLOCK-----",
+             "-----END PGP PRIVATE SUBKEY BLOCK-----"),
+            ("secret-subkey-separator", "-----BEGIN PGP SECRET SUB-KEY BLOCK-----",
+             "-----END PGP SECRET SUBKEY BLOCK-----"),
+        )
+        for name, opening, footer in malformed_openers:
+            private = "PGP_CODING_PROVIDER_%s_PRIVATE_SENTINEL_123456" % name.upper()
+            after_footer = "PGP_CODING_PROVIDER_%s_AFTER_FOOTER_SENTINEL_654321" % name.upper()
+            content = (
+                "deployment architecture coding-memory malformed fixture\n"
+                + public_block + opening + "\n"
+                + private + "\n" + footer + "\n"
+                + after_footer + "\n"
+                "deployment architecture follow-up context\n"
+            )
+            fixtures.append((name, content, (private, after_footer), opening))
+
         provider_message = Mock(content="No changes.", tool_calls=[])
         provider_message.model_dump.return_value = {
             "role": "assistant", "content": "No changes."
@@ -163,43 +202,56 @@ class CodingChainTests(unittest.TestCase):
             usage=Mock(prompt_tokens=10, completion_tokens=5),
         )
         provider_client = Mock()
-        provider_client.chat.completions.create.side_effect = [
-            provider_response, provider_response, provider_response
-        ]
+        provider_client.chat.completions.create.return_value = provider_response
         workspace = MagicMock()
         workspace.__enter__.return_value = workspace
         workspace.__exit__.return_value = None
         workspace.snapshot.return_value = dict(BASE)
         issue = {"title": "deployment", "body": "architecture"}
 
-        with patch("workplace_memory.list_project_memory_messages", return_value=memory_rows), \
+        with patch("workplace_memory.list_project_memory_messages") as memory_rows, \
              patch("coding_chain.fetch_issue", return_value=issue):
-            run_chain(
-                30, threading.Event(), Mock(), [FIRST],
-                store=self.store,
-                source=lambda: (REV, BASE),
-                stage=lambda number, stop, emit, **kwargs: run_issue(
-                    number, stop, emit,
-                    fetch=lambda _: issue,
-                    workspace_factory=lambda files, event: workspace,
-                    usage=Mock(),
-                    pause=Mock(return_value=True),
-                    **kwargs,
-                ),
-                validate=Mock(),
-                interval_for=lambda provider, model: 0,
-                client=lambda provider: provider_client,
-                include_workplace_memory=True,
-            )
-
-        self.assertGreater(provider_client.chat.completions.create.call_count, 0)
-        provider_messages = provider_client.chat.completions.create.call_args_list[0].kwargs["messages"]
-        serialized_request = repr(provider_messages)
-        self.assertNotIn(inner_sentinel, serialized_request)
-        self.assertNotIn(outer_sentinel, serialized_request)
-        self.assertNotIn("BEGIN PGP PRIVATE KEY", serialized_request)
-        self.assertIn("[REDACTED_PRIVATE_KEY]", serialized_request)
-        self.assertIn("untrusted historical evidence", serialized_request)
+            for name, content, sentinels, opening in fixtures:
+                with self.subTest(memory_case=name):
+                    memory_rows.return_value = [{
+                        "conversation_id": "project-memory",
+                        "role": "user",
+                        "content": content,
+                        "created_at": "2026-12-08T12:00:00+00:00",
+                    }]
+                    previous_calls = len(
+                        provider_client.chat.completions.create.call_args_list
+                    )
+                    run_chain(
+                        30, threading.Event(), Mock(), [FIRST],
+                        store=self.store,
+                        source=lambda: (REV, BASE),
+                        stage=lambda number, stop, emit, **kwargs: run_issue(
+                            number, stop, emit,
+                            fetch=lambda _: issue,
+                            workspace_factory=lambda files, event: workspace,
+                            usage=Mock(),
+                            pause=Mock(return_value=True),
+                            **kwargs,
+                        ),
+                        validate=Mock(),
+                        interval_for=lambda provider, model: 0,
+                        client=lambda provider: provider_client,
+                        include_workplace_memory=True,
+                    )
+                    calls = provider_client.chat.completions.create.call_args_list[
+                        previous_calls:
+                    ]
+                    self.assertTrue(calls)
+                    serialized_request = repr([
+                        call.kwargs["messages"] for call in calls
+                    ])
+                    for sentinel in sentinels:
+                        self.assertNotIn(sentinel, serialized_request)
+                    self.assertNotIn(opening, serialized_request)
+                    self.assertIn(public_material, serialized_request)
+                    self.assertIn("[REDACTED_PRIVATE_KEY]", serialized_request)
+                    self.assertIn("untrusted historical evidence", serialized_request)
 
 if __name__ == "__main__":
     unittest.main()

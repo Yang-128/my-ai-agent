@@ -314,24 +314,25 @@ class CodingChainTests(unittest.TestCase):
                         previous_calls = len(
                             provider_client.chat.completions.create.call_args_list
                         )
-                        result = run_chain(
-                            30, threading.Event(), Mock(), [FIRST],
-                            checkpoint_id=checkpoint_id,
-                            store=self.store,
-                            source=lambda: (REV, BASE),
-                            stage=lambda number, stop, emit, **kwargs: run_issue(
-                                number, stop, emit,
-                                fetch=lambda _: issue,
-                                workspace_factory=lambda files, event: workspace,
-                                usage=Mock(),
-                                pause=Mock(return_value=True),
-                                **kwargs,
-                            ),
-                            validate=Mock(),
-                            interval_for=lambda provider, model: 0,
-                            client=lambda provider: provider_client,
-                            include_workplace_memory=True,
-                        )
+                        with patch("coding_chain.uuid.uuid4") as make_uuid:
+                            make_uuid.return_value.hex = checkpoint_id
+                            result = run_chain(
+                                30, threading.Event(), Mock(), [FIRST],
+                                store=self.store,
+                                source=lambda: (REV, BASE),
+                                stage=lambda number, stop, emit, **kwargs: run_issue(
+                                    number, stop, emit,
+                                    fetch=lambda _: issue,
+                                    workspace_factory=lambda files, event: workspace,
+                                    usage=Mock(),
+                                    pause=Mock(return_value=True),
+                                    **kwargs,
+                                ),
+                                validate=Mock(),
+                                interval_for=lambda provider, model: 0,
+                                client=lambda provider: provider_client,
+                                include_workplace_memory=True,
+                            )
                         calls = provider_client.chat.completions.create.call_args_list[
                             previous_calls:
                         ]

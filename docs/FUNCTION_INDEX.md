@@ -103,11 +103,11 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 519 | class | `ExtensionDecisionRequest` |
 | 527 | function | `decide_extensions` |
 | 555 | function | `chat` |
-| 748 | function | `chat.generate` |
-| 756 | function | `chat.generate.progress` |
-| 1621 | function | `chat.generate.progress.parse_compact_time` |
-| 1963 | function | `execution_status` |
-| 1971 | function | `latest_conversation_execution` |
+| 757 | function | `chat.generate` |
+| 765 | function | `chat.generate.progress` |
+| 1630 | function | `chat.generate.progress.parse_compact_time` |
+| 1972 | function | `execution_status` |
+| 1980 | function | `latest_conversation_execution` |
 
 
 ### `gmail_approval.py`
@@ -953,12 +953,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | Line | Kind | Symbol |
 |---:|---|---|
 | 13 | class | `FakeWorkspace` |
-| 14 | function | `CodingTests.__init__` |
-| 18 | function | `CodingTests.__enter__` |
-| 21 | function | `CodingTests.__exit__` |
-| 24 | function | `CodingTests.action` |
-| 32 | function | `CodingTests.command` |
-| 36 | function | `CodingTests.snapshot` |
+| 14 | function | `FakeWorkspace.__init__` |
+| 18 | function | `FakeWorkspace.__enter__` |
+| 21 | function | `FakeWorkspace.__exit__` |
+| 24 | function | `FakeWorkspace.action` |
+| 32 | function | `FakeWorkspace.command` |
+| 36 | function | `FakeWorkspace.snapshot` |
 | 50 | class | `CodingTests` |
 | 51 | function | `CodingTests.test_retrieved_workplace_memory_is_untrusted_in_system_prompt` |
 | 58 | function | `CodingTests.test_issue_directions_and_coverage` |
@@ -977,8 +977,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 244 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
 | 263 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
 
-
-## JavaScript
 
 ### `static/app.js`
 

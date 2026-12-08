@@ -39,7 +39,7 @@ def document_request_contract(message):
     }
     formats = tuple(format_hits)
     destination = list(re.finditer(
-        r"\\b(?:as|to|into)\\s+(?:a|an|the)?\\s*(pdf|docx|xlsx|pptx|csv|txt|markdown|html)\\b",
+        r"\b(?:as|to|into)\s+(?:a|an|the)?\s*(pdf|docx|xlsx|pptx|csv|txt|markdown|html)\b",
         text,
         re.IGNORECASE,
     ))
@@ -49,7 +49,7 @@ def document_request_contract(message):
             for match in destination
         ))
     else:
-        source_marker = re.search(r"\\b(?:from|based on|using)\\b", text, re.IGNORECASE)
+        source_marker = re.search(r"\b(?:from|based on|using)\b", text, re.IGNORECASE)
         if source_marker:
             output_formats = tuple(
                 fmt for fmt, position in format_hits.items()

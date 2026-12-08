@@ -1,5 +1,6 @@
 import asyncio
 import unittest
+from contextlib import ExitStack
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -458,21 +459,23 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             project_key="my-ai-agent",
         )
         patches = self._streaming_chat_patches(fake_client, forbidden_tools)
-        with (
-            patch.object(chat, "get_project_conversation",
-                         side_effect=[scoped_before, scoped_after]) as get_project,
-            patch.object(chat, "get_conversation") as get_full,
-            patch.object(chat, "validate_images", return_value=[]),
-            patch.object(chat, "assess_intent", return_value={
+        with ExitStack() as stack:
+            get_project = stack.enter_context(patch.object(
+                chat, "get_project_conversation",
+                side_effect=[scoped_before, scoped_after],
+            ))
+            get_full = stack.enter_context(patch.object(chat, "get_conversation"))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+            stack.enter_context(patch.object(chat, "assess_intent", return_value={
                 "needs_clarification": False, "intent_type": "direct",
                 "clarification_context": None,
-            }),
-            patch.object(chat, "assess_intent_with_model", return_value={
+            }))
+            stack.enter_context(patch.object(chat, "assess_intent_with_model", return_value={
                 "needs_clarification": False, "intent_type": "direct",
-            }),
-            patch.object(chat, "save_message") as save,
-            *patches,
-        ):
+            }))
+            save = stack.enter_context(patch.object(chat, "save_message"))
+            for context in patches:
+                stack.enter_context(context)
             response = chat.chat(request)
             self._consume_stream(response)
 
@@ -525,18 +528,22 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             images=[new_image],
         )
         patches = self._streaming_chat_patches(fake_client)
-        with (
-            patch.object(chat, "get_latest_user_message", return_value=latest_user) as get_latest,
-            patch.object(chat, "get_conversation", return_value=transcript) as get_conversation,
-            patch.object(chat, "get_project_conversation") as get_project,
-            patch.object(chat, "validate_images", return_value=[new_image]),
-            patch("app.read_document_content", return_value=new_document),
-            patch("providers.get_available_models", return_value=[{
+        with ExitStack() as stack:
+            get_latest = stack.enter_context(patch.object(
+                chat, "get_latest_user_message", return_value=latest_user
+            ))
+            get_conversation = stack.enter_context(patch.object(
+                chat, "get_conversation", return_value=transcript
+            ))
+            get_project = stack.enter_context(patch.object(chat, "get_project_conversation"))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[new_image]))
+            stack.enter_context(patch("app.read_document_content", return_value=new_document))
+            stack.enter_context(patch("providers.get_available_models", return_value=[{
                 "id": "selected-model", "capabilities": {"image": True},
-            }]),
-            patch.object(chat, "save_message") as save,
-            *patches,
-        ):
+            }]))
+            save = stack.enter_context(patch.object(chat, "save_message"))
+            for context in patches:
+                stack.enter_context(context)
             response = chat.chat(request)
             self._consume_stream(response)
 
@@ -578,13 +585,13 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             retry_without_saving=True,
         )
         patches = self._streaming_chat_patches(fake_client)
-        with (
-            patch.object(chat, "get_latest_user_message", return_value=latest_user),
-            patch.object(chat, "get_conversation", return_value=transcript),
-            patch.object(chat, "validate_images", return_value=[]),
-            patch.object(chat, "save_message") as save,
-            *patches,
-        ):
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(chat, "get_latest_user_message", return_value=latest_user))
+            stack.enter_context(patch.object(chat, "get_conversation", return_value=transcript))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+            save = stack.enter_context(patch.object(chat, "save_message"))
+            for context in patches:
+                stack.enter_context(context)
             response = chat.chat(request)
             self._consume_stream(response)
 

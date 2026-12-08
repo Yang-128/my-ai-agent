@@ -404,6 +404,7 @@ def generate_feature_code_map():
 
     section("Backend API and refresh", "app.py", [
         (r'@app\.(?:get|post)\(["\']/api/usage', "Usage route"),
+        (r'^def run_tool\b', "Manual MCP tool API and document-output verification"),
         (r'^def daily_usage\b', "Usage API handler"),
         (r'^def refresh_usage\b', "Provider refresh handler"),
         (r'^def refresh_openrouter_usage\b', "OpenRouter quota lookup"),
@@ -416,6 +417,60 @@ def generate_feature_code_map():
         (r"^def verify_document_artifact", "Saved path and output-format verification"),
         (r"^def execute_tracked_document_tool", "MCP execution and verified-result tracking"),
         (r"^def build_document_completion_reply", "Authoritative artifact completion response"),
+    ])
+
+    section("Chat research source capture", "chat.py", [
+        (r"^\s*def execute_with_research_capture\b", "Request-scoped source URL/title capture from search/fetch tool results"),
+    ])
+
+    section("Chat document result contract", "document_contract.py", [
+        (r"^def document_request_contract\b", "Affirmative creation intent, target formats, prohibitions and artifact counts"),
+        (r"^def expected_document_path\b", "Lexical requested destination and symlink-component checks"),
+        (r"^def _verify_open_file\b", "Format parsing and requested-content verification"),
+        (r"^def _open_home_directory\b", "No-follow traversal from the trusted home-directory descriptor"),
+        (r"^def verify_document_artifact\b", "Exact-path, descriptor and file-identity verification"),
+        (r"^def extract_research_source_references\b", "Actual search-result and fetched-page source references"),
+        (r"^def validate_research_document_sources\b", "Citation URL and displayed-title provenance validation"),
+        (r"^def execute_tracked_document_tool\b", "Chat authorization, citation grounding, format and artifact-count enforcement"),
+        (r"^def build_document_completion_reply\b", "Authoritative artifact completion response"),
+    ])
+
+    section("MCP document writer", "mcp_server.py", [
+        (r"^def mac_create_document\b", "All-format staged writer, PDF layout and verified publication"),
+    ])
+
+    output.extend([
+        "## Document generation and artifact delivery",
+        "",
+        "1. The chat route captures same-turn web-search results and fetched-page URLs/titles while tools execute.",
+        "2. ~document_request_contract~ requires affirmative file-creation intent, resolves requested output formats, and tracks each requested artifact. General prose requests such as ~write about PDF documents~ are not file-creation authorization.",
+        "3. Research citation URLs must be present in search results, the fetched page itself, or a user-supplied reference. A displayed Markdown citation label must match the retrieved or user-supplied title; an outgoing link on a fetched page is not itself a retrieved source.",
+        "4. ~mac_create_document~ generates into a temporary sibling directory, verifies the staged output, and only then publishes it using atomic replacement or no-clobber hard-link creation.",
+        "5. PDF long paragraphs and Markdown tables use page-aware layout. ~LongTable~ permits splitting oversized rows as well as rows between pages and repeats table headers.",
+        "6. Chat and manual tool execution use the same host-side artifact verifier before returning a successful document result.",
+        "7. CI checks parsing and extracted content; rendered macOS inspection is still needed for pixel-level clipping and readability.",
+        "",
+    ])
+
+    section("PDF layout and writer regression coverage", "tests/test_document_generation.py", [
+        (r"^\s+def test_pdf_paginates_long_paragraphs_and_large_tables_without_losing_citations\b", "Multi-page PDF paragraphs, large tables, repeated headers and source links"),
+        (r"^\s+def test_pdf_splits_a_single_oversized_table_row_across_pages\b", "Single oversized row split across pages"),
+        (r"^\s+def test_staged_non_pdf_write_preserves_existing_file_on_validation_and_permission_failures\b", "Staged non-PDF validation, write/permission failures and existing-file preservation"),
+        (r"^\s+def test_strict_csv_failure_does_not_publish_or_replace_existing_file\b", "Malformed CSV does not publish or replace an existing file"),
+    ])
+
+    section("Authorization, citation and manual-tool regression coverage", "tests/test_chat_document_contract.py", [
+        (r"^\s+def test_informational_and_negative_write_requests_never_execute_document_writer\b", "Informational and negative requests cannot invoke the writer"),
+        (r"^\s+def test_write_file_request_requires_an_explicit_file_target\b", "File-specific write intent versus prose writing"),
+        (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
+        (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),
+        (r"^\s+def test_research_document_rejects_fabricated_citation_before_writer_runs\b", "Unsupported citation rejected before writer invocation"),
+        (r"^\s+def test_research_document_accepts_retrieved_and_user_supplied_urls\b", "Retrieved and explicitly titled user-supplied sources"),
+        (r"^\s+def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source\b", "Mismatched displayed source title rejected"),
+        (r"^\s+def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source\b", "Unfetched outgoing links rejected as source provenance"),
+        (r"^\s+def test_user_supplied_url_requires_a_matching_explicit_source_title\b", "Bare user URL cannot justify a descriptive citation title"),
+        (r"^\s+def test_manual_document_tool_run_returns_host_verified_artifact\b", "Manual document tool success after host verification"),
+        (r"^\s+def test_manual_document_tool_run_rejects_mismatched_writer_path\b", "Manual document tool rejects a mismatched destination"),
     ])
 
     section("Usage persistence and aggregation", "storage.py", [
@@ -462,7 +517,7 @@ def generate_feature_code_map():
     ])
 
     (DOCS / "FEATURE_CODE_MAP.md").write_text(
-        "\n".join(output), encoding="utf-8"
+        "\n".join(output).replace("~", chr(96)), encoding="utf-8"
     )
 
 

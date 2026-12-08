@@ -110,12 +110,11 @@ class DocumentRequestContractTests(unittest.TestCase):
             "title": "Official School Calendar",
         })
         self.assertEqual(
-            {item["url"] for item in fetched},
-            {
-                "https://school.example/calendar.pdf",
-                "https://edu.example/notices/2026",
-                "https://school.example/other",
-            },
+            fetched,
+            [{
+                "url": "https://school.example/calendar.pdf",
+                "title": "Official Calendar PDF",
+            }],
         )
 
     def test_research_document_rejects_fabricated_citation_before_writer_runs(self):
@@ -179,11 +178,90 @@ class DocumentRequestContractTests(unittest.TestCase):
                 "# Research report\n\n"
                 "## Sources\n\n"
                 "[Official Calendar](https://official.example/calendar.pdf)\n"
-                "User reference: https://user.example/context"
+                "[User reference](https://user.example/context)"
             ),
-            "Research the school year and use https://user.example/context.",
+            "Research the school year and use [User reference](https://user.example/context).",
             sources,
         )
+
+    def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        sources = extract_research_source_references(
+            "mcp_web_search",
+            json.dumps({
+                "results": [{
+                    "title": "Official District Calendar",
+                    "url": "https://district.example/calendar",
+                }],
+            }),
+        )
+        content = (
+            "# Research report\n\n"
+            "## Sources\n\n"
+            "[Official 2027 Regulations](https://district.example/calendar)"
+        )
+        with self.assertRaisesRegex(ValueError, "does not match the retrieved title"):
+            validate_research_document_sources(
+                content,
+                "Research the school year and create a cited report.",
+                sources,
+            )
+
+    def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        fetched = extract_research_source_references(
+            "mcp_web_fetch",
+            json.dumps({
+                "title": "Official District Calendar",
+                "url": "https://district.example/calendar",
+                "links": [{
+                    "text": "Regulations",
+                    "url": "https://district.example/regulations-2027",
+                }],
+            }),
+        )
+        self.assertEqual(
+            fetched,
+            [{
+                "url": "https://district.example/calendar",
+                "title": "Official District Calendar",
+            }],
+        )
+        with self.assertRaisesRegex(ValueError, "actual search/fetch results"):
+            validate_research_document_sources(
+                (
+                    "# Research report\n\n"
+                    "## Sources\n\n"
+                    "[Regulations](https://district.example/regulations-2027)"
+                ),
+                "Research this topic and cite sources.",
+                fetched,
+            )
+
+    def test_user_supplied_url_requires_a_matching_explicit_source_title(self):
+        from document_contract import validate_research_document_sources
+
+        prompt = (
+            "Research this topic using "
+            "[Official District Calendar](https://district.example/calendar)."
+        )
+        with self.assertRaisesRegex(ValueError, "does not match the title supplied"):
+            validate_research_document_sources(
+                (
+                    "# Report\n\n## Sources\n\n"
+                    "[Official 2027 Regulations](https://district.example/calendar)"
+                ),
+                prompt,
+                [],
+            )
 
     def test_partial_multi_format_completion_reports_only_missing_artifact(self):
         contract = document_request_contract("Create this report as PDF and DOCX.")
@@ -203,6 +281,53 @@ class DocumentRequestContractTests(unittest.TestCase):
         self.assertIn("Word document", reply)
         self.assertIn("PermissionError: denied", reply)
         self.assertNotIn("report.docx", reply)
+
+    def test_informational_and_negative_write_requests_never_execute_document_writer(self):
+        cases = {
+            "Can you write about why PDF documents are hard to read?": False,
+            "Can you not create a PDF?": True,
+            "I prefer not to create a PDF.": True,
+        }
+        for prompt, prohibited in cases.items():
+            with self.subTest(prompt=prompt):
+                request = document_request_contract(prompt)
+                self.assertFalse(request["requested"], request)
+                self.assertEqual(request.get("prohibited", False), prohibited, request)
+
+                outcomes = []
+                writer = Mock(side_effect=AssertionError("writer must not run"))
+                with self.assertRaises(ValueError):
+                    execute_tracked_document_tool(
+                        writer,
+                        "mcp_mac_create_document",
+                        {
+                            "filename": "unauthorized",
+                            "content": "Not permitted.",
+                            "format": "pdf",
+                            "folder": "Documents/My AI Agent",
+                        },
+                        prompt,
+                        None,
+                        request,
+                        outcomes,
+                    )
+                writer.assert_not_called()
+                self.assertEqual(len(outcomes), 1)
+                self.assertFalse(outcomes[0]["success"])
+
+    def test_write_file_request_requires_an_explicit_file_target(self):
+        self.assertEqual(
+            document_request_contract("Write about why PDF documents are hard to read."),
+            {"requested": False, "formats": (), "artifacts": ()},
+        )
+        self.assertEqual(
+            document_request_contract("Write a short PDF report about PDF readability."),
+            {"requested": True, "formats": ("pdf",), "artifacts": ("pdf",)},
+        )
+        self.assertEqual(
+            document_request_contract("Write this as a PDF."),
+            {"requested": True, "formats": ("pdf",), "artifacts": ("pdf",)},
+        )
 
     def test_request_detection_and_explicit_formats(self):
         self.assertEqual(

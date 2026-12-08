@@ -30,7 +30,24 @@ FORMAT_PATTERNS = {
     "md": r"\b(?:markdown|md)\b",
     "html": r"\bhtml\b",
 }
-CREATION_VERBS = r"\b(?:create|make|generate|prepare|produce|export|save|write|convert|turn)\b"
+_FILE_OBJECT_WORDS = (
+    r"(?:document|pdf|report|spreadsheet|file|xlsx|docx|pptx|"
+    r"presentation|slides?|csv|markdown|plain[- ]text|html|word|excel|powerpoint)"
+)
+# "Write about ..." normally means produce prose in chat, not save an artifact.
+# Only treat "write" as a file action when it directly names a document/output,
+# or explicitly directs content into a supported file format.
+_WRITE_FILE_LOOKAHEAD = (
+    rf"(?=\s+(?:(?:(?:me|us|a|an|the|this|that|out|up|one|two|three|four|"
+    rf"five|six|seven|eight|nine|ten|separate|distinct|different|individual|"
+    rf"short|brief|detailed|formal|full|complete|\d+)\s+){{0,5}}{_FILE_OBJECT_WORDS}\b"
+    rf"|(?:this|that|it)\s+(?:out\s+)?(?:as|to|into)\s+(?:a\s+|an\s+|the\s+)?"
+    rf"(?:pdf|docx|xlsx|pptx|csv|markdown|plain[- ]text|html)\b))"
+)
+_CREATION_ACTION_WORDS = (
+    rf"(?:create|make|generate|prepare|produce|export|save|convert|turn|write{_WRITE_FILE_LOOKAHEAD})"
+)
+CREATION_VERBS = rf"\b{_CREATION_ACTION_WORDS}\b"
 CREATION_OBJECTS = (
     r"\b(?:document|pdf|report|spreadsheet|file|xlsx|docx|pptx|"
     r"presentation|slides?|csv|markdown|plain[- ]text|html|word|excel|powerpoint)\b"
@@ -42,9 +59,11 @@ _NEGATED_CREATION = re.compile(
     r"\b(?:(?:there\s+is\s+)?no\s+need(?:\s+for\s+you)?\s+to|"
     r"must\s+not|mustn't|should\s+not|shouldn't|do\s+not|don't|dont|"
     r"did\s+not|didn't|never|avoid|without|not\s+asking\s+you\s+to|"
-    r"not\s+requesting(?:\s+you)?\s+to)\b"
-    r"(?:\s+\w+){0,7}?\s+"
-    r"(?:create|make|generate|prepare|produce|export|save|write|convert|turn)\w*\b",
+    r"not\s+requesting(?:\s+you)?\s+to|"
+    r"(?:can|could|would|will|should|do|does|did)\s+you\s+not|"
+    r"prefer(?:s|red)?\s+not\s+to|(?:would\s+rather|rather)\s+not(?:\s+to)?|"
+    r"not(?:\s+to)?)\b"
+    rf"(?:\s+\w+){{0,7}}?\s+{_CREATION_ACTION_WORDS}\w*\b",
     re.IGNORECASE,
 )
 _INSTRUCTIONAL_CUE = re.compile(
@@ -677,8 +696,28 @@ def _document_urls(value):
     }
 
 
+_MARKDOWN_SOURCE_LINK = re.compile(
+    r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+    re.IGNORECASE,
+)
+
+
+def _markdown_source_links(value):
+    links = []
+    for label, raw_url in _MARKDOWN_SOURCE_LINK.findall(str(value or "")):
+        url = _normalise_source_url(raw_url)
+        label = " ".join(label.split())
+        if url and label:
+            links.append({"url": url, "label": label})
+    return links
+
+
+def _normalise_source_label(value):
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+
+
 def extract_research_source_references(tool_name, output):
-    """Collect source URLs/titles returned by the real web-search and fetch tools."""
+    """Collect only actual search results or the fetched page itself, never outgoing links."""
     if tool_name not in {"mcp_web_search", "mcp_web_fetch"}:
         return []
 
@@ -689,16 +728,17 @@ def extract_research_source_references(tool_name, output):
     if not isinstance(payload, dict):
         return []
 
-    candidates = []
     if tool_name == "mcp_web_search":
         results = payload.get("results")
-        if isinstance(results, list):
-            candidates.extend(item for item in results if isinstance(item, dict))
+        candidates = (
+            [item for item in results if isinstance(item, dict)]
+            if isinstance(results, list) else []
+        )
     else:
-        candidates.append(payload)
-        links = payload.get("links")
-        if isinstance(links, list):
-            candidates.extend(item for item in links if isinstance(item, dict))
+        # A fetched page's own URL/title is retrieved. Its outgoing anchors are
+        # merely links advertised by that page and are not provenance for a
+        # separate destination until that destination is fetched or searched.
+        candidates = [payload]
 
     references = []
     seen = set()
@@ -707,13 +747,13 @@ def extract_research_source_references(tool_name, output):
         if not url or url in seen:
             continue
         seen.add(url)
-        title = " ".join(str(item.get("title") or item.get("text") or "").split())
+        title = " ".join(str(item.get("title") or "").split())
         references.append({"url": url, "title": title[:300]})
     return references
 
 
 def validate_research_document_sources(content, user_message, source_references):
-    """Reject citation URLs that are not user-supplied or grounded in web-tool output."""
+    """Validate research URLs and displayed citation labels against retrieved titles."""
     research_request = bool(re.search(
         r"\b(?:research|sources|citations?|references?|source\s+(?:citations?|references?|links?|urls?)|"
         r"official\s+(?:website|source)|look\s+up|retrieved\s+information|extracted\s+(?:information|data))\b",
@@ -734,23 +774,70 @@ def validate_research_document_sources(content, user_message, source_references)
             "Retrieve sources or include user-supplied source URLs before creating it."
         )
 
-    allowed_urls = _document_urls(user_message)
+    retrieved = {}
     for reference in source_references or ():
-        if isinstance(reference, dict):
-            url = _normalise_source_url(reference.get("url"))
-            if url:
-                allowed_urls.add(url)
+        if not isinstance(reference, dict):
+            continue
+        url = _normalise_source_url(reference.get("url"))
+        if not url:
+            continue
+        title = " ".join(str(reference.get("title") or "").split())
+        entry = retrieved.setdefault(url, set())
+        if title:
+            entry.add(title)
 
-    missing = sorted(cited_urls - allowed_urls)
-    if missing:
-        preview = ", ".join(missing[:3])
-        remaining = len(missing) - min(len(missing), 3)
+    user_links = {}
+    for link in _markdown_source_links(user_message):
+        user_links.setdefault(link["url"], set()).add(link["label"])
+    user_urls = _document_urls(user_message)
+
+    unsupported = sorted(cited_urls - set(retrieved) - user_urls)
+    if unsupported:
+        preview = ", ".join(unsupported[:3])
+        remaining = len(unsupported) - min(len(unsupported), 3)
         suffix = f" and {remaining} more" if remaining else ""
         raise ValueError(
             "The research document contains citation URL(s) that were not present "
-            "in the user's supplied references or this turn's web-search/fetch results: "
+            "in the user's supplied references or this turn's actual search/fetch results: "
             f"{preview}{suffix}. Retrieve these sources or remove the unsupported citations."
         )
+
+    for link in _markdown_source_links(content):
+        url = link["url"]
+        label = link["label"]
+        normalized_label = _normalise_source_label(label)
+        if url in retrieved:
+            titles = retrieved[url]
+            if not titles:
+                # No title was returned by search/fetch. Do not let the model
+                # invent one; the bare URL can be shown until a titled source
+                # is available or the user supplies an explicit title.
+                if _normalise_source_url(label) != url:
+                    raise ValueError(
+                        f"Citation label {label!r} has no retrieved source title for {url}. "
+                        "Fetch a titled source or use the URL itself as the citation label."
+                    )
+            elif normalized_label not in {
+                _normalise_source_label(title) for title in titles
+            }:
+                raise ValueError(
+                    f"Citation label {label!r} does not match the retrieved title "
+                    f"for {url}. Expected one of: {', '.join(sorted(titles))}."
+                )
+        else:
+            supplied_titles = user_links.get(url, set())
+            if not supplied_titles:
+                raise ValueError(
+                    f"The user supplied {url} without a source title. "
+                    "Ask for or obtain an explicit title before using a descriptive citation label."
+                )
+            if normalized_label not in {
+                _normalise_source_label(title) for title in supplied_titles
+            }:
+                raise ValueError(
+                    f"Citation label {label!r} does not match the title supplied by the user "
+                    f"for {url}. Expected one of: {', '.join(sorted(supplied_titles))}."
+                )
 
 
 def execute_tracked_document_tool(

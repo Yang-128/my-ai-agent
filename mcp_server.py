@@ -1095,6 +1095,7 @@ def mac_create_document(
                         colWidths=[available_width / column_count] * column_count,
                         repeatRows=1,
                         splitByRow=1,
+                        splitInRow=1,
                         hAlign="LEFT",
                     )
                     table.setStyle(TableStyle([

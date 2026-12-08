@@ -1,0 +1,30 @@
+name: PR160 generated documentation snapshot
+
+on:
+  push:
+    branches:
+      - agent-a/issue-117-pdf-chat-contract
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Regenerate repository indexes
+        run: python scripts/generate_code_map.py
+      - name: Upload generator output
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue-117-regenerated-indexes
+          path: |
+            docs/REPOSITORY_MAP.md
+            docs/FUNCTION_INDEX.md
+            docs/FEATURE_CODE_MAP.md
+            docs/DEPENDENCY_MAP.md
+          if-no-files-found: error

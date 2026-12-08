@@ -1,0 +1,49 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts import generate_code_map
+
+
+class GeneratedCodeMapTests(unittest.TestCase):
+    def test_feature_code_map_is_generated_from_current_document_sources(self):
+        with tempfile.TemporaryDirectory(prefix="code-map-test-") as directory:
+            previous_docs = generate_code_map.DOCS
+            generate_code_map.DOCS = Path(directory)
+            try:
+                generate_code_map.generate_feature_code_map()
+                generated = (Path(directory) / "FEATURE_CODE_MAP.md").read_text(
+                    encoding="utf-8"
+                )
+            finally:
+                generate_code_map.DOCS = previous_docs
+
+        self.assertNotIn("Lnull", generated)
+        self.assertIn("Chat research source capture", generated)
+        self.assertIn("Chat document result contract", generated)
+        self.assertIn("validate_research_document_sources", generated)
+        self.assertIn("MCP document writer", generated)
+        self.assertIn("PDF layout and writer regression coverage", generated)
+        self.assertIn("oversized row split across pages", generated)
+        self.assertIn("Authorization, citation and manual-tool regression coverage", generated)
+        self.assertIn("manual document tool rejects a mismatched destination", generated)
+
+    def test_chat_dependency_map_tracks_document_contract_import(self):
+        source_imports = generate_code_map.imports(
+            generate_code_map.ROOT / "chat.py"
+        )
+        self.assertIn("document_contract", source_imports)
+
+        dependency_map = (
+            generate_code_map.DOCS / "DEPENDENCY_MAP.md"
+        ).read_text(encoding="utf-8")
+        section_start = dependency_map.index("### `chat.py`")
+        section_end = dependency_map.find("\n### `", section_start + 1)
+        if section_end < 0:
+            section_end = len(dependency_map)
+        section = dependency_map[section_start:section_end]
+        self.assertIn("- `document_contract`", section)
+
+
+if __name__ == "__main__":
+    unittest.main()

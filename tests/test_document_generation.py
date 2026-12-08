@@ -287,6 +287,42 @@ class PDFGenerationTests(unittest.TestCase):
             )
             self.assertIn("https://example.org/research/source-a", linked_urls)
 
+    def test_pdf_splits_a_single_oversized_table_row_across_pages(self):
+        from pypdf import PdfReader
+
+        documents_root = Path.home() / "Documents" / "My AI Agent"
+        documents_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="pdf-oversized-row-", dir=str(documents_root)
+        ) as directory:
+            root = Path(directory)
+            folder = root.relative_to(Path.home()).as_posix()
+            long_cell = (
+                "OVERSIZED-CELL-START "
+                + ("The exceptionally long wrapped table cell must paginate within one row. " * 1800)
+                + " OVERSIZED-CELL-END"
+            )
+            content = (
+                "# Oversized row regression\n\n"
+                "| Record | Details |\n"
+                "|---|---|\n"
+                f"| SINGLE-ROW | {long_cell} |\n"
+            )
+            result = mcp_server.mac_create_document(
+                "oversized-row", content, format="pdf", folder=folder
+            )
+            target = root / "oversized-row.pdf"
+            self.assertIn(str(target), result)
+            reader = PdfReader(str(target), strict=True)
+            self.assertGreater(len(reader.pages), 2)
+            pages = [page.extract_text() or "" for page in reader.pages]
+            self.assertTrue(all(page.strip() for page in pages))
+            extracted = "\n".join(pages)
+            self.assertIn("OVERSIZED-CELL-START", extracted)
+            self.assertIn("OVERSIZED-CELL-END", extracted)
+            self.assertIn("SINGLE-ROW", extracted)
+            self.assertGreaterEqual(extracted.count("Record"), 2)
+
     def test_uncited_pdf_does_not_invent_source_references(self):
         from pypdf import PdfReader
 

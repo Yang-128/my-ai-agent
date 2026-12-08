@@ -41,6 +41,7 @@
 ### `chat.py`
 
 - `app`
+- `document_contract`
 - `intent_assessment`
 - `calendar_approval`
 - `gmail_approval`

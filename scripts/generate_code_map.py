@@ -71,7 +71,7 @@ def file_purpose(name):
         "backend_launcher.py": "Entry point for backend and MCP server processes.",
         "calendar_approval.py": "Pending Google Calendar actions and approval handling.",
         "chat.py": "Chat API, streaming, provider calls, and tool orchestration.",
-        "document_contract.py": "Chat request format contract, document verification, and artifact result rendering.",
+        "document_contract.py": "Chat request authorization, per-artifact accounting, content verification, and result rendering.",
         "dist/backend": "Packaged backend executable for desktop distribution.",
         "gmail_approval.py": "Pending Gmail messages and attachment approval handling.",
         "google_integrations.py": "Google OAuth, Calendar, Tasks, and Gmail API operations.",

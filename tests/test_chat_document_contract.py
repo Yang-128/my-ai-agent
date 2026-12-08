@@ -83,7 +83,7 @@ class DocumentRequestContractTests(unittest.TestCase):
         )
         self.assertEqual(
             document_request_contract("Create a PDF report from this DOCX."),
-            {"requested": True, "formats": ("pdf",)},
+            {"requested": True, "formats": ("pdf",), "artifacts": ("pdf",)},
         )
         self.assertEqual(
             document_request_contract("Convert this DOCX to PDF."),
@@ -118,7 +118,7 @@ class DocumentRequestContractTests(unittest.TestCase):
                 folder=folder,
             )
             with patch.object(app, "DOCUMENTS_ROOT", Path(directory)):
-                outcome = verify_document_artifact(output, {"format": "pdf", "filename": "verified-report", "folder": folder, "content": "# Verified report\\n\\nThis content must be extractable."})
+                outcome = verify_document_artifact(output, {"format": "pdf", "filename": "verified-report", "folder": folder, "content": "# Verified report\n\nThis content must be extractable."})
 
             self.assertTrue(outcome["success"], outcome)
             self.assertEqual(outcome["format"], "pdf")

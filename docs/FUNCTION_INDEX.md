@@ -922,14 +922,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 5 | constant | `ROOT` |
 | 8 | class | `ProjectMemoryComposerTests` |
 | 9 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_unsupported_image_early_return` |
 | 21 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_image_conversion_failure_early_return` |
 | 34 | function | `ProjectMemoryComposerTests.test_project_key_is_captured_before_the_checkbox_is_cleared` |
 | 46 | class | `CodingMemoryOptInTests` |
-| 47 | function | `CodingMemoryOptInTests.test_coding_mode_memory_is_default_off_and_forwarded` |
-
+| 47 | function | `ProjectMemoryComposerTests.test_coding_mode_memory_is_default_off_forwarded_and_consumed_once` |
 
 ### `tests/test_coding_chain.py`
 

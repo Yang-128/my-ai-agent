@@ -56,16 +56,16 @@
 
 ### Chat research source capture — `chat.py`
 
-- **L769** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+- **L768** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
 
 ### Clarification provenance and validation — `intent_assessment.py`
 
-- **L281** Server-owned provenance anchored to the originating user message: `def build_initial_clarification_provenance(`
-- **L307** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
-- **L351** Independent fail-closed context validation: `def validated_clarification_context(`
-- **L428** Persisted provenance, digest and exact message-sequence validation: `def _pending_clarification(`
-- **L574** Deterministic pending-answer classification: `def assess_intent(`
-- **L661** Deterministic pending-answer classification: `def assess_intent_with_model(`
+- **L276** Server-owned provenance anchored to the originating user message: `def build_initial_clarification_provenance(`
+- **L302** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
+- **L346** Independent fail-closed context validation: `def validated_clarification_context(`
+- **L423** Persisted provenance, digest and exact message-sequence validation: `def _pending_clarification(`
+- **L569** Deterministic pending-answer classification: `def assess_intent(`
+- **L656** Deterministic pending-answer classification: `def assess_intent_with_model(`
 
 ### Clarification provenance persistence — `storage.py`
 
@@ -77,10 +77,9 @@
 
 - **L42** Restoration gated by provenance validation: `validated_clarification_context,`
 - **L44** Continuation state appended to the assistant follow-up: `build_followup_clarification_provenance,`
-- **L566** Validation before restoring the original task and document authorization: `def chat(request: ChatRequest):`
-- **L686** Restoration gated by provenance validation: `clarification_context = validated_clarification_context(`
-- **L701** Continuation state appended to the assistant follow-up: `provenance = build_followup_clarification_provenance(`
-- **L1934** Continuation state appended to the assistant follow-up: `assistant_provenance = build_followup_clarification_provenance(`
+- **L565** Validation before restoring the original task and document authorization: `def chat(request: ChatRequest):`
+- **L685** Restoration gated by provenance validation: `clarification_context = validated_clarification_context(`
+- **L700** Continuation state appended to the assistant follow-up: `provenance = build_followup_clarification_provenance(`
 
 ### Chat document result contract — `document_contract.py`
 
@@ -139,9 +138,9 @@
 - **L739** Third-format rejection stays separate from each requested output's own state: `def test_third_format_rejection_is_never_attributed_to_both_requested_outputs(self):`
 - **L841** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
 - **L1488** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
-- **L1671** Unrelated assistant question cannot reach the writer or verifier: `def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):`
-- **L1762** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1800** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L1743** Unrelated assistant question cannot reach the writer or verifier: `def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):`
+- **L1834** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1872** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
 

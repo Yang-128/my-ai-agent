@@ -93,23 +93,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 61 | function | `_build_execution_messages` |
-| 83 | function | `claims_task_proposal` |
-| 93 | function | `execute_chat_tool` |
-| 141 | function | `format_provider_error` |
-| 182 | class | `ChatRequest` |
-| 193 | function | `validate_images` |
-| 240 | function | `_int_header` |
-| 248 | function | `save_provider_headers` |
-| 260 | function | `ai_decide_extensions` |
-| 530 | class | `ExtensionDecisionRequest` |
-| 538 | function | `decide_extensions` |
-| 566 | function | `chat` |
-| 752 | function | `chat.generate` |
-| 762 | function | `chat.generate.progress` |
-| 769 | function | `chat.generate.execute_with_research_capture` |
-| 2008 | function | `execution_status` |
-| 2016 | function | `latest_conversation_execution` |
+| 60 | function | `_build_execution_messages` |
+| 82 | function | `claims_task_proposal` |
+| 92 | function | `execute_chat_tool` |
+| 140 | function | `format_provider_error` |
+| 181 | class | `ChatRequest` |
+| 192 | function | `validate_images` |
+| 239 | function | `_int_header` |
+| 247 | function | `save_provider_headers` |
+| 259 | function | `ai_decide_extensions` |
+| 529 | class | `ExtensionDecisionRequest` |
+| 537 | function | `decide_extensions` |
+| 565 | function | `chat` |
+| 751 | function | `chat.generate` |
+| 761 | function | `chat.generate.progress` |
+| 768 | function | `chat.generate.execute_with_research_capture` |
+| 2000 | function | `execution_status` |
+| 2008 | function | `latest_conversation_execution` |
 
 ### `coding_agent.py`
 
@@ -400,23 +400,22 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 118 | function | `_serialized_options` |
 | 133 | function | `_pending_question_text` |
 | 140 | function | `_is_single_pending_question` |
-| 165 | function | `is_clarification_question` |
-| 170 | function | `_is_contextual_format_answer` |
-| 177 | function | `_is_binary_question` |
-| 215 | function | `_is_yes_no_fragment` |
-| 220 | function | `_is_question_compatible_single_token` |
-| 255 | function | `_is_unambiguous_answer_fragment` |
-| 281 | function | `build_initial_clarification_provenance` |
-| 307 | function | `build_followup_clarification_provenance` |
-| 338 | function | `_clarification_answer_context` |
-| 351 | function | `validated_clarification_context` |
-| 418 | function | `_is_new_task_or_cancel` |
-| 428 | function | `_pending_clarification` |
-| 574 | function | `assess_intent` |
-| 609 | function | `_assessment_history` |
-| 622 | function | `_parse_json_object` |
-| 635 | function | `_validated_options` |
-| 661 | function | `assess_intent_with_model` |
+| 165 | function | `_is_contextual_format_answer` |
+| 172 | function | `_is_binary_question` |
+| 210 | function | `_is_yes_no_fragment` |
+| 215 | function | `_is_question_compatible_single_token` |
+| 250 | function | `_is_unambiguous_answer_fragment` |
+| 276 | function | `build_initial_clarification_provenance` |
+| 302 | function | `build_followup_clarification_provenance` |
+| 333 | function | `_clarification_answer_context` |
+| 346 | function | `validated_clarification_context` |
+| 413 | function | `_is_new_task_or_cancel` |
+| 423 | function | `_pending_clarification` |
+| 569 | function | `assess_intent` |
+| 604 | function | `_assessment_history` |
+| 617 | function | `_parse_json_object` |
+| 630 | function | `_validated_options` |
+| 656 | function | `assess_intent_with_model` |
 
 ### `mcp_client.py`
 
@@ -819,11 +818,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1488 | function | `ChatDocumentOutcomeIntegrationTests.test_multiturn_clarification_restores_both_document_writers` |
 | 1612 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
 | 1649 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
-| 1671 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary` |
-| 1726 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary.select_tools` |
-| 1761 | class | `ManualDocumentToolVerificationTests` |
-| 1762 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
-| 1800 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
+| 1673 | function | `ChatDocumentOutcomeIntegrationTests.test_ordinary_assistant_question_does_not_extend_document_task_provenance` |
+| 1743 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary` |
+| 1798 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary.select_tools` |
+| 1833 | class | `ManualDocumentToolVerificationTests` |
+| 1834 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
+| 1872 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
 
 ### `tests/test_chat_intent_assessment.py`
 

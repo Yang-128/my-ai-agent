@@ -344,6 +344,8 @@ def _yaml_explicit_key_is_credential(
             if quote == "'"
             else _yaml_decode_double_quoted(token)
         )
+        if candidate is None and quote == '"':
+            candidate = token[1:-1]
     else:
         candidate = assembled.rstrip("\\").strip()
 

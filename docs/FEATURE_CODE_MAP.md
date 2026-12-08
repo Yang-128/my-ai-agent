@@ -106,6 +106,7 @@
 - **L337** Empty normalized citation labels and titles are rejected: `def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty(self):`
 - **L385** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
 - **L418** Advisory questions cannot authorize document creation: `def test_advisory_questions_about_creation_never_execute_document_writer(self):`
+- **L454** Direct assistant-directed creation requests remain permitted: `def test_assistant_directed_creation_request_remains_authorized(self):`
 - **L462** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
 - **L1151** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
 - **L1189** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`

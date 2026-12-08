@@ -104,6 +104,37 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
                 )
                 get_client.assert_not_called()
 
+    def test_retry_rejects_different_image_attachments_for_matching_text(self):
+        conversation = {
+            "id": "conversation-1",
+            "messages": [{
+                "role": "user",
+                "content": "Describe this image.",
+                "project_key": "my-ai-agent",
+                "images": ["persisted-image-data"],
+                "document": None,
+            }],
+        }
+        request = chat.ChatRequest(
+            conversation_id="conversation-1",
+            message="Describe this image.",
+            provider="groq",
+            model="selected-model",
+            retry_without_saving=True,
+            images=["different-image-data"],
+        )
+        with (
+            patch.object(chat, "get_conversation", return_value=conversation),
+            patch.object(chat, "validate_images", return_value=["different-image-data"]),
+            patch.object(chat, "get_provider_client") as get_client,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                chat.chat(request)
+
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertIn("image attachments must match", raised.exception.detail)
+        get_client.assert_not_called()
+
     def test_document_is_persisted_with_original_clarification_turn(self):
         document = {
             "path": "essays/draft.txt",

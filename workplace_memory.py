@@ -22,7 +22,8 @@ _CREDENTIAL_NAMES = (
 # provider_api_key, x-api-key and x-auth-token, including quoted keys with
 # whitespace or dot separators.
 _CREDENTIAL_KEY_PATTERN = (
-    r"(?:[A-Za-z0-9]+[_.\s-]+)*(?:" + _CREDENTIAL_NAMES + r")"
+    r"(?:(?!(?:not|no|non)[_.\s-])[A-Za-z0-9]+[_.\s-]+)*(?:" +
+    _CREDENTIAL_NAMES + r")"
 )
 
 # Credential mapping keys are recognized without parsing arbitrary YAML.
@@ -346,7 +347,14 @@ def _yaml_explicit_key_is_credential(
     else:
         candidate = assembled.rstrip("\\").strip()
 
-    return bool(candidate and _YAML_CREDENTIAL_KEY.fullmatch(candidate))
+    if candidate and _YAML_CREDENTIAL_KEY.fullmatch(candidate):
+        return True
+    # A malformed escape must not erase a recognizable credential-key prefix.
+    # Only use the prefix before the invalid escape as a conservative fallback.
+    if candidate and "\\" in candidate:
+        prefix = candidate.split("\\", 1)[0].strip()
+        return bool(prefix and _YAML_CREDENTIAL_KEY.fullmatch(prefix))
+    return False
 
 
 def _yaml_sequence_payload(line):
@@ -556,7 +564,19 @@ def _yaml_indented_subtree_end(lines, start, parent_indent):
 
 
 def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
-    """Find the scalar boundary without exposing tab-indented malformed content."""
+    """Find a scalar boundary without exposing malformed tails or valid siblings."""
+    header_is_sequence_mapping = False
+    if body_start:
+        header_content, _ = _yaml_split_line(lines[body_start - 1])
+        header_indent = _yaml_leading_spaces(header_content)
+        _logical_indent, header_rest, header_offset = _yaml_sequence_payload(
+            header_content
+        )
+        header_is_sequence_mapping = bool(
+            header_offset > header_indent
+            and _yaml_parse_mapping_entry(header_rest)
+        )
+
     first_indent = None
     index = body_start
 
@@ -577,14 +597,28 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
             sibling_candidate = sibling_rest.lstrip(" \t")
             stripped_content = content.lstrip(" \t")
             sequence_item = bool(re.match(r"-(?:[ \t]|$)", stripped_content))
+            valid_explicit_sibling = bool(
+                sibling_candidate.startswith("?")
+                and _yaml_parse_explicit_key(
+                    sibling_candidate[1:].lstrip(" \t")
+                ) is not None
+            )
+            valid_sequence_sibling = bool(
+                sequence_item
+                and header_is_sequence_mapping
+                and sibling_rest.strip(" \t")
+            )
             structural_sibling = bool(
-                not sequence_item
-                and (
-                    _yaml_parse_mapping_entry(sibling_rest)
-                    or sibling_candidate.startswith(("?", ":"))
-                    or (
-                        not content.startswith((" ", "\t"))
-                        and _yaml_strip_comment(content).strip() in {"---", "..."}
+                valid_sequence_sibling
+                or (
+                    not sequence_item
+                    and (
+                        _yaml_parse_mapping_entry(sibling_rest)
+                        or valid_explicit_sibling
+                        or (
+                            not content.startswith((" ", "\t"))
+                            and _yaml_strip_comment(content).strip() in {"---", "..."}
+                        )
                     )
                 )
             )
@@ -886,34 +920,142 @@ def _yaml_alias_names_in_text(value):
     return _yaml_scan_indicator_names(value, "*")
 
 
-def _yaml_anchor_scalar_value(content, column, name):
-    """Return an inline scalar value attached to an anchor property."""
+def _yaml_anchor_scalar_value(
+    content, column, name, lines=None, line_index=None
+):
+    """Return the scalar value attached to an anchor, including continuation nodes."""
     suffix = _yaml_strip_comment(
         content[column + 1 + len(name):]
     ).strip(" \t")
-    if not suffix:
-        return None
-
     property_position = _yaml_skip_node_properties(suffix)
     candidate = suffix[property_position:].strip(" \t")
-    if not candidate:
+
+    def decode_scalar(token):
+        token = _yaml_strip_comment(token).strip(" \t")
+        if not token:
+            return None
+        if token.startswith(("'", '"')):
+            end = _yaml_quoted_key_end(token)
+            if end is None:
+                return None
+            quoted = token[:end]
+            return (
+                quoted[1:-1].replace("''", "'")
+                if quoted[0] == "'"
+                else _yaml_decode_double_quoted(quoted)
+            )
+        if token.startswith(("[", "{", "*", "!", "|", ">")):
+            return None
+        return re.split(r"[,}\]]", token, maxsplit=1)[0].strip(" \t")
+
+    scalar = decode_scalar(candidate)
+    if scalar is not None:
+        return scalar
+
+    if lines is None or line_index is None:
         return None
 
-    if candidate.startswith(("'", '"')):
-        end = _yaml_quoted_key_end(candidate)
-        if end is None:
-            return None
-        token = candidate[:end]
-        return (
-            token[1:-1].replace("''", "'")
-            if token[0] == "'"
-            else _yaml_decode_double_quoted(token)
+    parent_indent, _rest, _offset = _yaml_sequence_payload(content)
+    block_header = _yaml_is_block_scalar(candidate)
+    continuation = None
+    if not candidate or block_header:
+        continuation = _yaml_find_continuation_block_scalar(
+            lines, line_index, parent_indent
         )
 
-    candidate = re.split(r"[,}\]]", candidate, maxsplit=1)[0].strip(" \t")
-    if not candidate or candidate.startswith(("[", "{", "*", "|", ">")):
+    if block_header:
+        body_start = line_index + 1
+        body_end = _yaml_scalar_end(
+            lines,
+            body_start,
+            parent_indent,
+            _yaml_block_scalar_indent(candidate),
+        )
+        body_lines = []
+        first_indent = None
+        for body_index in range(body_start, body_end):
+            body_content, _ = _yaml_split_line(lines[body_index])
+            if body_content.strip(" \t"):
+                first_indent = _yaml_indentation_for_parent(
+                    body_content, parent_indent
+                )
+                break
+        if first_indent is None:
+            return ""
+        explicit = _yaml_block_scalar_indent(candidate)
+        content_indent = (
+            parent_indent + explicit if explicit is not None else first_indent
+        )
+        for body_index in range(body_start, body_end):
+            body_content, _ = _yaml_split_line(lines[body_index])
+            if not body_content.strip(" \t"):
+                body_lines.append("")
+                continue
+            body_lines.append(body_content[min(content_indent, len(body_content)):])
+        if candidate.startswith(">"):
+            scalar = " ".join(part.strip() for part in body_lines).strip()
+        else:
+            scalar = "\n".join(body_lines).strip("\n")
+        return scalar
+
+    if continuation is not None and continuation[0] == "node":
+        node_content, _ = _yaml_split_line(lines[continuation[1]])
+        leading = len(node_content) - len(node_content.lstrip(" \t"))
+        node_value = _yaml_strip_comment(node_content[leading:]).strip(" \t")
+        property_position = _yaml_skip_node_properties(node_value)
+        node_candidate = node_value[property_position:].strip(" \t")
+        scalar = decode_scalar(node_candidate)
+        if scalar is not None:
+            return scalar
+        if node_candidate.startswith(("'", '"')) and lines is not None:
+            assembled = node_candidate
+            for next_index in range(continuation[1] + 1, len(lines)):
+                next_content, _ = _yaml_split_line(lines[next_index])
+                if not next_content.strip(" \t"):
+                    continue
+                next_leading = len(next_content) - len(next_content.lstrip(" \t"))
+                if _yaml_indentation_for_parent(next_content, parent_indent) <= parent_indent:
+                    break
+                assembled += " " + next_content[next_leading:]
+                scalar = decode_scalar(assembled)
+                if scalar is not None:
+                    return scalar
         return None
-    return candidate
+
+    if continuation is not None and continuation[0] == "block":
+        header_content, _ = _yaml_split_line(lines[continuation[1]])
+        header_leading = len(header_content) - len(header_content.lstrip(" \t"))
+        header_candidate = header_content[header_leading:]
+        body_start = continuation[1] + 1
+        body_end = _yaml_scalar_end(
+            lines, body_start, parent_indent, continuation[3]
+        )
+        body = []
+        first_indent = None
+        for body_index in range(body_start, body_end):
+            body_content, _ = _yaml_split_line(lines[body_index])
+            if body_content.strip(" \t"):
+                first_indent = _yaml_indentation_for_parent(
+                    body_content, parent_indent
+                )
+                break
+        if first_indent is None:
+            return ""
+        content_indent = (
+            parent_indent + continuation[3]
+            if continuation[3] is not None else first_indent
+        )
+        for body_index in range(body_start, body_end):
+            body_content, _ = _yaml_split_line(lines[body_index])
+            body.append(
+                body_content[min(content_indent, len(body_content)):]
+                if body_content.strip(" \t") else ""
+            )
+        if header_candidate.startswith(">"):
+            return " ".join(part.strip() for part in body).strip()
+        return "\n".join(body).strip("\n")
+
+    return None
 
 
 def _yaml_flow_node_end(value, start):
@@ -975,98 +1117,288 @@ def _yaml_flow_node_end(value, start):
     return index
 
 
-def _yaml_flow_alias_value_spans(value, is_credential_alias):
-    """Return exact value spans for flow-map entries keyed by credential aliases."""
-    spans = []
-    closers = []
+def _yaml_flow_scan(value, is_credential_alias=None):
+    """Walk nested flow collections and return credential values, plain scalars and aliases."""
+    credential_spans = []
+    plain_spans = []
+    alias_refs = []
+    malformed = False
+
+    def skip_space(position):
+        while position < len(value) and value[position] in " \t\r\n":
+            position += 1
+        return position
+
+    def scalar_mask_span(start, end):
+        left = skip_space(start)
+        right = end
+        while right > left and value[right - 1] in " \t\r\n":
+            right -= 1
+        if left >= right:
+            return None
+        token = value[left:right]
+        property_position = _yaml_skip_node_properties(token)
+        scalar_start = left + property_position
+        candidate = value[scalar_start:right].strip(" \t\r\n")
+        if not candidate or candidate.startswith(
+            ("'", '"', "[", "{", "*", "!")
+        ):
+            return None
+        scalar_end = right
+        while scalar_end > scalar_start and value[scalar_end - 1] in " \t\r\n":
+            scalar_end -= 1
+        return (scalar_start, scalar_end) if scalar_end > scalar_start else None
+
+    def find_key_colon(start):
+        stack = []
+        quote = None
+        position = start
+        while position < len(value):
+            char = value[position]
+            if quote == '"':
+                if char == "\\":
+                    position += 2
+                    continue
+                if char == '"':
+                    quote = None
+                position += 1
+                continue
+            if quote == "'":
+                if char == "'":
+                    if position + 1 < len(value) and value[position + 1] == "'":
+                        position += 2
+                        continue
+                    quote = None
+                position += 1
+                continue
+            if char in {"'", '"'}:
+                quote = char
+                position += 1
+                continue
+            if char == "#" and (
+                position == 0 or value[position - 1].isspace()
+            ):
+                while position < len(value) and value[position] not in "\r\n":
+                    position += 1
+                continue
+            if char == "[":
+                stack.append("]")
+            elif char == "{":
+                stack.append("}")
+            elif char in "]}":
+                if not stack or stack[-1] != char:
+                    return None, True
+                stack.pop()
+            elif not stack and char == ":":
+                return position, False
+            elif not stack and char in ",}":
+                return None, False
+            position += 1
+        return None, bool(stack or quote)
+
+    def key_value(start, end):
+        left = skip_space(start)
+        right = end
+        while right > left and value[right - 1] in " \t\r\n":
+            right -= 1
+        if left >= right:
+            return None, None, left
+        token = value[left:right]
+        property_position = _yaml_skip_node_properties(token)
+        token_start = left + property_position
+        token = value[token_start:right].strip(" \t\r\n")
+        if not token:
+            return None, None, token_start
+        if token.startswith(('"', "'")):
+            quoted_end = _yaml_quoted_key_end(token)
+            if quoted_end is None or token[quoted_end:].strip():
+                return None, None, token_start
+            quoted = token[:quoted_end]
+            key = (
+                quoted[1:-1].replace("''", "'")
+                if quoted[0] == "'"
+                else _yaml_decode_double_quoted(quoted)
+            )
+            return key, None, token_start
+        if token.startswith("*"):
+            match = re.match(r"\*([A-Za-z0-9_-]+)", token)
+            return (None, match.group(1), token_start) if match else (None, None, token_start)
+        return token, None, token_start
+
+    def key_is_credential(start, end):
+        key, alias_name, token_start = key_value(start, end)
+        if key is not None and _YAML_CREDENTIAL_KEY.fullmatch(key):
+            return True
+        if alias_name and is_credential_alias:
+            return bool(is_credential_alias(alias_name, token_start))
+        return False
+
+    def parse_node(start, mask_plain=True):
+        nonlocal malformed
+        start = skip_space(start)
+        if start >= len(value):
+            return start
+        opener = value[start]
+        if opener == "{":
+            position = start + 1
+            while True:
+                position = skip_space(position)
+                while position < len(value) and value[position] == ",":
+                    position = skip_space(position + 1)
+                if position >= len(value):
+                    malformed = True
+                    return len(value)
+                if value[position] == "}":
+                    return position + 1
+
+                key_start = position
+                colon, bad_key = find_key_colon(key_start)
+                if bad_key or colon is None:
+                    malformed = True
+                    return len(value)
+                key_end = colon
+                key_credential = key_is_credential(key_start, key_end)
+                if mask_plain:
+                    key_span = scalar_mask_span(key_start, key_end)
+                    if key_span:
+                        plain_spans.append(key_span)
+
+                value_start = skip_space(colon + 1)
+                if value_start < len(value) and value[value_start] not in ",}":
+                    value_end = _yaml_flow_node_end(value, value_start)
+                    if value_end <= value_start:
+                        malformed = True
+                        return len(value)
+                    if key_credential:
+                        credential_spans.append((value_start, value_end))
+                    elif mask_plain:
+                        value_span = scalar_mask_span(value_start, value_end)
+                        if value_span:
+                            plain_spans.append(value_span)
+                    if value[value_start] in "[{":
+                        parse_node(value_start, mask_plain and not key_credential)
+                    elif value[value_start] == "*":
+                        alias_end = value_start + 1
+                        while alias_end < value_end and value[alias_end] not in " \t\r\n,]}":
+                            alias_end += 1
+                        alias_name = value[value_start + 1:alias_end]
+                        if alias_name:
+                            alias_refs.append((alias_name, value_start))
+                position = skip_space(value_end if value_start < len(value) and value[value_start] not in ",}" else value_start)
+                if position < len(value) and value[position] == ",":
+                    position += 1
+                    continue
+                if position < len(value) and value[position] == "}":
+                    return position + 1
+                malformed = True
+                return len(value)
+
+        if opener == "[":
+            position = start + 1
+            while True:
+                position = skip_space(position)
+                while position < len(value) and value[position] == ",":
+                    position = skip_space(position + 1)
+                if position >= len(value):
+                    malformed = True
+                    return len(value)
+                if value[position] == "]":
+                    return position + 1
+                item_end = _yaml_flow_node_end(value, position)
+                if item_end <= position:
+                    malformed = True
+                    return len(value)
+                if mask_plain:
+                    item_span = scalar_mask_span(position, item_end)
+                    if item_span:
+                        plain_spans.append(item_span)
+                if value[position] in "[{":
+                    parse_node(position, mask_plain)
+                elif value[position] == "*":
+                    alias_end = position + 1
+                    while alias_end < item_end and value[alias_end] not in " \t\r\n,]}":
+                        alias_end += 1
+                    alias_name = value[position + 1:alias_end]
+                    if alias_name:
+                        alias_refs.append((alias_name, position))
+                position = skip_space(item_end)
+                if position < len(value) and value[position] == ",":
+                    position += 1
+                    continue
+                if position < len(value) and value[position] == "]":
+                    return position + 1
+                malformed = True
+                return len(value)
+
+        if opener == "*" :
+            alias_end = start + 1
+            while alias_end < len(value) and value[alias_end] not in " \t\r\n,]}":
+                alias_end += 1
+            alias_name = value[start + 1:alias_end]
+            if alias_name:
+                alias_refs.append((alias_name, start))
+        return _yaml_flow_node_end(value, start)
+
+    position = 0
     quote = None
-    index = 0
-
-    while index < len(value):
-        char = value[index]
-
+    while position < len(value):
+        char = value[position]
         if quote == '"':
             if char == "\\":
-                index += 2
+                position += 2
                 continue
             if char == '"':
                 quote = None
-            index += 1
+            position += 1
             continue
-
         if quote == "'":
             if char == "'":
-                if index + 1 < len(value) and value[index + 1] == "'":
-                    index += 2
+                if position + 1 < len(value) and value[position + 1] == "'":
+                    position += 2
                     continue
                 quote = None
-            index += 1
+            position += 1
             continue
-
         if char in {"'", '"'}:
             quote = char
-            index += 1
+            position += 1
             continue
-
         if char == "#" and (
-            index == 0 or value[index - 1].isspace()
+            position == 0 or value[position - 1].isspace()
         ):
-            while index < len(value) and value[index] not in "\r\n":
-                index += 1
+            while position < len(value) and value[position] not in "\r\n":
+                position += 1
             continue
-
-        previous = value[index - 1] if index else ""
-        alias_start = (
-            char == "*"
-            and (
-                not previous
-                or previous.isspace()
-                or previous in "[{,:?-"
-            )
-        )
-        if alias_start:
-            end = index + 1
-            while end < len(value) and value[end] not in " \t\r\n,[]{}:":
-                end += 1
-            alias_name = value[index + 1:end]
-            colon = end
-            while colon < len(value) and value[colon] in " \t\r\n":
-                colon += 1
-
-            if (
-                alias_name
-                and closers
-                and closers[-1] == "}"
-                and colon < len(value)
-                and value[colon] == ":"
-                and is_credential_alias(alias_name, index)
-            ):
-                value_start = colon + 1
-                while value_start < len(value) and value[value_start] in " \t\r\n":
-                    value_start += 1
-                value_end = _yaml_flow_node_end(value, value_start)
-                if value_end > value_start:
-                    spans.append((value_start, value_end))
-                index = max(value_end, colon + 1)
-                continue
-
-            index = max(end, index + 1)
+        if char in "[{":
+            start = position
+            end = parse_node(start)
+            if malformed:
+                credential_spans.append((start, len(value)))
+                plain_spans.append((start, len(value)))
+                return (
+                    tuple(credential_spans),
+                    tuple(plain_spans),
+                    tuple(alias_refs),
+                    True,
+                )
+            position = max(end, position + 1)
             continue
+        position += 1
 
-        if char == "[":
-            closers.append("]")
-        elif char == "{":
-            closers.append("}")
-        elif char in "]}":
-            if closers and closers[-1] == char:
-                closers.pop()
-            else:
-                closers.clear()
+    return (
+        tuple(credential_spans),
+        tuple(plain_spans),
+        tuple(alias_refs),
+        False,
+    )
 
-        index += 1
 
-    return tuple(spans)
-
+def _yaml_flow_alias_value_spans(value, is_credential_alias):
+    """Compatibility wrapper for flow-map alias-key value spans."""
+    spans, _plain, _aliases, _malformed = _yaml_flow_scan(
+        value, is_credential_alias
+    )
+    return spans
 
 def _yaml_apply_flow_redactions(value, spans):
     """Replace exact flow-map credential values, preserving physical newlines."""
@@ -1482,6 +1814,97 @@ def _yaml_collect_credential_aliases(lines):
                 range(line_index + 1, min(scalar_end, len(lines)))
             )
 
+    # Mask plain scalar nodes inside flow maps/sequences before anchor discovery.
+    pre_scan_parts = []
+    for line_index, original in enumerate(lines):
+        content, newline = _yaml_split_line(original)
+        if line_index in scalar_text_lines:
+            pre_scan_parts.append((" " * len(content)) + newline)
+            continue
+        masked = list(content)
+        for start, end in scalar_text_spans_by_line.get(line_index, ()):
+            for position in range(max(0, start), min(len(masked), end)):
+                masked[position] = " "
+        pre_scan_parts.append("".join(masked) + newline)
+    pre_scan_text = "".join(pre_scan_parts)
+
+    def add_masked_flow_span(absolute_start, absolute_end):
+        if absolute_end <= absolute_start:
+            return
+        first_line = bisect_right(line_starts, absolute_start) - 1
+        last_line = bisect_right(line_starts, absolute_end - 1) - 1
+        for masked_line in range(max(0, first_line), min(len(lines), last_line + 1)):
+            line_content, _ = _yaml_split_line(lines[masked_line])
+            local_start = max(0, absolute_start - line_starts[masked_line])
+            local_end = min(
+                len(line_content), absolute_end - line_starts[masked_line]
+            )
+            if local_end > local_start:
+                scalar_text_spans_by_line.setdefault(masked_line, []).append(
+                    (local_start, local_end)
+                )
+
+    search_position = 0
+    quote_state = None
+    while search_position < len(pre_scan_text):
+        char = pre_scan_text[search_position]
+        if quote_state == '"':
+            if char == "\\\\":
+                search_position += 2
+                continue
+            if char == '"':
+                quote_state = None
+            search_position += 1
+            continue
+        if quote_state == "'":
+            if char == "'":
+                if (
+                    search_position + 1 < len(pre_scan_text)
+                    and pre_scan_text[search_position + 1] == "'"
+                ):
+                    search_position += 2
+                    continue
+                quote_state = None
+            search_position += 1
+            continue
+        if char in {"'", '"'}:
+            quote_state = char
+            search_position += 1
+            continue
+        if char == "#" and (
+            search_position == 0 or pre_scan_text[search_position - 1].isspace()
+        ):
+            while (
+                search_position < len(pre_scan_text)
+                and pre_scan_text[search_position] not in "\\r\\n"
+            ):
+                search_position += 1
+            continue
+        if char not in "[{":
+            search_position += 1
+            continue
+
+        flow_start = search_position
+        flow_line = bisect_right(line_starts, flow_start) - 1
+        flow_column = flow_start - line_starts[flow_line]
+        initial_line, _ = _yaml_split_line(lines[flow_line])
+        flow_end_line = _yaml_flow_collection_end(
+            lines, flow_line, initial_line[flow_column:]
+        )
+        flow_end_offset = (
+            line_starts[flow_end_line]
+            if flow_end_line < len(lines) else len(pre_scan_text)
+        )
+        flow_text = pre_scan_text[flow_start:flow_end_offset]
+        _credential_spans, plain_spans, _aliases, _bad = _yaml_flow_scan(
+            flow_text
+        )
+        for span_start, span_end in plain_spans:
+            add_masked_flow_span(
+                flow_start + span_start, flow_start + span_end
+            )
+        search_position = max(flow_end_offset, flow_start + 1)
+
     scan_text_parts = []
     for line_index, original in enumerate(lines):
         content, newline = _yaml_split_line(original)
@@ -1514,7 +1937,9 @@ def _yaml_collect_credential_aliases(lines):
     for anchor_line, tokens in anchor_tokens_by_line.items():
         anchor_content, _ = _yaml_split_line(lines[anchor_line])
         for column, name in tokens:
-            scalar = _yaml_anchor_scalar_value(anchor_content, column, name)
+            scalar = _yaml_anchor_scalar_value(
+                anchor_content, column, name, lines, anchor_line
+            )
             absolute_position = line_starts[anchor_line] + column
             anchor_scalar_values[
                 (document_indexes[anchor_line], name, absolute_position)
@@ -1541,7 +1966,7 @@ def _yaml_collect_credential_aliases(lines):
         end = min(max(end, index + 1), len(lines))
         node_text = "".join(lines[index:end])
         document = document_indexes[index]
-        spans = _yaml_flow_alias_value_spans(
+        spans, _plain_spans, alias_refs, _malformed = _yaml_flow_scan(
             node_text,
             lambda name, relative_position: flow_alias_is_credential(
                 name,
@@ -1549,10 +1974,21 @@ def _yaml_collect_credential_aliases(lines):
                 document,
             ),
         )
-        flow_value_spans.extend(
-            (line_starts[index] + start, line_starts[index] + finish)
-            for start, finish in spans
-        )
+        for start, finish in spans:
+            absolute_start = line_starts[index] + start
+            absolute_finish = line_starts[index] + finish
+            flow_value_spans.append((absolute_start, absolute_finish))
+            for alias_name, relative_alias_position in alias_refs:
+                absolute_alias_position = line_starts[index] + relative_alias_position
+                if not absolute_start <= absolute_alias_position < absolute_finish:
+                    continue
+                history = anchor_histories.get((document, alias_name), ())
+                positions = [definition[0] for definition in history]
+                target_index = bisect_right(
+                    positions, absolute_alias_position - 1
+                ) - 1
+                if target_index >= 0:
+                    credential_anchor_lines.add(history[target_index][1])
 
     current_anchor_values = {}
     current_document = None

@@ -325,3 +325,11 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Added direct-redaction and complete workplace-memory retrieval regressions for all five Agent B findings. The security suite now contains 74 test methods.
 - Validation: GitHub Actions Project checks run [#802](https://github.com/Yang-128/my-ai-agent/actions/runs/47954486048) passed on remediation commit `c086e8dda8388b56a03428e69927bec2aabad06b`. The workflow executed `python scripts/check.py`; the complete project suite reported 334 tests and passed. The workflow also completed Python compilation and JavaScript syntax checks successfully.
 - The implementation remains a bounded scanner, not a complete YAML parser or comprehensive secret detector. PR #155 remains open and draft; no merge or approval was performed.
+
+## 2026-12-07 — PR #155 B2-01 YAML flow-mapping alias-key hardening
+
+- Extended alias-key recognition beyond block mappings to YAML flow mappings, including inline values (`config: {*k: value}`) and continuation flow nodes under empty mapping values. The scanner resolves the alias against the preceding scalar anchor value and redacts the containing flow-mapping node before retrieval clipping.
+- Added inline and continuation flow-map alias-key cases to both direct-redaction and complete workplace-memory retrieval regression matrices. The security test module still contains 74 test methods; the expanded matrix now covers seven Agent B follow-up categories plus the flow-map variants.
+- The first flow-map test run exposed that the existing indicator tokenizer included an adjacent mapping colon in the alias token. The scanner now treats that adjacent colon as the flow-map key/value separator while retaining the alias name for anchor lookup. The retrieval regression was also corrected to evaluate each fixture independently of the API's five-result cap.
+- Validation: GitHub Actions Project checks run [#819](https://github.com/Yang-128/my-ai-agent/actions/runs/47955625315) passed on commit `c175354f1fd3e8170bda3a5c6af4c7f10f40ddf7`. The complete `python scripts/check.py` workflow reported 334 tests and `OK`; Python compilation and JavaScript syntax checks passed.
+- PR #155 remains open and draft. No review approval or merge was performed.

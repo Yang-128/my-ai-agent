@@ -56,10 +56,10 @@
 
 ### Chat document result contract — `document_contract.py`
 
-- **L127** Document creation request and output-format classifier: `def document_request_contract(message):`
-- **L577** Saved path and output-format verification: `def verify_document_artifact(output, arguments):`
-- **L843** MCP execution and verified-result tracking: `def execute_tracked_document_tool(`
-- **L914** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L133** Document creation request and output-format classifier: `def document_request_contract(message):`
+- **L604** Saved path and output-format verification: `def verify_document_artifact(output, arguments):`
+- **L881** MCP execution and verified-result tracking: `def execute_tracked_document_tool(`
+- **L952** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### Chat research source capture — `chat.py`
 
@@ -67,15 +67,15 @@
 
 ### Chat document result contract — `document_contract.py`
 
-- **L127** Affirmative creation intent, target formats, prohibitions and artifact counts: `def document_request_contract(message):`
-- **L259** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
-- **L435** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
-- **L549** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
-- **L577** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
-- **L719** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
-- **L755** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
-- **L843** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L914** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L133** Affirmative creation intent, target formats, prohibitions and artifact counts: `def document_request_contract(message):`
+- **L268** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
+- **L462** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
+- **L576** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
+- **L604** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
+- **L746** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
+- **L782** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
+- **L881** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L952** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
@@ -106,11 +106,12 @@
 - **L163** Retrieved and explicitly titled user-supplied sources: `def test_research_document_accepts_retrieved_and_user_supplied_urls(self):`
 - **L187** Mismatched displayed source title rejected: `def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source(self):`
 - **L214** Unfetched outgoing links rejected as source provenance: `def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source(self):`
-- **L249** Bare user URL cannot justify a descriptive citation title: `def test_user_supplied_url_requires_a_matching_explicit_source_title(self):`
-- **L285** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
-- **L318** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
-- **L1007** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1045** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L249** Research citation URL requires a displayed source title: `def test_research_source_url_without_displayed_title_is_rejected(self):`
+- **L275** Bare user URL cannot justify a descriptive citation title: `def test_user_supplied_url_requires_a_matching_explicit_source_title(self):`
+- **L311** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
+- **L344** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
+- **L1033** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1071** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 

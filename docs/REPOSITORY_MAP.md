@@ -37,24 +37,24 @@ Inventory entries: **125** (tracked and visible untracked files).
 | `docs/FEATURE_CODE_MAP.md` | Documentation | Generated cross-layer feature implementation map. | tracked |
 | `docs/FEATURE_GUIDE.md` | Documentation | Feature behavior, implementation locations, and tests. | tracked |
 | `docs/FUNCTION_INDEX.md` | Documentation | Generated function, class, method, and constant index. | tracked |
-| `docs/GMAIL_AND_TOOL_LOADING.md` | Documentation | docs GMAIL AND TOOL LOADING. | tracked |
-| `docs/PROVIDER_CONFIGURATION.md` | Documentation | Provider configuration. | tracked |
-| `docs/PROVIDER_CREDENTIALS.md` | Documentation | Provider credentials. | tracked |
+| `docs/GMAIL_AND_TOOL_LOADING.md` | Documentation | Gmail capability loading and tool-scope documentation. | tracked |
+| `docs/PROVIDER_CONFIGURATION.md` | Documentation | Provider configuration and model-selection guidance. | tracked |
+| `docs/PROVIDER_CREDENTIALS.md` | Documentation | Provider credential validation and storage guidance. | tracked |
 | `docs/README.md` | Documentation | Documentation index and maintenance instructions. | tracked |
 | `docs/REPOSITORY_MAP.md` | Documentation | Generated file inventory with purpose and Git state. | tracked |
 | `document_contract.py` | Python | Chat request authorization, per-artifact accounting, content verification, and result rendering. | tracked |
 | `external_development.py` | Python | Python module for external development. | tracked |
 | `gmail_approval.py` | Python | Pending Gmail messages and attachment approval handling. | tracked |
-| `gmail_digest.py` | Python | Gmail digest. | tracked |
+| `gmail_digest.py` | Python | Gmail digest collection and coverage validation. | tracked |
 | `google_integrations.py` | Python | Google OAuth, Calendar, Tasks, and Gmail API operations. | tracked |
 | `intent_assessment.py` | Python | Python module for intent assessment. | tracked |
 | `mcp_client.py` | Python | MCP client connection and tool invocation. | tracked |
 | `mcp_server.py` | Python | MCP server and local integration tool definitions. | tracked |
 | `package-lock.json` | Configuration | Locked Node dependency tree. | tracked |
 | `package.json` | Configuration | Node package metadata and Tauri CLI dependency. | tracked |
-| `provider_configuration.py` | Python | Provider configuration. | tracked |
-| `provider_credentials.py` | Python | Provider credentials. | tracked |
-| `provider_keychain.py` | Python | Provider keychain. | tracked |
+| `provider_configuration.py` | Python | Provider preference and configuration persistence. | tracked |
+| `provider_credentials.py` | Python | Provider API-key validation. | tracked |
+| `provider_keychain.py` | Python | Secure provider credential storage in the operating-system keychain. | tracked |
 | `provider_ranking.py` | Python | Ranks free providers by model capabilities and daily usage limits. | tracked |
 | `providers.py` | Python | Provider configuration, model selection, and API clients. | tracked |
 | `requirements.txt` | Configuration | Python runtime dependencies. | tracked |
@@ -128,7 +128,7 @@ Inventory entries: **125** (tracked and visible untracked files).
 | `tests/test_terminal_runner.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_tool_loading.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_tool_routing.py` | Python | Automated regression or integration test. | tracked |
-| `tool_loading.py` | Python | Tool loading. | tracked |
+| `tool_loading.py` | Python | Tool loading and capability expansion. | tracked |
 | `tools.py` | Python | Built-in tool definitions, MCP discovery, and dispatch. | tracked |
 | `web_search.py` | Python | Web search and webpage retrieval with URL validation. | tracked |
 

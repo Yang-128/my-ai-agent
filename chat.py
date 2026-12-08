@@ -1407,14 +1407,14 @@ def chat(request: ChatRequest):
                                 try:
                                     arguments = json.loads(call.function.arguments)
                                     output = execute_tracked_document_tool(
-                            execute_chat_tool,
-                            call.function.name,
-                            arguments,
-                            message,
-                            calendar_reference_time,
-                            document_contract,
-                            document_outcomes,
-                        )
+                                        execute_chat_tool,
+                                        call.function.name,
+                                        arguments,
+                                        message,
+                                        calendar_reference_time,
+                                        document_contract,
+                                        document_outcomes,
+                                    )
                                     progress(
                                         "tool_end", "completed",
                                         step_id=call.id, detail=call.function.name,

@@ -610,7 +610,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 337 | function | `generate_feature_code_map` |
 | 360 | function | `generate_feature_code_map.read_lines` |
 | 367 | function | `generate_feature_code_map.section` |
-| 568 | function | `main` |
+| 569 | function | `main` |
 
 ### `scripts/smoke_coding_sandbox.py`
 
@@ -845,7 +845,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 |---:|---|---|
 | 8 | class | `GeneratedCodeMapTests` |
 | 9 | function | `GeneratedCodeMapTests.test_feature_code_map_is_generated_from_current_document_sources` |
-| 46 | function | `GeneratedCodeMapTests.test_chat_dependency_map_tracks_document_contract_import` |
+| 47 | function | `GeneratedCodeMapTests.test_chat_dependency_map_tracks_document_contract_import` |
 
 ### `tests/test_coding_agent.py`
 

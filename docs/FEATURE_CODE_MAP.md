@@ -138,6 +138,7 @@
 - **L739** Third-format rejection stays separate from each requested output's own state: `def test_third_format_rejection_is_never_attributed_to_both_requested_outputs(self):`
 - **L841** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
 - **L1488** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
+- **L1673** Ordinary assistant questions do not acquire task clarification provenance: `def test_ordinary_assistant_question_does_not_create_task_provenance(self):`
 - **L1743** Unrelated assistant question cannot reach the writer or verifier: `def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):`
 - **L1834** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
 - **L1872** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`

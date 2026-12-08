@@ -68,7 +68,7 @@
 - **L788** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
 - **L824** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
 - **L946** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L1046** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L1052** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
@@ -113,9 +113,9 @@
 - **L549** Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX: `def test_standalone_spreadsheet_aliases_authorize_xlsx(self):`
 - **L562** PDF and XLSX writers and missing outputs are accounted for independently: `def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):`
 - **L701** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
-- **L1347** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
-- **L1531** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1569** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L1348** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
+- **L1532** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1570** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
 

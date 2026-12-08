@@ -281,7 +281,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 788 | function | `extract_research_source_references` |
 | 824 | function | `validate_research_document_sources` |
 | 946 | function | `execute_tracked_document_tool` |
-| 1046 | function | `build_document_completion_reply` |
+| 1052 | function | `build_document_completion_reply` |
 
 ### `external_development.py`
 
@@ -785,35 +785,35 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 765 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
 | 784 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
 | 794 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
-| 815 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
-| 832 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
-| 858 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
-| 878 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
-| 893 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
-| 910 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
-| 931 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
-| 957 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
-| 996 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
-| 1009 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
-| 1017 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
-| 1042 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
-| 1097 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
-| 1120 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
-| 1143 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
-| 1165 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
-| 1185 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
-| 1210 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
-| 1226 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
-| 1244 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
-| 1270 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
-| 1278 | class | `ChatDocumentOutcomeIntegrationTests` |
-| 1279 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
-| 1347 | function | `ChatDocumentOutcomeIntegrationTests.test_multiturn_clarification_restores_both_document_writers` |
-| 1471 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
-| 1508 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
-| 1530 | class | `ManualDocumentToolVerificationTests` |
-| 1531 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
-| 1569 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
+| 816 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
+| 833 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
+| 859 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
+| 879 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
+| 894 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
+| 911 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
+| 932 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
+| 958 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
+| 997 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
+| 1010 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
+| 1018 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
+| 1043 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
+| 1098 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
+| 1121 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
+| 1144 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
+| 1166 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
+| 1186 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
+| 1211 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
+| 1227 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
+| 1245 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
+| 1271 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
+| 1279 | class | `ChatDocumentOutcomeIntegrationTests` |
+| 1280 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
+| 1348 | function | `ChatDocumentOutcomeIntegrationTests.test_multiturn_clarification_restores_both_document_writers` |
+| 1472 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
+| 1509 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
+| 1531 | class | `ManualDocumentToolVerificationTests` |
+| 1532 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
+| 1570 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
 
 ### `tests/test_chat_intent_assessment.py`
 

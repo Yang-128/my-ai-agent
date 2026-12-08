@@ -689,6 +689,31 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 404 | function | `CapabilityTests.test_document_navigation_preserves_dotted_folders` |
 | 411 | function | `CapabilityTests.test_legacy_disabled_tools_remain_available` |
 
+### `tests/test_chat_intent_assessment.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 12 | class | `ChatIntentAssessmentIntegrationTests` |
+| 13 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
+| 22 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
+| 36 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
+| 59 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_a_different_document_attachment_for_matching_text` |
+| 113 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_different_image_attachments_for_matching_text` |
+| 148 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
+| 185 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
+| 245 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
+| 279 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 294 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
+| 314 | function | `ChatIntentAssessmentIntegrationTests.test_matching_retry_without_attachments_reuses_persisted_document_and_images` |
+| 384 | function | `ChatIntentAssessmentIntegrationTests._fake_streaming_client` |
+| 392 | function | `ChatIntentAssessmentIntegrationTests._fake_streaming_client.create` |
+| 405 | function | `ChatIntentAssessmentIntegrationTests._consume_stream` |
+| 406 | async function | `ChatIntentAssessmentIntegrationTests._consume_stream.collect` |
+| 410 | function | `ChatIntentAssessmentIntegrationTests._streaming_chat_patches` |
+| 426 | function | `ChatIntentAssessmentIntegrationTests.test_project_opted_in_turn_excludes_personal_history_and_global_history_tools` |
+| 493 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_replaces_provider_text_and_attachments` |
+| 564 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_without_attachments_drops_persisted_attachments` |
+
 ### `tests/test_coding_agent.py`
 
 | Line | Kind | Symbol |

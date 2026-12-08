@@ -204,7 +204,7 @@
 
 ### `tests/test_chat_intent_assessment.py`
 
-- No imports of other local Python modules detected.
+- `chat`
 
 ### `tests/test_coding_agent.py`
 

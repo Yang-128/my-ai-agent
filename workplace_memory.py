@@ -2487,7 +2487,7 @@ def search_project_memory(query, *, issue_number=None, limit=5):
 # PGP armor delimiters are parsed as lines rather than with a lazy body regex.
 # Candidate patterns also notice malformed delimiters so private material fails closed.
 _PGP_PRIVATE_BEGIN_CANDIDATE = re.compile(
-    r"-----BEGIN[^\S\r\n]+PGP[^\S\r\n]+(?:PRIVATE|SECRET)", re.I
+    r"-+BEGIN[\W_]*PGP[\W_]*(?:PRIVATE|SECRET)[\W_]*(?:SUB[\W_]*KEY|KEY)[\W_]*BLOCK", re.I
 )
 _PGP_ANY_BEGIN_CANDIDATE = re.compile(r"-----BEGIN", re.I)
 _PGP_ANY_END_CANDIDATE = re.compile(r"-----END", re.I)

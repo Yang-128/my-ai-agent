@@ -54,13 +54,6 @@
 - **L712** Storage interaction: `"turns": get_turn_usage()`
 - **L716** Provider header parser: `def _int_header(headers, name):`
 
-### Chat document result contract — `document_contract.py`
-
-- **L133** Document creation request and output-format classifier: `def document_request_contract(message):`
-- **L604** Saved path and output-format verification: `def verify_document_artifact(output, arguments):`
-- **L881** MCP execution and verified-result tracking: `def execute_tracked_document_tool(`
-- **L952** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
-
 ### Chat research source capture — `chat.py`
 
 - **L735** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`

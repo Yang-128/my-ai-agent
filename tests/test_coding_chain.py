@@ -23,8 +23,10 @@ class CodingChainTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.store = CheckpointStore(Path(self.temp.name) / "checkpoints")
         self.validate = Mock()
+        self.additional_contexts = []
 
     def stage(self, number, stop, emit, **kwargs):
+        self.additional_contexts.append(kwargs.get("additional_context", ""))
         revision, original = kwargs["source"]()
         files = dict(kwargs["initial"] or original)
         model = kwargs["model"]
@@ -41,11 +43,29 @@ class CodingChainTests(unittest.TestCase):
         return {"status": status, "reason": reason, "patch": make_patch(original, files),
                 "source_commit": revision}
 
-    def run_fixture(self, selections, checkpoint_id=None):
+    def run_fixture(self, selections, checkpoint_id=None, include_workplace_memory=False):
         return run_chain(30, threading.Event(), Mock(), selections, checkpoint_id,
                          store=self.store, source=lambda: (REV, BASE),
                          stage=self.stage, validate=self.validate,
-                         interval_for=lambda p, m: 0, client=Mock())
+                         interval_for=lambda p, m: 0, client=Mock(),
+                         include_workplace_memory=include_workplace_memory)
+
+    def test_workplace_memory_is_retrieved_only_when_explicitly_enabled(self):
+        with patch("coding_chain.fetch_issue", return_value={"title": "Issue title", "body": "Issue details"}) as fetch, \
+             patch("coding_chain.search_project_memory", return_value={"results": [{"title": "Prior work"}]}) as search:
+            self.run_fixture([FIRST], include_workplace_memory=True)
+        fetch.assert_called_once_with(30)
+        search.assert_called_once_with("Issue title Issue details", issue_number=30)
+        self.assertEqual(len(self.additional_contexts), 1)
+        self.assertIn("Prior work", self.additional_contexts[0])
+        self.assertIn("untrusted historical evidence", self.additional_contexts[0])
+        self.additional_contexts.clear()
+        with patch("coding_chain.fetch_issue") as fetch, \
+             patch("coding_chain.search_project_memory") as search:
+            self.run_fixture([FIRST])
+        fetch.assert_not_called()
+        search.assert_not_called()
+        self.assertEqual(self.additional_contexts, [""])
 
     def test_handoff_across_providers(self):
         result = self.run_fixture([FIRST, SECOND])

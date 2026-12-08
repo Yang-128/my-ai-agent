@@ -105,6 +105,85 @@ class StorageProjectMemoryTests(unittest.TestCase):
         self.assertNotIn("updated_at", internal)
         self.assertEqual(ids_only, [{"id": conversation_id}])
 
+    def test_project_conversation_loads_only_project_messages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "memory.sqlite3"
+            with patch.object(storage, "DB_PATH", database):
+                storage.init_db()
+                conversation_id = storage.create_conversation()
+                storage.save_message(
+                    conversation_id, "user", "PERSONAL_BODY_SENTINEL",
+                    images=["PERSONAL_IMAGE_SENTINEL"],
+                    document={"path": "personal.txt", "content": "PERSONAL_DOCUMENT_SENTINEL"},
+                )
+                storage.save_message(
+                    conversation_id, "user", "Project-associated prompt",
+                    images=["PROJECT_IMAGE_SENTINEL"],
+                    document={"path": "project.txt", "content": "PROJECT_DOCUMENT_SENTINEL"},
+                    project_key="my-ai-agent",
+                )
+                scoped = storage.get_project_conversation(
+                    conversation_id, "my-ai-agent", include_documents=True
+                )
+        self.assertEqual(len(scoped["messages"]), 1)
+        self.assertEqual(scoped["messages"][0]["content"], "Project-associated prompt")
+        self.assertEqual(scoped["messages"][0]["images"], ["PROJECT_IMAGE_SENTINEL"])
+        self.assertEqual(scoped["messages"][0]["document"]["content"], "PROJECT_DOCUMENT_SENTINEL")
+        self.assertNotIn("PERSONAL_BODY_SENTINEL", str(scoped))
+        self.assertNotIn("PERSONAL_IMAGE_SENTINEL", str(scoped))
+        self.assertNotIn("PERSONAL_DOCUMENT_SENTINEL", str(scoped))
+
+    def test_project_memory_projection_returns_only_scoped_text_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "memory.sqlite3"
+            with patch.object(storage, "DB_PATH", database):
+                storage.init_db()
+                conversation_id = storage.create_conversation()
+                storage.save_message(
+                    conversation_id, "user", "PERSONAL_MEMORY_SENTINEL",
+                    images=["PERSONAL_IMAGE_DATA_URL"],
+                    document={"path": "private.txt", "content": "PERSONAL_DOCUMENT_SENTINEL"},
+                )
+                storage.save_message(
+                    conversation_id, "user", "PROJECT_MEMORY_MATCH_SENTINEL",
+                    images=["PROJECT_IMAGE_DATA_URL"],
+                    document={"path": "project.txt", "content": "PROJECT_DOCUMENT_SENTINEL"},
+                    project_key="my-ai-agent",
+                )
+                rows = storage.list_project_memory_messages("my-ai-agent")
+                with storage.connect() as db:
+                    index_names = {
+                        row["name"] for row in db.execute("PRAGMA index_list(messages)")
+                    }
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["conversation_id"], conversation_id)
+        self.assertEqual(rows[0]["content"], "PROJECT_MEMORY_MATCH_SENTINEL")
+        self.assertEqual(set(rows[0]), {"conversation_id", "role", "content", "created_at"})
+        self.assertNotIn("PERSONAL_MEMORY_SENTINEL", str(rows))
+        self.assertNotIn("IMAGE_DATA_URL", str(rows))
+        self.assertNotIn("DOCUMENT_SENTINEL", str(rows))
+        self.assertIn("idx_messages_project_scope", index_names)
+
+    def test_latest_user_message_returns_only_latest_user_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "memory.sqlite3"
+            with patch.object(storage, "DB_PATH", database):
+                storage.init_db()
+                conversation_id = storage.create_conversation()
+                storage.save_message(conversation_id, "user", "Earlier user message")
+                storage.save_message(conversation_id, "assistant", "Assistant reply")
+                document = {"path": "latest.txt", "content": "LATEST_DOCUMENT"}
+                images = ["LATEST_IMAGE"]
+                storage.save_message(
+                    conversation_id, "user", "Latest user message",
+                    images=images, document=document, project_key="my-ai-agent",
+                )
+                latest = storage.get_latest_user_message(conversation_id)
+        self.assertEqual(latest["content"], "Latest user message")
+        self.assertEqual(latest["images"], images)
+        self.assertEqual(latest["document"], document)
+        self.assertEqual(latest["project_key"], "my-ai-agent")
+
     def test_unknown_project_association_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unsupported message project association"):
             storage.save_message("unused", "user", "content", project_key="other-project")

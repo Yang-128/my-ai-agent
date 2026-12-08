@@ -1,7 +1,37 @@
 import unittest
+from functools import wraps
 from unittest.mock import patch
 
 from workplace_memory import _redact, search_project_memory
+
+
+def with_project_memory_row_adapter(test_method):
+    """Adapt legacy conversation fixtures to the SQL-projection result shape."""
+    @wraps(test_method)
+    def wrapped(self, get_conversation, list_conversations):
+        with patch("workplace_memory.list_project_memory_messages") as rows:
+            def fetch_rows(project_key):
+                result = []
+                for conversation in list_conversations(include_metadata=False):
+                    data = get_conversation(
+                        conversation["id"], include_project_metadata=True
+                    )
+                    for message in data.get("messages", []):
+                        if (
+                            message.get("project_key") == project_key
+                            and message.get("role") in {"user", "assistant"}
+                        ):
+                            result.append({
+                                "conversation_id": conversation["id"],
+                                "role": message["role"],
+                                "content": message.get("content") or "",
+                                "created_at": message.get("created_at") or "",
+                            })
+                return result
+
+            rows.side_effect = fetch_rows
+            return test_method(self, get_conversation, list_conversations)
+    return wrapped
 
 
 class WorkplaceMemorySecurityTests(unittest.TestCase):
@@ -45,6 +75,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_yaml_numeric_indicators_do_not_leak_into_final_memory_results(
         self, get_conversation, list_conversations
     ):
@@ -143,6 +174,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results(
         self, get_conversation, list_conversations
     ):
@@ -177,6 +209,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_final_memory_object_omits_title_and_redacts_query_and_clipped_pem(self, get_conversation, list_conversations):
         title_secret = "private-title-secret-123456789"
         pem_secret = "LONG_PRIVATE_KEY_MATERIAL_"
@@ -201,6 +234,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_title_marker_does_not_admit_unassociated_messages(self, get_conversation, list_conversations):
         list_conversations.return_value = [{"id": "mixed"}]
         get_conversation.return_value = {
@@ -216,6 +250,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_quoted_project_marker_does_not_qualify_personal_message(self, get_conversation, list_conversations):
         list_conversations.return_value = [{"id": "personal"}]
         get_conversation.return_value = {
@@ -231,6 +266,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_structured_association_qualifies_message_without_text_marker(self, get_conversation, list_conversations):
         list_conversations.return_value = [{"id": "generic"}]
         get_conversation.return_value = {
@@ -274,6 +310,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_escaped_yaml_credential_key_does_not_leak_into_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -462,6 +499,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_confirmed_yaml_bypasses_do_not_leak_into_complete_retrieval_results(
         self, get_conversation, list_conversations
     ):
@@ -535,6 +573,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_retrieval_preserves_nested_siblings_after_yaml_redaction(
         self, get_conversation, list_conversations
     ):
@@ -674,6 +713,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_continuation_yaml_secrets_do_not_leak_from_complete_memory_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -898,6 +938,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_minimum_indentation_continuation_secrets_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -977,6 +1018,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_explicit_key_continuation_secret_never_reaches_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1097,6 +1139,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_property_only_yaml_continuations_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1201,6 +1244,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_multiline_explicit_credential_keys_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1301,6 +1345,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_property_only_plain_scalars_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1378,6 +1423,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_malformed_tag_and_tab_indentation_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1493,6 +1539,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_multiline_credential_value_nodes_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1578,6 +1625,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_referenced_anchor_definitions_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1703,6 +1751,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_outdented_flow_and_nested_aliases_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1791,6 +1840,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_continuation_flow_nodes_with_outdented_closers_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1861,6 +1911,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_multiline_quoted_flow_collection_never_reaches_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1907,6 +1958,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_mismatched_flow_delimiters_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -1967,6 +2019,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_prefixed_yaml_credential_keys_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2042,6 +2095,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_unexpected_flow_closers_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2081,6 +2135,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_multiline_quoted_explicit_key_never_reaches_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2122,6 +2177,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_alias_based_explicit_credential_key_never_reaches_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2214,6 +2270,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_indented_document_marker_alias_never_reaches_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2263,6 +2320,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2324,6 +2382,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2469,6 +2528,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2750,6 +2810,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval(
         self, get_conversation, list_conversations
     ):
@@ -2858,6 +2919,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
+    @with_project_memory_row_adapter
     def test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped(
         self, get_conversation, list_conversations
     ):

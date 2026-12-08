@@ -4,10 +4,20 @@
 
 1. Finish provider/model compatibility evidence and core regression coverage (#5, #101, #103). Account-specific catalog discovery is now substantially implemented, but the optional live model census and broader end-to-end regression work remain.
 2. Complete model selection, capability and quota contracts (#1, #64–#70, #73). Provider setup/configuration (#71, #72, #75) and free-model catalog expansion (#67) are completed; quota provenance and live catalogs have advanced, while tier enforcement, normalized shared-quota accounting and fallback remain.
-3. Finish document and artifact acceptance (#33–#39, #117). PR #160 now addresses Agent B's request-intent, conversion-alias and multi-format blockers, with path-provenance and Office-content verification strengthened; 247 tests pass on the latest tested head. Independent re-review and merge remain pending. Bounded cross-format reading and existing-document editing are still outstanding.
+3. Finish document and artifact acceptance (#33–#39, #117). Agent B's second review found remaining authorization, source-first conversion, multi-artifact accounting, and symlink-overwrite defects in PR #160. A follow-up now addresses those cases and strengthens content-level verification; exact-head CI and independent re-review are pending. Bounded cross-format reading and existing-document editing remain outstanding.
 4. Verify phone usability and document phone-based development (#113, #118).
 
 Prioritize reliable everyday workflows before native distribution, the extension marketplace, and in-product multi-agent features.
+
+## 2026-12-08 — PR #160 second-review accuracy remediation
+
+- Reworked document authorization to recognize `no need to`, `must not`, and related negative constructions; instructional clauses are removed before affirmative intent assessment, including mixed informational/how-to questions. Mixed requests retain the permitted artifact while rejecting formats outside the positive target set.
+- Replaced first-clause/unique-format accounting with per-artifact expectations. Source-first conversion prompts retain the output format; separate output clauses are accumulated; explicit quantities such as two separate PDF reports produce two expectations; repeated same-format calls beyond the requested count are refused.
+- Removed final-component dereferencing from document destination derivation. The MCP writer inspects supplied directory components before normalization and rejects a symlink at the requested output name before overwriting. The verifier keeps the requested lexical path, opens each home-directory component from a trusted directory descriptor with no-follow semantics, and reads the file through a pinned descriptor. Device, inode, size, modification time, and change time are compared before and after verification. This is not a claim that the path-based writer is fully race-safe.
+- Verification now compares saved text/value content with the content passed to the writer. XLSX validation preserves formula expressions (`data_only=False`), CSV parsing is strict and compares expected rows, and HTML visible-text parsing excludes script/style/head/template and hidden content. These checks do not establish visual fidelity or semantic quality.
+- Added regressions for negative authorization, combined how-to questions, source-first conversions, separate output clauses, multiple same-format artifacts, over-count calls, symlink overwrite, incomplete DOCX, script-only HTML, malformed CSV, and formula-only XLSX. The focused document test module now contains 27 test methods.
+- Updated feature and data-flow documentation to distinguish content-preservation checks from visual/semantic validation and to describe the writer's remaining race limitation. Generated navigation indexes require line-reference refresh after this source rewrite.
+- Exact-head CI is pending; no local macOS runtime or live-provider testing has been performed. PR #160 remains draft and issue #117 remains open pending CI and Agent B re-review.
 
 ## 2026-12-07 — Issue #117 chat-level artifact verification
 

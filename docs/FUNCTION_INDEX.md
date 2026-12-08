@@ -1122,8 +1122,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | Line | Kind | Symbol |
 |---:|---|---|
 | 7 | class | `WorkplaceMemoryTests` |
-| 10 | function | `WorkplaceMemoryTests.test_returns_only_project_conversations_and_redacts_secrets` |
-| 27 | function | `WorkplaceMemoryTests.test_empty_memory_returns_empty_results` |
+| 9 | function | `WorkplaceMemoryTests.test_returns_only_project_conversations_and_redacts_secrets` |
+| 26 | function | `WorkplaceMemoryTests.test_empty_memory_returns_empty_results` |
 
 ### `tests/test_workplace_memory_security.py`
 

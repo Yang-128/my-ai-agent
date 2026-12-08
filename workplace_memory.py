@@ -2423,7 +2423,7 @@ def search_project_memory(query, *, issue_number=None, limit=5):
     if issue_number is not None and (type(issue_number) is not int or not 1 <= issue_number <= 1_000_000):
         raise ValueError("Invalid issue number.")
     limit = max(1, min(limit if type(limit) is int else 5, 5))
-    terms = list(dict.fromkeys(re.findall(r"\\w+", query.casefold())))
+    terms = list(dict.fromkeys(re.findall(r"\w+", query.casefold())))
     if not terms:
         raise ValueError("Query contains no searchable terms.")
     matches = []
@@ -2443,7 +2443,7 @@ def search_project_memory(query, *, issue_number=None, limit=5):
             if not overlap:
                 continue
             issue_bonus = 8 if issue_number and re.search(
-                rf"(?i)(?:issue\\s*)?#\\s*{issue_number}\\b", content
+                rf"(?i)(?:issue\s*)?#\s*{issue_number}\b", content
             ) else 0
             score += overlap * 3 + issue_bonus
             message_created_at = str(message.get("created_at") or "")

@@ -1,5 +1,10 @@
 # Development Log
 
+## 2026-12-08 — PR #160 advisory-regex CI correction
+
+- The first Project checks run for commit `8391442af174b6e68c406c3b60c51c921ea941e5` exposed two missed cases: `I am about to create` and `We are planning to create`. The new alternatives omitted the whitespace between `to` and the action verb.
+- Added the missing separators. The full regression suite is being rerun on this correction; the failed first run is retained as a failure, not counted as validation.
+
 ## 2026-12-08 — PR #160 final-review follow-up
 
 - Expanded advisory-intent rejection to cover first-person contractions, prospective intentions, preference constructions and advice questions, including all five additional examples from Agent B. The execution-boundary regression asserts that the writer is never called for these prompts while both direct assistant-request positive controls remain authorized.

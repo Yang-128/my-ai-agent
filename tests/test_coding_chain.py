@@ -3,8 +3,10 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from coding_agent import run_issue
 from coding_chain import free_candidates, run_chain
 from coding_checkpoints import CheckpointStore
 from terminal_runner import CodingError, make_patch
@@ -132,7 +134,7 @@ class CodingChainTests(unittest.TestCase):
 
 
 
-    def test_pgp_private_key_is_absent_from_opted_in_coding_provider_context(self):
+    def test_pgp_private_key_is_absent_from_opted_in_provider_request_messages(self):
         sentinel = "PGP_CODING_PROVIDER_PRIVATE_SENTINEL_987654321"
         content = (
             "deployment architecture coding-memory fixture\n"
@@ -148,17 +150,64 @@ class CodingChainTests(unittest.TestCase):
             "content": content,
             "created_at": "2026-12-08T12:00:00+00:00",
         }]
+        provider_message = Mock(content="No changes.", tool_calls=[])
+        provider_message.model_dump.return_value = {
+            "role": "assistant", "content": "No changes."
+        }
+        provider_response = SimpleNamespace(
+            choices=[SimpleNamespace(message=provider_message)],
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5),
+        )
+        provider_client = Mock()
+        provider_client.chat.completions.create.side_effect = [
+            provider_response, provider_response, provider_response
+        ]
+
+        class ProviderWorkspace:
+            def __init__(self, files, stop):
+                self.files = dict(files)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def snapshot(self):
+                return dict(self.files)
+
+        issue = {"title": "deployment", "body": "architecture"}
+
+        def provider_stage(number, stop, emit, **kwargs):
+            return run_issue(
+                number, stop, emit,
+                fetch=lambda _: issue,
+                workspace_factory=ProviderWorkspace,
+                usage=Mock(),
+                pause=Mock(return_value=True),
+                **kwargs,
+            )
 
         with patch("workplace_memory.list_project_memory_messages", return_value=memory_rows), \
-             patch("coding_chain.fetch_issue", return_value={
-                 "title": "deployment", "body": "architecture"
-             }):
-            self.run_fixture([FIRST], include_workplace_memory=True)
+             patch("coding_chain.fetch_issue", return_value=issue):
+            run_chain(
+                30, threading.Event(), Mock(), [FIRST],
+                store=self.store,
+                source=lambda: (REV, BASE),
+                stage=provider_stage,
+                validate=Mock(),
+                interval_for=lambda provider, model: 0,
+                client=lambda provider: provider_client,
+                include_workplace_memory=True,
+            )
 
-        provider_context = "\n".join(self.additional_contexts)
-        self.assertNotIn(sentinel, provider_context)
-        self.assertIn("[REDACTED_PRIVATE_KEY]", provider_context)
-        self.assertIn("untrusted historical evidence", provider_context)
+        self.assertGreater(provider_client.chat.completions.create.call_count, 0)
+        provider_messages = provider_client.chat.completions.create.call_args_list[0].kwargs["messages"]
+        serialized_request = repr(provider_messages)
+        self.assertNotIn(sentinel, serialized_request)
+        self.assertNotIn("BEGIN PGP PRIVATE KEY", serialized_request)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", serialized_request)
+        self.assertIn("untrusted historical evidence", serialized_request)
 
 if __name__ == "__main__":
     unittest.main()

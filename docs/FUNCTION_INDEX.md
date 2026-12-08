@@ -764,7 +764,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
 | 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
 | 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
-| 135 | function | `CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_coding_provider_context` |
+| 137 | function | `CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_provider_request_messages` |
 
 ### `tests/test_coding_external.py`
 

@@ -51,6 +51,7 @@ def file_purpose(name):
         "agent.py": "Agent orchestration and execution logic.",
         "app.py": "FastAPI application, HTTP routes, and static hosting.",
         "backend.spec": "PyInstaller backend packaging configuration.",
+        "dist/backend": "Packaged backend executable for desktop distribution.",
         "backend_launcher.py": "Entry point for backend and MCP server processes.",
         "calendar_approval.py": "Pending Google Calendar actions and approval handling.",
         "chat.py": "Chat API, streaming, provider calls, and tool orchestration.",

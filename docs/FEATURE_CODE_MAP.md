@@ -56,7 +56,31 @@
 
 ### Chat research source capture — `chat.py`
 
-- **L742** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+- **L769** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+
+### Clarification provenance and validation — `intent_assessment.py`
+
+- **L281** Server-owned provenance anchored to the originating user message: `def build_initial_clarification_provenance(`
+- **L307** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
+- **L351** Independent fail-closed context validation: `def validated_clarification_context(`
+- **L428** Persisted provenance, digest and exact message-sequence validation: `def _pending_clarification(`
+- **L574** Deterministic pending-answer classification: `def assess_intent(`
+- **L661** Deterministic pending-answer classification: `def assess_intent_with_model(`
+
+### Clarification provenance persistence — `storage.py`
+
+- **L60** Canonical metadata integrity digest: `def clarification_provenance_digest(value):`
+- **L314** Internal read of message IDs and provenance metadata: `def get_conversation(`
+- **L368** Server persistence of assistant-question provenance: `def save_message(`
+
+### Chat clarification and authorization boundary — `chat.py`
+
+- **L42** Restoration gated by provenance validation: `validated_clarification_context,`
+- **L44** Continuation state appended to the assistant follow-up: `build_followup_clarification_provenance,`
+- **L566** Validation before restoring the original task and document authorization: `def chat(request: ChatRequest):`
+- **L686** Restoration gated by provenance validation: `clarification_context = validated_clarification_context(`
+- **L701** Continuation state appended to the assistant follow-up: `provenance = build_followup_clarification_provenance(`
+- **L1934** Continuation state appended to the assistant follow-up: `assistant_provenance = build_followup_clarification_provenance(`
 
 ### Chat document result contract — `document_contract.py`
 
@@ -68,7 +92,7 @@
 - **L788** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
 - **L824** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
 - **L946** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L1052** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L1057** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
@@ -93,72 +117,77 @@
 
 ### Authorization, citation and manual-tool regression coverage — `tests/test_chat_document_contract.py`
 
-- **L75** Exact source URL preservation: `def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations(self):`
-- **L85** Actual search/fetch source-reference collection: `def test_research_source_references_are_collected_from_search_and_fetch_results(self):`
-- **L120** Unsupported citation rejected before writer invocation: `def test_research_document_rejects_fabricated_citation_before_writer_runs(self):`
-- **L163** Retrieved and explicitly titled user-supplied sources: `def test_research_document_accepts_retrieved_and_user_supplied_urls(self):`
-- **L187** Mismatched displayed source title rejected: `def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source(self):`
-- **L214** Unfetched outgoing links rejected as source provenance: `def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source(self):`
-- **L249** Research citation URL requires a displayed source title: `def test_research_source_url_without_displayed_title_is_rejected(self):`
-- **L275** Bare user URL cannot justify a descriptive citation title: `def test_user_supplied_url_requires_a_matching_explicit_source_title(self):`
-- **L292** Unicode source titles remain comparable: `def test_unicode_retrieved_source_titles_match_exactly(self):`
-- **L314** Mismatched CJK citation titles are rejected: `def test_mismatched_chinese_and_japanese_source_titles_are_rejected(self):`
-- **L337** Empty normalized citation labels and titles are rejected: `def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty(self):`
-- **L385** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
-- **L418** Advisory questions cannot authorize document creation: `def test_advisory_questions_about_creation_never_execute_document_writer(self):`
-- **L461** Direct assistant-directed creation requests remain permitted: `def test_assistant_directed_creation_request_remains_authorized(self):`
-- **L469** A later assistant-directed instruction survives an advisory clause: `def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction(self):`
-- **L476** User-supplied empty titles fail closed and exact CJK titles match: `def test_empty_and_unicode_user_supplied_source_titles_are_validated(self):`
-- **L500** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
-- **L549** Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX: `def test_standalone_spreadsheet_aliases_authorize_xlsx(self):`
-- **L562** PDF and XLSX writers and missing outputs are accounted for independently: `def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):`
-- **L701** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
-- **L1348** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
-- **L1532** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1570** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L112** Exact source URL preservation: `def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations(self):`
+- **L122** Actual search/fetch source-reference collection: `def test_research_source_references_are_collected_from_search_and_fetch_results(self):`
+- **L157** Unsupported citation rejected before writer invocation: `def test_research_document_rejects_fabricated_citation_before_writer_runs(self):`
+- **L200** Retrieved and explicitly titled user-supplied sources: `def test_research_document_accepts_retrieved_and_user_supplied_urls(self):`
+- **L224** Mismatched displayed source title rejected: `def test_research_citation_rejects_a_title_that_does_not_match_retrieved_source(self):`
+- **L251** Unfetched outgoing links rejected as source provenance: `def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source(self):`
+- **L286** Research citation URL requires a displayed source title: `def test_research_source_url_without_displayed_title_is_rejected(self):`
+- **L312** Bare user URL cannot justify a descriptive citation title: `def test_user_supplied_url_requires_a_matching_explicit_source_title(self):`
+- **L329** Unicode source titles remain comparable: `def test_unicode_retrieved_source_titles_match_exactly(self):`
+- **L351** Mismatched CJK citation titles are rejected: `def test_mismatched_chinese_and_japanese_source_titles_are_rejected(self):`
+- **L374** Empty normalized citation labels and titles are rejected: `def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty(self):`
+- **L422** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
+- **L455** Advisory questions cannot authorize document creation: `def test_advisory_questions_about_creation_never_execute_document_writer(self):`
+- **L498** Direct assistant-directed creation requests remain permitted: `def test_assistant_directed_creation_request_remains_authorized(self):`
+- **L506** A later assistant-directed instruction survives an advisory clause: `def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction(self):`
+- **L513** User-supplied empty titles fail closed and exact CJK titles match: `def test_empty_and_unicode_user_supplied_source_titles_are_validated(self):`
+- **L537** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
+- **L586** Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX: `def test_standalone_spreadsheet_aliases_authorize_xlsx(self):`
+- **L599** PDF and XLSX writers and missing outputs are accounted for independently: `def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):`
+- **L739** Third-format rejection stays separate from each requested output's own state: `def test_third_format_rejection_is_never_attributed_to_both_requested_outputs(self):`
+- **L841** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
+- **L1488** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
+- **L1671** Unrelated assistant question cannot reach the writer or verifier: `def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):`
+- **L1762** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1800** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
 
-- **L228** Coordinated nonprofit/charitable descriptors remain polar but genuine choices do not: `def test_nonprofit_or_charitable_status_is_a_polar_question(self):`
-- **L242** Exact multi-turn PDF/spreadsheet incident preserves original task and both answers: `def test_exact_multiturn_document_incident_preserves_task_and_both_answers(self):`
-- **L301** Unrelated new task breaks stale document authorization: `def test_unrelated_task_breaks_old_document_clarification_scope(self):`
-- **L325** Unrelated yes/no cannot inherit an earlier document request: `def test_unrelated_no_cannot_recover_authorization_from_old_document_request(self):`
-- **L344** Yes/no cannot resolve genuine either-or questions: `def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer(self):`
-- **L360** Cancellation terminates the old clarification chain: `def test_cancellation_between_clarifications_terminates_the_old_chain(self):`
-- **L371** Task context is independently matched before restoration: `def test_stale_or_mutated_assessment_context_is_rejected(self):`
-- **L537** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
+- **L272** Coordinated nonprofit/charitable descriptors remain polar but genuine choices do not: `def test_nonprofit_or_charitable_status_is_a_polar_question(self):`
+- **L286** Exact multi-turn PDF/spreadsheet incident preserves original task and both answers: `def test_exact_multiturn_document_incident_preserves_task_and_both_answers(self):`
+- **L345** Unrelated new task breaks stale document authorization: `def test_unrelated_task_breaks_old_document_clarification_scope(self):`
+- **L369** Unrelated yes/no cannot inherit an earlier document request: `def test_unrelated_no_cannot_recover_authorization_from_old_document_request(self):`
+- **L385** Yes/no cannot resolve genuine either-or questions: `def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer(self):`
+- **L401** Cancellation terminates the old clarification chain: `def test_cancellation_between_clarifications_terminates_the_old_chain(self):`
+- **L412** Task context is independently matched before restoration: `def test_stale_or_mutated_assessment_context_is_rejected(self):`
+- **L428** Unrelated factual and keyword-overlapping questions remain unbound: `def test_unrelated_and_keyword_overlapping_questions_have_no_provenance(self):`
+- **L449** Mutated task IDs, origins, question/answer chains and latest answers fail closed: `def test_mutated_task_provenance_and_assessment_context_are_rejected(self):`
+- **L494** Cancellation prevents a later question from inheriting the prior task: `def test_cancellation_and_new_assistant_question_break_persisted_chain(self):`
+- **L709** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 
-- **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L114** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
-- **L125** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
-- **L134** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
-- **L135** Rolling usage event table/query: `ON usage_events(created_at);`
-- **L137** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
-- **L138** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L392** Daily quota persistence: `def record_usage(`
-- **L414** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L426** Daily quota table/query: `usage_daily.requests_limit`
-- **L430** Daily quota table/query: `usage_daily.requests_remaining`
-- **L434** Daily quota table/query: `usage_daily.requests_reset`
-- **L438** Daily quota table/query: `usage_daily.tokens_limit`
-- **L440** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L444** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L455** Rolling request event persistence: `def record_provider_request(`
-- **L469** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L489** Daily quota table/query: `FROM usage_daily`
-- **L499** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L518** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L543** Daily quota table/query: `FROM usage_daily AS u`
-- **L561** Rolling usage event table/query: `FROM usage_events`
-- **L568** Rolling usage event table/query: `FROM usage_events`
-- **L580** Rolling usage event table/query: `FROM usage_events`
-- **L758** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L764** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L775** Turn statistics aggregation: `def get_turn_usage():`
-- **L796** Rolling usage event table/query: `FROM usage_events`
-- **L811** Turn statistics table/query: `FROM usage_turns AS t`
+- **L114** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
+- **L128** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L139** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
+- **L148** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
+- **L149** Rolling usage event table/query: `ON usage_events(created_at);`
+- **L151** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
+- **L152** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+- **L469** Daily quota persistence: `def record_usage(`
+- **L491** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L503** Daily quota table/query: `usage_daily.requests_limit`
+- **L507** Daily quota table/query: `usage_daily.requests_remaining`
+- **L511** Daily quota table/query: `usage_daily.requests_reset`
+- **L515** Daily quota table/query: `usage_daily.tokens_limit`
+- **L517** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L521** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L532** Rolling request event persistence: `def record_provider_request(`
+- **L546** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L566** Daily quota table/query: `FROM usage_daily`
+- **L576** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L595** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L620** Daily quota table/query: `FROM usage_daily AS u`
+- **L638** Rolling usage event table/query: `FROM usage_events`
+- **L645** Rolling usage event table/query: `FROM usage_events`
+- **L657** Rolling usage event table/query: `FROM usage_events`
+- **L835** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L841** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L852** Turn statistics aggregation: `def get_turn_usage():`
+- **L873** Rolling usage event table/query: `FROM usage_events`
+- **L888** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 

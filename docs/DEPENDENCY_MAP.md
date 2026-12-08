@@ -113,7 +113,7 @@
 
 ### `intent_assessment.py`
 
-- No imports of other local Python modules detected.
+- `storage`
 
 ### `mcp_client.py`
 
@@ -214,6 +214,7 @@
 - `chat`
 - `document_contract`
 - `mcp_server`
+- `storage`
 
 ### `tests/test_chat_intent_assessment.py`
 
@@ -269,6 +270,7 @@
 
 - `document_contract`
 - `intent_assessment`
+- `storage`
 
 ### `tests/test_intent_recovery_review_regressions.py`
 
@@ -304,6 +306,7 @@
 
 ### `tests/test_storage.py`
 
+- `intent_assessment`
 - `storage`
 
 ### `tests/test_terminal_runner.py`

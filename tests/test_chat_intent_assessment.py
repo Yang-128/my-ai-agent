@@ -449,6 +449,7 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
             with patch.object(storage, "DB_PATH", Path(directory) / "memory.sqlite3"):
                 storage.init_db()
                 conversation_id = storage.create_conversation()
+                request.conversation_id = conversation_id
                 storage.save_message(
                     conversation_id, "user", "PERSONAL_PRIVATE_SENTINEL",
                     images=["PERSONAL_IMAGE_PRIVATE_SENTINEL"],

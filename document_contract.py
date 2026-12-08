@@ -28,10 +28,34 @@ SUCCESS_PREFIX = "Document created successfully:"
 def document_request_contract(message):
     """Return whether a file was requested and any explicitly named formats."""
     text = str(message or "")
-    formats = tuple(
-        fmt for fmt, patterns in FORMAT_PATTERNS.items()
-        if any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
-    )
+    format_hits = {
+        fmt: match.start()
+        for fmt, patterns in FORMAT_PATTERNS.items()
+        if (match := next(
+            (re.search(pattern, text, re.IGNORECASE) for pattern in patterns
+             if re.search(pattern, text, re.IGNORECASE)),
+            None,
+        ))
+    }
+    formats = tuple(format_hits)
+    destination = list(re.finditer(
+        r"\\b(?:as|to|into)\\s+(?:a|an|the)?\\s*(pdf|docx|xlsx|pptx|csv|txt|markdown|html)\\b",
+        text,
+        re.IGNORECASE,
+    ))
+    if destination:
+        formats = tuple(dict.fromkeys(
+            "md" if match.group(1).lower() == "markdown" else match.group(1).lower()
+            for match in destination
+        ))
+    else:
+        source_marker = re.search(r"\\b(?:from|based on|using)\\b", text, re.IGNORECASE)
+        if source_marker:
+            output_formats = tuple(
+                fmt for fmt, position in format_hits.items()
+                if position < source_marker.start()
+            )
+            formats = output_formats
     if re.search(
         r"\b(?:don't|do not|never)\s+(?:create|make|generate|prepare|produce|export|save|write|convert|turn)\b",
         text,

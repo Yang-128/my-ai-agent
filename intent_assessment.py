@@ -162,11 +162,6 @@ def _is_single_pending_question(content: str) -> bool:
     )
 
 
-def is_clarification_question(content: str) -> bool:
-    """Expose the bounded question-shape check for same-turn provenance creation."""
-    return _is_single_pending_question(content)
-
-
 def _is_contextual_format_answer(message: str, question: str | None) -> bool:
     """Keep format/style instructions as answers when that is what was asked."""
     if not question or not _FORMAT_QUESTION_RE.search(question):

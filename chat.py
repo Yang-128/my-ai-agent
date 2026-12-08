@@ -42,7 +42,6 @@ from intent_assessment import (
     validated_clarification_context,
     build_initial_clarification_provenance,
     build_followup_clarification_provenance,
-    is_clarification_question,
 )
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
@@ -1925,20 +1924,13 @@ def chat(request: ChatRequest):
                 )
 
             if full_reply:
-                assistant_provenance = None
-                if (
-                    clarification_context
-                    and user_message_id is not None
-                    and is_clarification_question(full_reply)
-                ):
-                    assistant_provenance = build_followup_clarification_provenance(
-                        clarification_context, user_message_id, user_message
-                    )
+                # An ordinary assistant answer can contain an unrelated question.
+                # Only the structured intent-assessment clarification path above
+                # may create a task-linked follow-up provenance record.
                 save_message(
                     request.conversation_id,
                     "assistant",
                     full_reply,
-                    clarification_provenance=assistant_provenance,
                 )
                 assistant_saved = True
 

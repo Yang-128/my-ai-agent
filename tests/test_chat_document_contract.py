@@ -1668,6 +1668,78 @@ class ChatDocumentOutcomeIntegrationTests(unittest.TestCase):
             self.assertFalse((root / "report.pdf").exists())
 
 
+
+
+    def test_ordinary_assistant_question_does_not_extend_document_task_provenance(self):
+        conversation_id = "ordinary-question-is-not-clarification"
+        history = _bind_pending_clarification([
+            {
+                "role": "user",
+                "content": "Create a PDF report comparing volunteer tools.",
+            },
+            {
+                "role": "assistant",
+                "content": "Does the group have formal nonprofit or charitable status?",
+            },
+        ], conversation_id=conversation_id)
+        conversation = {"id": conversation_id, "messages": history}
+        request = chat.ChatRequest(
+            conversation_id=conversation_id,
+            message="no",
+            provider="groq",
+            model="test-model",
+        )
+        unrelated_question = "Would you like a quick explanation of photosynthesis?"
+        responses = iter([FakeRawResponse(FakeMessage(content=unrelated_question))])
+        provider = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(
+                    with_raw_response=SimpleNamespace(
+                        create=lambda **kwargs: next(responses)
+                    )
+                )
+            )
+        )
+        save = Mock(return_value=99)
+
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(chat, "get_conversation", return_value=conversation))
+            stack.enter_context(patch.object(chat, "validate_images", return_value=[]))
+            stack.enter_context(patch.object(chat, "get_provider_client", return_value=provider))
+            stack.enter_context(patch.object(
+                chat,
+                "assess_intent_with_model",
+                side_effect=AssertionError("polar answer should be deterministic"),
+            ))
+            stack.enter_context(patch.object(chat, "save_message", save))
+            stack.enter_context(patch.object(chat, "start_execution"))
+            stack.enter_context(patch.object(chat, "append_execution_event", return_value=1))
+            stack.enter_context(patch.object(chat, "get_all_tool_definitions", return_value=[]))
+            stack.enter_context(patch.object(chat, "select_initial_tools", return_value=([], "none")))
+            stack.enter_context(patch.object(chat, "execute_tool", return_value="Local time: 2026-12-08T11:00:00-08:00"))
+            stack.enter_context(patch.object(chat, "save_provider_headers"))
+            stack.enter_context(patch.object(chat, "record_provider_request"))
+            stack.enter_context(patch.object(chat, "record_usage"))
+            stack.enter_context(patch.object(chat, "record_turn_usage"))
+            stack.enter_context(patch.object(chat, "execute_chat_tool"))
+            body = consume_stream(chat.chat(request))
+
+        self.assertIn(unrelated_question, body)
+        self.assertEqual(save.call_count, 2)
+        assistant_save = save.call_args_list[-1]
+        self.assertEqual(assistant_save.args[1:3], ("assistant", unrelated_question))
+        self.assertNotIn("clarification_provenance", assistant_save.kwargs)
+
+        # The newly persisted ordinary assistant question must not create a
+        # pending clarification link to the previous document task.
+        next_history = history + [
+            {"id": 99, "role": "user", "content": "no"},
+            {"id": 100, "role": "assistant", "content": unrelated_question},
+        ]
+        next_result = assess_intent("no", next_history, conversation_id=conversation_id)
+        self.assertEqual(next_result["intent_type"], "direct")
+        self.assertIsNone(next_result["clarification_context"])
+
     def test_unrelated_assistant_question_cannot_restore_document_authorization_at_execution_boundary(self):
         original = "Create a PDF report comparing volunteer tools."
         history = [

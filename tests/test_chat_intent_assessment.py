@@ -301,5 +301,76 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
 
         self.assertEqual(save.call_args.kwargs["title"], "Review a project plan")
 
+    def test_matching_retry_without_attachments_reuses_persisted_document_and_images(self):
+        document = {
+            "path": "documents/project-notes.txt",
+            "content": "Persisted project document snapshot.",
+        }
+        images = ["data:image/png;base64,AA=="]
+        original_message = {
+            "role": "user",
+            "content": "Review these project materials.",
+            "project_key": "my-ai-agent",
+            "images": images,
+            "document": document,
+        }
+        initial_conversation = {
+            "id": "conversation-1",
+            "messages": [original_message],
+        }
+        execution_conversation = {
+            "id": "conversation-1",
+            "messages": [dict(original_message)],
+        }
+        request = chat.ChatRequest(
+            conversation_id="conversation-1",
+            message="Review these project materials.",
+            provider="groq",
+            model="selected-model",
+            retry_without_saving=True,
+        )
+
+        with (
+            patch.object(
+                chat,
+                "get_conversation",
+                side_effect=[initial_conversation, execution_conversation],
+            ) as get_conversation,
+            patch.object(chat, "validate_images", return_value=[]),
+            patch(
+                "providers.get_available_models",
+                return_value=[{
+                    "id": "selected-model",
+                    "capabilities": {"image": True},
+                }],
+            ),
+            patch.object(chat, "get_provider_client", return_value=object()),
+            patch.object(chat, "save_message") as save_message,
+            patch.object(chat, "start_execution") as start_execution,
+            patch.object(
+                chat,
+                "_build_execution_messages",
+                wraps=chat._build_execution_messages,
+            ) as build_messages,
+        ):
+            response = chat.chat(request)
+
+        self.assertEqual(response.media_type, "text/plain")
+        self.assertEqual(get_conversation.call_count, 2)
+        self.assertEqual(
+            get_conversation.call_args_list[0].kwargs,
+            {"include_documents": True, "include_project_metadata": True},
+        )
+        self.assertEqual(
+            get_conversation.call_args_list[1].kwargs,
+            {"include_documents": True},
+        )
+        execution_user_message = build_messages.call_args.args[0]["messages"][0]
+        self.assertEqual(execution_user_message["document"], document)
+        self.assertEqual(execution_user_message["images"], images)
+        save_message.assert_not_called()
+        start_execution.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()

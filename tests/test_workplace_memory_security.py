@@ -2858,36 +2858,71 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
 
     @patch("workplace_memory.list_conversations")
     @patch("workplace_memory.get_conversation")
-    def test_mixed_scope_conversation_title_is_not_returned(self, get_conversation, list_conversations):
-        unassociated_title = "PERSONAL_UNASSOCIATED_CONVERSATION_TITLE_SENTINEL"
-        list_conversations.return_value = [{"id": "mixed-scope"}]
-        get_conversation.return_value = {
-            "title": unassociated_title,
-            "updated_at": "2026-12-08",
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "Private planning notes from an unassociated conversation.",
-                },
-                {
-                    "role": "user",
-                    "project_key": "my-ai-agent",
-                    "content": "My AI Agent deployment architecture and checkpoint recovery notes.",
-                },
-            ],
-        }
+    def test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped(
+        self, get_conversation, list_conversations
+    ):
+        private_title_old = "PERSONAL_OLD_CONVERSATION_TITLE_SENTINEL"
+        private_title_new = "PERSONAL_NEW_CONVERSATION_TITLE_SENTINEL"
+        private_body_old = "PERSONAL_OLD_MATCHING_BODY_SENTINEL"
+        private_body_new = "PERSONAL_NEW_MATCHING_BODY_SENTINEL"
+        list_conversations.return_value = [
+            {"id": "older-project-match"},
+            {"id": "newer-project-match"},
+        ]
+        get_conversation.side_effect = [
+            {
+                "title": private_title_old,
+                "updated_at": "2099-12-31T23:59:59+00:00",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "Private deployment architecture " + private_body_old,
+                        "created_at": "2099-12-31T23:59:59+00:00",
+                    },
+                    {
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": "My AI Agent deployment architecture PROJECT_OLDER_MATCH_SENTINEL",
+                        "created_at": "2026-12-01T12:00:00+00:00",
+                    },
+                ],
+            },
+            {
+                "title": private_title_new,
+                "updated_at": "2000-01-01T00:00:00+00:00",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "Private deployment architecture " + private_body_new,
+                        "created_at": "2026-12-06T12:00:00+00:00",
+                    },
+                    {
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": "My AI Agent deployment architecture PROJECT_NEWER_MATCH_SENTINEL",
+                        "created_at": "2026-12-05T12:00:00+00:00",
+                    },
+                ],
+            },
+        ]
 
         result = search_project_memory("deployment architecture")
 
-        self.assertEqual(len(result["results"]), 1)
-        self.assertNotIn("title", result["results"][0])
-        self.assertNotIn(unassociated_title, str(result))
-        self.assertIn(
-            "deployment architecture",
-            result["results"][0]["excerpts"][0].casefold(),
-        )
-
-
+        self.assertEqual(len(result["results"]), 2)
+        for memory_result in result["results"]:
+            self.assertNotIn("title", memory_result)
+            self.assertNotIn("updated_at", memory_result)
+            self.assertNotIn("created_at", memory_result)
+        rendered = str(result)
+        for secret in (
+            private_title_old,
+            private_title_new,
+            private_body_old,
+            private_body_new,
+        ):
+            self.assertNotIn(secret, rendered)
+        self.assertIn("PROJECT_NEWER_MATCH_SENTINEL", result["results"][0]["excerpts"][0])
+        self.assertIn("PROJECT_OLDER_MATCH_SENTINEL", result["results"][1]["excerpts"][0])
 
 if __name__ == "__main__":
     unittest.main()

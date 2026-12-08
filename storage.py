@@ -297,7 +297,7 @@ def get_conversation(
 ):
     with connect() as db:
         conversation = db.execute(
-            "SELECT * FROM conversations WHERE id = ?",
+            ("SELECT id" if include_project_metadata else "SELECT *") + " FROM conversations WHERE id = ?",
             (conversation_id,)
         ).fetchone()
 
@@ -306,7 +306,7 @@ def get_conversation(
 
         message_columns = "role, content, images"
         if include_project_metadata:
-            message_columns += ", project_key"
+            message_columns += ", project_key, created_at"
         if include_documents:
             message_columns += ", document"
         messages = db.execute(

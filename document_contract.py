@@ -265,8 +265,10 @@ def build_document_completion_reply(request_contract, outcomes):
 
     if missing:
         lines.append(
-            "Not created or not verified:" if verified
-            else "The requested file was not created or could not be verified:"
+            "Not created or not verified:"
+            if verified else
+            "The requested file was not created or could not be verified. "
+            "No output file is verified as saved:"
         )
         for fmt in missing:
             failure = next(

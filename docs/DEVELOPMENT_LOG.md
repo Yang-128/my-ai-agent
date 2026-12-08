@@ -1,3 +1,10 @@
+## 2026-12-08 — Exact-head title-scope isolation CI validation
+
+- Exact integrated head `413ac51bbf81ca536780dec9410f4384db01c1bc` passed GitHub Actions push run [#48023157500](https://github.com/Yang-128/my-ai-agent/actions/runs/48023157500) and pull-request run [#48023166890](https://github.com/Yang-128/my-ai-agent/actions/runs/48023166890).
+- Both workflows executed `python scripts/check.py`; the push log reported `Ran 323 tests` / `OK`, and the pull-request log reported `Ran 323 tests` / `OK`. The mixed-scope conversation-title regression passed in both runs.
+- The first run on the preceding code head exposed seven outdated assertions that expected the removed title field; those assertions were corrected before these successful runs.
+- Fresh independent Agent B security review of the updated integrated head remains required. PR #161 stays draft and unmerged.
+
 ## 2026-12-08 — Align sanitizer regressions with title-free memory results
 
 - The first push workflow on the title-isolation fix exposed seven subcases in an existing sanitizer retrieval regression that still asserted the removed `title` result field was present.

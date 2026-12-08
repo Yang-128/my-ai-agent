@@ -5,6 +5,7 @@ import re
 import traceback
 import uuid
 from pathlib import Path
+from typing import Literal
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -175,6 +176,7 @@ class ChatRequest(BaseModel):
     images: list[str] = []
     retry_without_saving: bool = False
     document_path: str | None = None
+    project_key: Literal["my-ai-agent"] | None = None
 
 
 def validate_images(images):
@@ -551,12 +553,28 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
 @router.post("/api/chat")
 def chat(request: ChatRequest):
-    conversation = get_conversation(request.conversation_id)
+    conversation = get_conversation(
+        request.conversation_id, include_project_metadata=True
+    )
 
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
     message = request.message.strip()
+    project_key_for_turn = request.project_key
+    if request.retry_without_saving:
+        last_user_message = next(
+            (item for item in reversed(conversation.get("messages", []))
+             if item.get("role") == "user"),
+            None,
+        )
+        if (
+            not last_user_message
+            or str(last_user_message.get("content") or "").strip() != message
+        ):
+            project_key_for_turn = None
+        else:
+            project_key_for_turn = last_user_message.get("project_key")
     images = validate_images(request.images)
 
     if not message and not images:
@@ -657,6 +675,7 @@ def chat(request: ChatRequest):
             images=images,
             document=document,
             title=intent_result.get("title"),
+            project_key=request.project_key,
         )
 
     if intent_result.get("needs_clarification"):
@@ -668,6 +687,7 @@ def chat(request: ChatRequest):
             request.conversation_id,
             "assistant",
             clarification_reply,
+            project_key=project_key_for_turn,
         )
         # Clarification is a normal persisted assistant turn, not an execution.
         if isinstance(assessment_usage, dict):
@@ -1855,6 +1875,7 @@ def chat(request: ChatRequest):
                     request.conversation_id,
                     "assistant",
                     full_reply,
+                    project_key=project_key_for_turn,
                 )
                 assistant_saved = True
 
@@ -1898,6 +1919,7 @@ def chat(request: ChatRequest):
                         request.conversation_id,
                         "assistant",
                         persisted_reply,
+                        project_key=project_key_for_turn,
                     )
                     assistant_saved = True
                 except Exception as save_error:

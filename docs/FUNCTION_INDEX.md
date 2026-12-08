@@ -246,42 +246,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 60 | constant | `_NEGATED_CREATION` |
 | 71 | constant | `_INSTRUCTIONAL_CUE` |
 | 80 | constant | `_ADVISORY_CREATION_CUE` |
-| 94 | constant | `_DESTINATION_INTRO` |
-| 99 | constant | `_SOURCE_INTRO` |
-| 103 | constant | `_CONTENT_INTRO` |
-| 108 | constant | `_CLAUSE_END` |
-| 109 | constant | `_CONTRAST` |
-| 110 | constant | `_ARTIFACT_COUNTS` |
-| 116 | function | `_format_occurrences` |
-| 124 | function | `_mask_span` |
-| 129 | function | `_clause_end` |
-| 134 | function | `_explicit_artifact_count` |
-| 150 | function | `document_request_contract` |
-| 263 | function | `_normalise_home_path` |
-| 276 | function | `_reject_symlink_components` |
-| 290 | function | `expected_document_path` |
-| 317 | class | `_VisibleTextParser` |
-| 318 | constant | `_VisibleTextParser._SUPPRESSED_TAGS` |
-| 319 | constant | `_VisibleTextParser._VOID_TAGS` |
-| 324 | function | `_VisibleTextParser.__init__` |
-| 330 | function | `_VisibleTextParser.handle_starttag` |
-| 352 | function | `_VisibleTextParser.handle_endtag` |
-| 362 | function | `_VisibleTextParser.handle_data` |
-| 367 | function | `_normalised_content` |
-| 371 | function | `_expected_values` |
-| 418 | function | `_require_expected_values` |
-| 484 | function | `_verify_open_file` |
-| 598 | function | `_open_home_directory` |
-| 626 | function | `verify_document_artifact` |
-| 724 | function | `_normalise_source_url` |
-| 740 | function | `_document_urls` |
-| 748 | constant | `_MARKDOWN_SOURCE_LINK` |
-| 754 | function | `_markdown_source_links` |
-| 764 | function | `_normalise_source_label` |
-| 777 | function | `extract_research_source_references` |
-| 813 | function | `validate_research_document_sources` |
-| 935 | function | `execute_tracked_document_tool` |
-| 1006 | function | `build_document_completion_reply` |
+| 104 | constant | `_DESTINATION_INTRO` |
+| 109 | constant | `_SOURCE_INTRO` |
+| 113 | constant | `_CONTENT_INTRO` |
+| 118 | constant | `_CLAUSE_END` |
+| 119 | constant | `_CONTRAST` |
+| 120 | constant | `_ARTIFACT_COUNTS` |
+| 126 | function | `_format_occurrences` |
+| 134 | function | `_mask_span` |
+| 139 | function | `_clause_end` |
+| 144 | function | `_explicit_artifact_count` |
+| 160 | function | `document_request_contract` |
+| 274 | function | `_normalise_home_path` |
+| 287 | function | `_reject_symlink_components` |
+| 301 | function | `expected_document_path` |
+| 328 | class | `_VisibleTextParser` |
+| 329 | constant | `_VisibleTextParser._SUPPRESSED_TAGS` |
+| 330 | constant | `_VisibleTextParser._VOID_TAGS` |
+| 335 | function | `_VisibleTextParser.__init__` |
+| 341 | function | `_VisibleTextParser.handle_starttag` |
+| 363 | function | `_VisibleTextParser.handle_endtag` |
+| 373 | function | `_VisibleTextParser.handle_data` |
+| 378 | function | `_normalised_content` |
+| 382 | function | `_expected_values` |
+| 429 | function | `_require_expected_values` |
+| 495 | function | `_verify_open_file` |
+| 609 | function | `_open_home_directory` |
+| 637 | function | `verify_document_artifact` |
+| 735 | function | `_normalise_source_url` |
+| 751 | function | `_document_urls` |
+| 759 | constant | `_MARKDOWN_SOURCE_LINK` |
+| 765 | function | `_markdown_source_links` |
+| 775 | function | `_normalise_source_label` |
+| 788 | function | `extract_research_source_references` |
+| 824 | function | `validate_research_document_sources` |
+| 946 | function | `execute_tracked_document_tool` |
+| 1017 | function | `build_document_completion_reply` |
 
 ### `external_development.py`
 
@@ -606,7 +606,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 337 | function | `generate_feature_code_map` |
 | 360 | function | `generate_feature_code_map.read_lines` |
 | 367 | function | `generate_feature_code_map.section` |
-| 524 | function | `main` |
+| 526 | function | `main` |
 
 ### `scripts/smoke_coding_sandbox.py`
 
@@ -769,40 +769,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 366 | function | `DocumentRequestContractTests.test_partial_multi_format_completion_reports_only_missing_artifact` |
 | 385 | function | `DocumentRequestContractTests.test_informational_and_negative_write_requests_never_execute_document_writer` |
 | 418 | function | `DocumentRequestContractTests.test_advisory_questions_about_creation_never_execute_document_writer` |
-| 454 | function | `DocumentRequestContractTests.test_assistant_directed_creation_request_remains_authorized` |
-| 462 | function | `DocumentRequestContractTests.test_write_file_request_requires_an_explicit_file_target` |
-| 476 | function | `DocumentRequestContractTests.test_request_detection_and_explicit_formats` |
-| 510 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
-| 529 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
-| 539 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
-| 560 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
-| 577 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
-| 603 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
-| 623 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
-| 638 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
-| 655 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
-| 676 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
-| 702 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
-| 741 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
-| 754 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
-| 762 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
-| 787 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
-| 842 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
-| 865 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
-| 888 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
-| 910 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
-| 930 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
-| 955 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
-| 971 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
-| 989 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
-| 1015 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
-| 1023 | class | `ChatDocumentOutcomeIntegrationTests` |
-| 1024 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
-| 1091 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
-| 1128 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
-| 1150 | class | `ManualDocumentToolVerificationTests` |
-| 1151 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
-| 1189 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
+| 461 | function | `DocumentRequestContractTests.test_assistant_directed_creation_request_remains_authorized` |
+| 469 | function | `DocumentRequestContractTests.test_mixed_advisory_clause_preserves_subsequent_assistant_instruction` |
+| 476 | function | `DocumentRequestContractTests.test_empty_and_unicode_user_supplied_source_titles_are_validated` |
+| 500 | function | `DocumentRequestContractTests.test_write_file_request_requires_an_explicit_file_target` |
+| 514 | function | `DocumentRequestContractTests.test_request_detection_and_explicit_formats` |
+| 548 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
+| 567 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
+| 577 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
+| 598 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
+| 615 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
+| 641 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
+| 661 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
+| 676 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
+| 693 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
+| 714 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
+| 740 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
+| 779 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
+| 792 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
+| 800 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
+| 825 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
+| 880 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
+| 903 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
+| 926 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
+| 948 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
+| 968 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
+| 993 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
+| 1009 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
+| 1027 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
+| 1053 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
+| 1061 | class | `ChatDocumentOutcomeIntegrationTests` |
+| 1062 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
+| 1129 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
+| 1166 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
+| 1188 | class | `ManualDocumentToolVerificationTests` |
+| 1189 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
+| 1227 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
 
 ### `tests/test_chat_intent_assessment.py`
 
@@ -824,7 +826,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 |---:|---|---|
 | 8 | class | `GeneratedCodeMapTests` |
 | 9 | function | `GeneratedCodeMapTests.test_feature_code_map_is_generated_from_current_document_sources` |
-| 34 | function | `GeneratedCodeMapTests.test_chat_dependency_map_tracks_document_contract_import` |
+| 36 | function | `GeneratedCodeMapTests.test_chat_dependency_map_tracks_document_contract_import` |
 
 ### `tests/test_coding_agent.py`
 

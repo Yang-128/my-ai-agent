@@ -60,15 +60,15 @@
 
 ### Chat document result contract — `document_contract.py`
 
-- **L150** Affirmative creation intent, target formats, prohibitions and artifact counts: `def document_request_contract(message):`
-- **L290** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
-- **L484** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
-- **L598** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
-- **L626** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
-- **L777** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
-- **L813** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
-- **L935** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L1006** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L160** Affirmative creation intent, target formats, prohibitions and artifact counts: `def document_request_contract(message):`
+- **L301** Lexical requested destination and symlink-component checks: `def expected_document_path(arguments):`
+- **L495** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
+- **L609** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
+- **L637** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
+- **L788** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
+- **L824** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
+- **L946** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L1017** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
@@ -106,10 +106,12 @@
 - **L337** Empty normalized citation labels and titles are rejected: `def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty(self):`
 - **L385** Informational and negative requests cannot invoke the writer: `def test_informational_and_negative_write_requests_never_execute_document_writer(self):`
 - **L418** Advisory questions cannot authorize document creation: `def test_advisory_questions_about_creation_never_execute_document_writer(self):`
-- **L454** Direct assistant-directed creation requests remain permitted: `def test_assistant_directed_creation_request_remains_authorized(self):`
-- **L462** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
-- **L1151** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1189** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L461** Direct assistant-directed creation requests remain permitted: `def test_assistant_directed_creation_request_remains_authorized(self):`
+- **L469** A later assistant-directed instruction survives an advisory clause: `def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction(self):`
+- **L476** User-supplied empty titles fail closed and exact CJK titles match: `def test_empty_and_unicode_user_supplied_source_titles_are_validated(self):`
+- **L500** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
+- **L1189** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1227** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 

@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 import stat
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 FORMAT_LABELS = {
     "pdf": "PDF",
@@ -653,9 +653,109 @@ def verify_document_artifact(output, arguments):
             os.close(parent_descriptor)
 
 
+def _normalise_source_url(value):
+    value = str(value or "").strip().rstrip(".,;:!?)]}")
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return None
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        return None
+    if parsed.username or parsed.password:
+        return None
+    return parsed._replace(
+        scheme=parsed.scheme.lower(),
+        netloc=parsed.netloc.lower(),
+    ).geturl()
+
+
+def _document_urls(value):
+    return {
+        url
+        for match in re.findall(r"https?://[^\s<>\"')\]]+", str(value or ""), re.IGNORECASE)
+        if (url := _normalise_source_url(match))
+    }
+
+
+def extract_research_source_references(tool_name, output):
+    """Collect source URLs/titles returned by the real web-search and fetch tools."""
+    if tool_name not in {"mcp_web_search", "mcp_web_fetch"}:
+        return []
+
+    try:
+        payload = json.loads(str(output or ""))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+
+    candidates = []
+    if tool_name == "mcp_web_search":
+        results = payload.get("results")
+        if isinstance(results, list):
+            candidates.extend(item for item in results if isinstance(item, dict))
+    else:
+        candidates.append(payload)
+        links = payload.get("links")
+        if isinstance(links, list):
+            candidates.extend(item for item in links if isinstance(item, dict))
+
+    references = []
+    seen = set()
+    for item in candidates:
+        url = _normalise_source_url(item.get("url"))
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        title = " ".join(str(item.get("title") or item.get("text") or "").split())
+        references.append({"url": url, "title": title[:300]})
+    return references
+
+
+def validate_research_document_sources(content, user_message, source_references):
+    """Reject citation URLs that are not user-supplied or grounded in web-tool output."""
+    research_request = bool(re.search(
+        r"\b(?:research|sources?|citations?|references?|official\s+(?:website|source)|"
+        r"look\s+up|retrieved\s+information|extracted\s+(?:information|data))\b",
+        str(user_message or ""),
+        re.IGNORECASE,
+    ))
+    has_source_section = bool(re.search(
+        r"(?im)^\s{0,3}(?:#{1,6}\s*)?(?:sources?|references?|citations?)\s*:?\s*$",
+        str(content or ""),
+    ))
+    if not research_request and not has_source_section:
+        return
+
+    cited_urls = _document_urls(content)
+    if not cited_urls:
+        raise ValueError(
+            "The research document has no source URLs to verify. "
+            "Retrieve sources or include user-supplied source URLs before creating it."
+        )
+
+    allowed_urls = _document_urls(user_message)
+    for reference in source_references or ():
+        if isinstance(reference, dict):
+            url = _normalise_source_url(reference.get("url"))
+            if url:
+                allowed_urls.add(url)
+
+    missing = sorted(cited_urls - allowed_urls)
+    if missing:
+        preview = ", ".join(missing[:3])
+        remaining = len(missing) - min(len(missing), 3)
+        suffix = f" and {remaining} more" if remaining else ""
+        raise ValueError(
+            "The research document contains citation URL(s) that were not present "
+            "in the user's supplied references or this turn's web-search/fetch results: "
+            f"{preview}{suffix}. Retrieve these sources or remove the unsupported citations."
+        )
+
+
 def execute_tracked_document_tool(
     executor, name, arguments, user_message, reference_time,
-    request_contract, outcomes,
+    request_contract, outcomes, source_references=None,
 ):
     """Run only authorized document calls, enforce artifact counts, and verify results."""
     if name != "mcp_mac_create_document":
@@ -703,6 +803,11 @@ def execute_tracked_document_tool(
         raise ValueError(error)
 
     try:
+        validate_research_document_sources(
+            arguments.get("content", ""),
+            user_message,
+            source_references or (),
+        )
         output = executor(name, arguments, user_message, reference_time)
     except Exception as error:
         outcomes.append({

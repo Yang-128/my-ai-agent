@@ -28,6 +28,7 @@ from document_contract import (
     document_request_contract,
     execute_tracked_document_tool,
     build_document_completion_reply,
+    extract_research_source_references,
 )
 from tool_loading import (
     EXPAND_TOOL_NAME,
@@ -721,6 +722,7 @@ def chat(request: ChatRequest):
         has_turn_usage = isinstance(assessment_usage, dict)
         assistant_saved = False
         document_outcomes = []
+        research_sources = []
         event_seq = 0
 
         def progress(kind, status, step_id=None, detail=None):
@@ -729,6 +731,11 @@ def chat(request: ChatRequest):
                 run_id, kind, status, step_id=step_id, detail=detail
             )
             return event_seq
+
+        def execute_with_research_capture(name, arguments, user_message, reference_time=None):
+            output = execute_chat_tool(name, arguments, user_message, reference_time)
+            research_sources.extend(extract_research_source_references(name, output))
+            return output
 
         try:
             progress("run_start", "running", detail="Request accepted")
@@ -1407,13 +1414,14 @@ def chat(request: ChatRequest):
                                 try:
                                     arguments = json.loads(call.function.arguments)
                                     output = execute_tracked_document_tool(
-                                        execute_chat_tool,
+                                        execute_with_research_capture,
                                         call.function.name,
                                         arguments,
                                         message,
                                         calendar_reference_time,
                                         document_contract,
                                         document_outcomes,
+                                        research_sources,
                                     )
                                     progress(
                                         "tool_end", "completed",
@@ -1715,13 +1723,14 @@ def chat(request: ChatRequest):
                     try:
                         arguments = json.loads(call.function.arguments)
                         output = execute_tracked_document_tool(
-                            execute_chat_tool,
+                            execute_with_research_capture,
                             call.function.name,
                             arguments,
                             message,
                             calendar_reference_time,
                             document_contract,
                             document_outcomes,
+                            research_sources,
                         )
                         progress(
                             "tool_end", "completed",

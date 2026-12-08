@@ -82,6 +82,109 @@ class DocumentRequestContractTests(unittest.TestCase):
                 "txt",
             )
 
+    def test_research_source_references_are_collected_from_search_and_fetch_results(self):
+        from document_contract import extract_research_source_references
+
+        search = extract_research_source_references(
+            "mcp_web_search",
+            json.dumps({
+                "results": [
+                    {"title": "Official School Calendar", "url": "https://school.example/calendar.pdf"},
+                    {"title": "Education Notice", "url": "https://edu.example/notices/2026"},
+                ],
+            }),
+        )
+        fetched = extract_research_source_references(
+            "mcp_web_fetch",
+            json.dumps({
+                "title": "Official Calendar PDF",
+                "url": "https://school.example/calendar.pdf",
+                "links": [
+                    {"text": "District Notices", "url": "https://edu.example/notices/2026"},
+                    {"text": "Unrelated Link", "url": "https://school.example/other"},
+                ],
+            }),
+        )
+        self.assertEqual(search[0], {
+            "url": "https://school.example/calendar.pdf",
+            "title": "Official School Calendar",
+        })
+        self.assertEqual(
+            {item["url"] for item in fetched},
+            {
+                "https://school.example/calendar.pdf",
+                "https://edu.example/notices/2026",
+                "https://school.example/other",
+            },
+        )
+
+    def test_research_document_rejects_fabricated_citation_before_writer_runs(self):
+        from document_contract import extract_research_source_references
+
+        sources = extract_research_source_references(
+            "mcp_web_search",
+            json.dumps({
+                "results": [{
+                    "title": "Official Calendar",
+                    "url": "https://official.example/calendar.pdf",
+                }],
+            }),
+        )
+        prompt = "Research the school year and create a cited PDF report."
+        contract = document_request_contract(prompt)
+        outcomes = []
+        writer = Mock(side_effect=AssertionError("writer must not run"))
+        arguments = {
+            "filename": "research-report",
+            "content": (
+                "# Research report\n\n"
+                "## Sources\n\n"
+                "[Official Calendar](https://fabricated.example/not-a-source)"
+            ),
+            "format": "pdf",
+            "folder": "Documents/My AI Agent",
+        }
+
+        with self.assertRaisesRegex(ValueError, "not present"):
+            execute_tracked_document_tool(
+                writer,
+                "mcp_mac_create_document",
+                arguments,
+                prompt,
+                None,
+                contract,
+                outcomes,
+                sources,
+            )
+        writer.assert_not_called()
+        self.assertEqual(len(outcomes), 1)
+        self.assertFalse(outcomes[0]["success"])
+        self.assertIn("fabricated.example", outcomes[0]["error"])
+
+    def test_research_document_accepts_retrieved_and_user_supplied_urls(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        sources = extract_research_source_references(
+            "mcp_web_fetch",
+            json.dumps({
+                "title": "Official Calendar",
+                "url": "https://official.example/calendar.pdf",
+            }),
+        )
+        validate_research_document_sources(
+            (
+                "# Research report\n\n"
+                "## Sources\n\n"
+                "[Official Calendar](https://official.example/calendar.pdf)\n"
+                "User reference: https://user.example/context"
+            ),
+            "Research the school year and use https://user.example/context.",
+            sources,
+        )
+
     def test_partial_multi_format_completion_reports_only_missing_artifact(self):
         contract = document_request_contract("Create this report as PDF and DOCX.")
         reply = build_document_completion_reply(contract, [

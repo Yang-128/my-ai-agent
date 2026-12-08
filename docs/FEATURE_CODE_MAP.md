@@ -46,6 +46,14 @@
 - **L655** Provider refresh handler: `def refresh_usage():`
 - **L716** Provider header parser: `def _int_header(headers, name):`
 
+### Chat research source capture — `chat.py`
+
+- **Lnull** Request-scoped collection of source references returned by web search/fetch tools: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+
+### Chat research source capture — `chat.py`
+
+- **L735** Request-scoped collection of source references returned by web-search/fetch tools: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+
 ### Chat document result contract — `document_contract.py`
 
 - **L108** Affirmative intent, source/target formats, prohibitions and per-artifact expectations: `def document_request_contract(message):`
@@ -53,19 +61,24 @@
 - **L416** Format parsing and requested-content verification: `def _verify_open_file(stream, target, fmt, expected_content=None):`
 - **L530** No-follow traversal from the trusted home-directory descriptor: `def _open_home_directory(path):`
 - **L558** Exact-path, descriptor and file-identity verification: `def verify_document_artifact(output, arguments):`
-- **L656** Chat execution authorization, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L722** Distinct artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L680** Source URLs and titles collected from same-turn search/fetch results: `def extract_research_source_references(tool_name, output):`
+- **L715** Citation URL grounding against retrieval results/user-supplied references: `def validate_research_document_sources(content, user_message, source_references):`
+- **L756** Chat authorization, source grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
+- **L827** Distinct artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
 - **L898** All-format staged writer, PDF layout flow, output verification and publication: `def mac_create_document(`
 
-### Writer and manual-tool regression coverage
+### Writer, citation and manual-tool regression coverage
 
 - **L224** `tests/test_document_generation.py`: multi-page PDF paragraph flow, large tables, repeated headers and source-link annotations.
 - **L313** `tests/test_document_generation.py`: staged non-PDF validation, write/permission failures and existing-file preservation.
 - **L75** `tests/test_chat_document_contract.py`: exact source-URL preservation.
-- **L779–L817** `tests/test_chat_document_contract.py`: manual output verification success and mismatched-path rejection.
+- **L85** `tests/test_chat_document_contract.py`: source-reference collection from search/fetch results.
+- **L121** `tests/test_chat_document_contract.py`: fabricated citation rejected before the writer runs.
+- **L164** `tests/test_chat_document_contract.py`: retrieved and user-supplied citations accepted.
+- **L881** `tests/test_chat_document_contract.py`: manual output verification success and mismatched-path rejection.
 
 ### Usage persistence and aggregation — `storage.py`
 

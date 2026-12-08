@@ -2629,6 +2629,16 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "keep-continuation-anchor-sibling",
             ),
             (
+                "quoted continuation anchor",
+                "deployment: architecture\n"
+                "credential_key: &k\n"
+                '  "api_key"\n'
+                "*k: quoted-continuation-anchor-secret-20261208\n"
+                "notes: keep-quoted-continuation-anchor-sibling\n",
+                "quoted-continuation-anchor-secret-20261208",
+                "keep-quoted-continuation-anchor-sibling",
+            ),
+            (
                 "block scalar anchor",
                 "deployment: architecture\n"
                 "credential_key: &k |-\n"
@@ -2670,7 +2680,16 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "api_key: *credential\n"
                 "notes: keep-flow-description\n",
                 "flow-scalar-shadow-secret-20261208",
-                "description: harmless",
+                "description: harmless &credential decoy",
+            ),
+            (
+                "flow alias-key value alias target",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "secret_source: &s flow-alias-key-target-secret-20261208\n"
+                "config: {*k: *s, safe: keep-alias-key-value-sibling}\n",
+                "flow-alias-key-target-secret-20261208",
+                "keep-alias-key-value-sibling",
             ),
             (
                 "mismatched flow delimiters",
@@ -2744,6 +2763,15 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "keep-retrieval-continuation-anchor",
             ),
             (
+                "quoted-continuation-anchor",
+                "credential_key: &k\n"
+                '  "api_key"\n'
+                "*k: retrieval-quoted-continuation-anchor-secret-20261208\n"
+                "notes: keep-retrieval-quoted-continuation-anchor\n",
+                "retrieval-quoted-continuation-anchor-secret-20261208",
+                "keep-retrieval-quoted-continuation-anchor",
+            ),
+            (
                 "block-anchor",
                 "credential_key: &k |-\n"
                 "  api_key\n"
@@ -2772,7 +2800,15 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "api_key: *credential\n"
                 "notes: keep-retrieval-flow-description\n",
                 "retrieval-flow-scalar-shadow-secret-20261208",
-                "keep-retrieval-flow-description",
+                ("keep-retrieval-flow-description", "description: harmless &credential decoy"),
+            ),
+            (
+                "flow-alias-key-value-target",
+                "credential_key: &k api_key\n"
+                "secret_source: &s retrieval-flow-alias-key-target-secret-20261208\n"
+                "config: {*k: *s, safe: keep-retrieval-alias-key-value-safe}\n",
+                "retrieval-flow-alias-key-target-secret-20261208",
+                "keep-retrieval-alias-key-value-safe",
             ),
             (
                 "mismatched-flow",

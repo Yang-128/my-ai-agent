@@ -2392,7 +2392,7 @@ SECRET_PATTERNS = (
 def _redact(value):
     """Redact known credential patterns across the complete source field."""
     value = str(value)
-    value = _redact_pgp_private_key_armor(_redact_yaml_block_scalars(value))
+    value = _redact_yaml_block_scalars(_redact_pgp_private_key_armor(value))
     for pattern, replacement in SECRET_PATTERNS:
         value = pattern.sub(replacement, value)
     return value
@@ -2489,12 +2489,8 @@ def search_project_memory(query, *, issue_number=None, limit=5):
 _PGP_PRIVATE_BEGIN_CANDIDATE = re.compile(
     r"-----BEGIN[^\S\r\n]+PGP[^\S\r\n]+(?:PRIVATE|SECRET)", re.I
 )
-_PGP_ANY_BEGIN_CANDIDATE = re.compile(
-    r"-----BEGIN[^\S\r\n]+PGP[^\S\r\n]+[A-Z]", re.I
-)
-_PGP_ANY_END_CANDIDATE = re.compile(
-    r"-----END[^\S\r\n]+PGP[^\S\r\n]+[A-Z]", re.I
-)
+_PGP_ANY_BEGIN_CANDIDATE = re.compile(r"-----BEGIN", re.I)
+_PGP_ANY_END_CANDIDATE = re.compile(r"-----END", re.I)
 _PGP_PRIVATE_OPEN_LINE = re.compile(
     r"[ \t]*-----BEGIN[ \t]+PGP[ \t]+"
     r"(?P<kind>PRIVATE|SECRET)[ \t]+"

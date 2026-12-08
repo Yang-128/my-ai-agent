@@ -3317,5 +3317,25 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertEqual(rendered.count("[REDACTED_PRIVATE_KEY]"), 2)
 
 
+    def test_malformed_second_footer_after_premature_valid_footer_fails_closed(self):
+        first = "PGP_FIRST_VALID_FOOTER_BODY_SENTINEL_123456"
+        later = "PGP_PRIVATE_MATERIAL_AFTER_PREMATURE_FOOTER_SENTINEL_654321"
+        source = (
+            "SAFE_BEFORE_PREMATURE_FOOTER\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + first + "\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + later + "\n"
+            "-----END PGPP PRIVATE KEY BLOCK-----\n"
+            "SAFE_AFTER_MALFORMED_SECOND_FOOTER\n"
+        )
+        rendered = _redact(source)
+        self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+        self.assertIn("SAFE_BEFORE_PREMATURE_FOOTER", rendered)
+        self.assertNotIn(first, rendered)
+        self.assertNotIn(later, rendered)
+        self.assertNotIn("SAFE_AFTER_MALFORMED_SECOND_FOOTER", rendered)
+
+
 if __name__ == "__main__":
     unittest.main()

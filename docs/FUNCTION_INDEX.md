@@ -103,11 +103,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 519 | class | `ExtensionDecisionRequest` |
 | 527 | function | `decide_extensions` |
 | 555 | function | `chat` |
-| 731 | function | `chat.generate` |
-| 739 | function | `chat.generate.progress` |
-| 1604 | function | `chat.generate.progress.parse_compact_time` |
-| 1946 | function | `execution_status` |
-| 1954 | function | `latest_conversation_execution` |
+| 748 | function | `chat.generate` |
+| 756 | function | `chat.generate.progress` |
+| 1621 | function | `chat.generate.progress.parse_compact_time` |
+| 1963 | function | `execution_status` |
+| 1971 | function | `latest_conversation_execution` |
+
 
 ### `gmail_approval.py`
 
@@ -596,15 +597,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 7 | class | `ChatIntentAssessmentIntegrationTests` |
-| 8 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
-| 17 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
-| 31 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
-| 54 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
-| 91 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
-| 151 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
-| 185 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
-| 200 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
+| 9 | class | `ChatIntentAssessmentIntegrationTests` |
+| 10 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
+| 19 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
+| 33 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
+| 56 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_a_different_document_attachment_for_matching_text` |
+| 107 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_different_image_attachments_for_matching_text` |
+| 138 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
+| 175 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
+| 235 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
+| 269 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 284 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
+
 
 ### `tests/test_intent_assessment.py`
 
@@ -942,6 +946,37 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 103 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
 | 108 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
 | 127 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+
+
+### `tests/test_coding_agent.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 13 | class | `FakeWorkspace` |
+| 14 | function | `CodingTests.__init__` |
+| 18 | function | `CodingTests.__enter__` |
+| 21 | function | `CodingTests.__exit__` |
+| 24 | function | `CodingTests.action` |
+| 32 | function | `CodingTests.command` |
+| 36 | function | `CodingTests.snapshot` |
+| 50 | class | `CodingTests` |
+| 51 | function | `CodingTests.test_retrieved_workplace_memory_is_untrusted_in_system_prompt` |
+| 58 | function | `CodingTests.test_issue_directions_and_coverage` |
+| 73 | function | `CodingTests.test_passing_checks_do_not_complete_unreported_issue_plan` |
+| 89 | function | `CodingTests.test_dedicated_tools_and_scoped_search` |
+| 105 | function | `CodingTests.test_context_compacts_complete_tool_turns` |
+| 116 | function | `CodingTests.test_unsupported_provider_error_is_sanitized` |
+| 121 | function | `CodingTests.test_false_completion_does_not_survive_checkpoint` |
+| 143 | function | `CodingTests.test_source_allowlist` |
+| 153 | function | `CodingTests.test_host_diff` |
+| 158 | function | `CodingTests.test_protected_operations` |
+| 165 | function | `CodingTests.test_flash_lite_issue_to_patch` |
+| 191 | function | `CodingTests.test_rate_limit_retry_keeps_edits_and_does_not_replay_tools` |
+| 217 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
+| 238 | function | `CodingTests.test_retry_delay_is_bounded` |
+| 244 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
+| 263 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
+
 
 ## JavaScript
 

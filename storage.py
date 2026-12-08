@@ -268,7 +268,7 @@ def create_conversation():
     return conversation_id
 
 
-def list_conversations():
+def list_conversations(*, include_metadata=True):
     with connect() as db:
         # Older clients persisted an empty row on every page refresh. Remove
         # only untouched placeholders; real chats and execution history remain.
@@ -285,8 +285,8 @@ def list_conversations():
                  )"""
         )
         rows = db.execute(
-            """SELECT id, title, created_at, updated_at
-               FROM conversations ORDER BY updated_at DESC"""
+            ("SELECT id, title, created_at, updated_at FROM conversations ORDER BY updated_at DESC"
+             if include_metadata else "SELECT id FROM conversations ORDER BY id")
         ).fetchall()
 
     return [dict(row) for row in rows]

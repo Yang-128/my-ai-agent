@@ -2427,7 +2427,7 @@ def search_project_memory(query, *, issue_number=None, limit=5):
     if not terms:
         raise ValueError("Query contains no searchable terms.")
     matches = []
-    for item in list_conversations():
+    for item in list_conversations(include_metadata=False):
         data = get_conversation(item["id"], include_project_metadata=True)
         if not data:
             continue

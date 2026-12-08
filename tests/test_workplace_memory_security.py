@@ -2907,6 +2907,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         ]
 
         result = search_project_memory("deployment architecture")
+        list_conversations.assert_called_once_with(include_metadata=False)
 
         self.assertEqual(len(result["results"]), 2)
         for memory_result in result["results"]:

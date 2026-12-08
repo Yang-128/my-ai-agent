@@ -96,12 +96,14 @@ class StorageProjectMemoryTests(unittest.TestCase):
                 internal = storage.get_conversation(
                     conversation_id, include_project_metadata=True
                 )
+                ids_only = storage.list_conversations(include_metadata=False)
         self.assertNotIn("project_key", ordinary["messages"][0])
         self.assertNotIn("created_at", ordinary["messages"][0])
         self.assertEqual(internal["messages"][0]["project_key"], "my-ai-agent")
         self.assertIn("created_at", internal["messages"][0])
         self.assertNotIn("title", internal)
         self.assertNotIn("updated_at", internal)
+        self.assertEqual(ids_only, [{"id": conversation_id}])
 
     def test_unknown_project_association_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unsupported message project association"):

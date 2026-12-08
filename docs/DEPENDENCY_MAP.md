@@ -205,6 +205,8 @@
 ### `tests/test_chat_intent_assessment.py`
 
 - `chat`
+- `storage`
+- `workplace_memory`
 
 ### `tests/test_coding_agent.py`
 

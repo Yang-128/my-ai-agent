@@ -121,6 +121,17 @@
 
 - `runtime`
 
+### `workplace_memory.py`
+
+- `storage`
+
+### `coding_chain.py`
+
+- `coding_agent`
+- `coding_checkpoints`
+- `terminal_runner`
+- `workplace_memory`
+
 ### `task_approval.py`
 
 - `google_integrations`

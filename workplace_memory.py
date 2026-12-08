@@ -910,10 +910,12 @@ def _yaml_flow_alias_key_is_credential(value, anchor_values):
         name = aliases.get(index)
         if name is not None:
             end = index + 1 + len(name)
-            if "}" in expected_closers and re.match(
-                r"[ \t\r\n]*:", value[end:]
-            ):
-                resolved = anchor_values.get(name)
+            alias_name = name[:-1] if name.endswith(":") else name
+            has_mapping_value = name.endswith(":") or bool(
+                re.match(r"[ \t\r\n]*:", value[end:])
+            )
+            if "}" in expected_closers and has_mapping_value:
+                resolved = anchor_values.get(alias_name)
                 if resolved and _YAML_CREDENTIAL_KEY.fullmatch(resolved):
                     return True
             index = end

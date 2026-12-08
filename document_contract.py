@@ -61,7 +61,7 @@ def document_request_contract(message):
         text,
         re.IGNORECASE,
     ):
-        return {"requested": False, "formats": formats}
+        return {"requested": False, "formats": (), "prohibited": True}
     if re.search(
         r"\b(?:how\s+(?:do|can|could|to)|steps?\s+to)\b.{0,80}"
         r"\b(?:create|make|generate|prepare|produce|export|save|write|convert)\b.{0,50}"
@@ -190,6 +190,10 @@ def execute_tracked_document_tool(
 
     arguments = dict(arguments)
     fmt = str(arguments.get("format") or "docx").strip().lower().lstrip(".")
+    if request_contract.get("prohibited"):
+        error = "The user explicitly asked not to create a document."
+        outcomes.append({"success": False, "format": fmt, "error": error})
+        raise ValueError(error)
     requested_formats = request_contract.get("formats", ())
     if requested_formats and fmt not in requested_formats:
         expected = ", ".join(FORMAT_LABELS[item] for item in requested_formats)

@@ -1,3 +1,12 @@
+## 2026-12-08 — DOC-01 generated-index integrity remediation
+
+- Repaired `scripts/generate_code_map.py` so every eligible tracked file receives a purpose description, with explicit descriptions for the coding modules and conservative path/type fallbacks for future files. Existing exclusion rules were left unchanged.
+- Moved the project-scoped workplace-memory implementation trace into `generate_feature_code_map()`, so regeneration retains the section instead of deleting manually appended documentation.
+- Added `tests/test_repository_index_generation.py` to verify eligible tracked-file coverage and purpose descriptions, coding-module/test dependency entries, actual test-class attribution, the coding-chain symbol section, workplace-memory feature-map retention, and byte-for-byte repeatability across two generator runs.
+- Regenerated all four repository indexes from a clean GitHub Actions checkout. `REPOSITORY_MAP.md` now contains 128 eligible tracked-file entries, including the new regression test. The dependency map includes `coding_agent.py`, `coding_routes.py`, `coding_chain.py`, and `tests/test_workplace_memory_security.py`; the function index reports the coding test under `CodingMemoryOptInTests` and includes `coding_chain.py`.
+- GitHub Actions push run [#48103539006](https://github.com/Yang-128/my-ai-agent/actions/runs/48103539006) passed the clean-checkout generation and `python scripts/check.py`; the full suite reported 326 tests and succeeded. The new regression test invoked generation twice and confirmed identical generated output.
+- Replaced the temporary index-regeneration bootstrap with a read-only CI guard that generates the four indexes twice and checks `git diff --exit-code` after each pass. Workflow permissions are restored to `contents: read`.
+- No application or security logic was changed. PR #161 remains draft and unmerged pending the independent Agent B review.
 ## 2026-12-08 — Exact-head activity-scope isolation CI validation
 
 - Integrated source and documentation head `4890c11417b74a25c64f201dee6855e91e084cc6` passed GitHub Actions push run [#48028053841](https://github.com/Yang-128/my-ai-agent/actions/runs/48028053841) and pull-request run [#48028063908](https://github.com/Yang-128/my-ai-agent/actions/runs/48028063908).

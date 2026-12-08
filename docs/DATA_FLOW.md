@@ -43,6 +43,17 @@
 
 Tool definitions and execution are separate responsibilities. `tools.py` combines definitions and dispatches calls; the MCP server implements MCP-side capabilities.
 
+## Document creation and verification
+
+1. The chat route captures the user's document-creation intent and any explicitly requested output formats before provider tool execution.
+2. A requested creation is dispatched through the existing `mcp_mac_create_document` tool and the MCP stdio client to `mcp_server.py`.
+3. `document_contract.py` wraps the chat tool call. It refuses a format that conflicts with an explicitly requested format and records the actual tool outcome, including the specific exception on failure.
+4. After a successful MCP response, the host independently verifies the returned absolute path, home-directory boundary, regular-file status, non-zero size, extension, and file format. PDFs are checked for a valid signature, strict parsing, at least one page, and extractable text. DOCX/XLSX/PPTX files are reopened with their format readers; text formats must contain non-whitespace UTF-8 content.
+5. The final chat reply is built from these host-verified outcomes rather than accepting a model-generated success claim. Missing, failed, empty, malformed, or mismatched outputs are reported as not created or not verified.
+6. When a verified file resolves under `~/Documents/My AI Agent`, the reply includes the existing `/api/documents/pdf` preview link for PDFs and `/api/documents/download` link for the original. Both routes continue to enforce the Documents-root path checks in `app.py`.
+
+The chat integration regressions exercise successful PDF creation, a tool write failure despite a model success claim, and opening/downloading the verified PDF through the existing document routes.
+
 ## Calendar approval
 
 1. A workflow proposes a Calendar action.

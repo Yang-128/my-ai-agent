@@ -1215,6 +1215,15 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 3041 | function | `WorkplaceMemorySecurityTests.test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved` |
 | 3064 | function | `WorkplaceMemorySecurityTests.test_snippet_redacts_pgp_material_before_before_inside_and_after_queries` |
 | 3091 | function | `WorkplaceMemorySecurityTests.test_pgp_private_material_never_reaches_final_memory_results` |
+| 3129 | function | `WorkplaceMemorySecurityTests.test_nested_pgp_private_secret_and_subkey_labels_fail_closed` |
+| 3159 | function | `WorkplaceMemorySecurityTests.test_mismatched_nested_pgp_private_and_secret_labels_fail_closed` |
+| 3181 | function | `WorkplaceMemorySecurityTests.test_premature_matching_pgp_footer_cannot_expose_following_private_material` |
+| 3200 | function | `WorkplaceMemorySecurityTests.test_adjacent_independent_pgp_blocks_preserve_safe_surrounding_text` |
+| 3225 | function | `WorkplaceMemorySecurityTests.test_pgp_private_armor_supports_case_and_lf_crlf_and_bare_cr` |
+| 3244 | function | `WorkplaceMemorySecurityTests.test_pgp_delimiters_accept_ascii_spaces_tabs_and_fail_closed_on_other_whitespace` |
+| 3270 | function | `WorkplaceMemorySecurityTests.test_malformed_embedded_and_suffixed_pgp_footers_fail_closed` |
+| 3294 | function | `WorkplaceMemorySecurityTests.test_fail_closed_on_later_malformed_block_preserves_prior_redactions` |
+| 3320 | function | `WorkplaceMemorySecurityTests.test_malformed_second_footer_after_premature_valid_footer_fails_closed` |
 
 ### `tool_loading.py`
 
@@ -1318,6 +1327,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2392 | function | `_redact` |
 | 2401 | function | `_snippet` |
 | 2419 | function | `search_project_memory` |
+| 2509 | function | `_redact_pgp_private_key_armor` |
 
 ## JavaScript
 

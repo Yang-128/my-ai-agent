@@ -3557,5 +3557,27 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             self.assertNotIn(hidden, rendered)
 
 
+        # Ordinary words that merely start with BEGIN or END are not armor
+        # delimiters. They remain private body text; the real footer preserves
+        # the unambiguous safe text that follows the closed block.
+        body_beginner = "PGP_BODY_BEGINNER_WORD_PRIVATE_SENTINEL"
+        body_end_user = "PGP_BODY_END_USER_WORD_PRIVATE_SENTINEL"
+        safe_after_words = "SAFE_AFTER_PRIVATE_WITH_BEGINNER_AND_END_USER_WORDS"
+        source = (
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + body_beginner + "\n"
+            + "BEGINNER is an ordinary word, not an armor opener.\n"
+            + body_end_user + "\n"
+            + "END user documentation is ordinary text, not an armor footer.\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + safe_after_words
+        )
+        rendered = _redact(source)
+        self.assertNotIn(body_beginner, rendered)
+        self.assertNotIn(body_end_user, rendered)
+        self.assertIn("[REDACTED_PRIVATE_KEY]", rendered)
+        self.assertIn(safe_after_words, rendered)
+
+
 if __name__ == "__main__":
     unittest.main()

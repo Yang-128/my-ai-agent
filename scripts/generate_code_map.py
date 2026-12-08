@@ -21,6 +21,7 @@ EXCLUDED_NAMES = {
     ".env", "conversations.db", "google_calendar_token.json",
     "google_oauth_state.json", "pending_calendar_events.json",
     "pending_gmail_messages.json", ".DS_Store",
+    "issue-117-regenerate-docs.yml",
 }
 
 def git_output(*args):

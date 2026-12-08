@@ -27,6 +27,7 @@ class GeneratedCodeMapTests(unittest.TestCase):
         self.assertIn("oversized row split across pages", generated)
         self.assertIn("Authorization, citation and manual-tool regression coverage", generated)
         self.assertIn("manual document tool rejects a mismatched destination", generated)
+        self.assertFalse(generate_code_map.safe_path(".github/workflows/issue-117-regenerate-docs.yml"))
 
     def test_chat_dependency_map_tracks_document_contract_import(self):
         source_imports = generate_code_map.imports(

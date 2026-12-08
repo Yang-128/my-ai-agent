@@ -118,7 +118,7 @@ class DocumentRequestContractTests(unittest.TestCase):
                 folder=folder,
             )
             with patch.object(app, "DOCUMENTS_ROOT", Path(directory)):
-                outcome = verify_document_artifact(output, {"format": "pdf"})
+                outcome = verify_document_artifact(output, {"format": "pdf", "filename": "verified-report", "folder": folder})
 
             self.assertTrue(outcome["success"], outcome)
             self.assertEqual(outcome["format"], "pdf")
@@ -130,7 +130,7 @@ class DocumentRequestContractTests(unittest.TestCase):
             missing = Path(directory) / "missing.pdf"
             outcome = verify_document_artifact(
                 f"Document created successfully: {missing}",
-                {"format": "pdf"},
+                {"format": "pdf", "filename": "missing", "folder": Path(directory).relative_to(Path.home()).as_posix()},
             )
         self.assertFalse(outcome["success"])
         self.assertIn("Output verification failed", outcome["error"])
@@ -172,6 +172,164 @@ class DocumentRequestContractTests(unittest.TestCase):
             )
         executor.assert_not_called()
         self.assertFalse(outcomes[0]["success"])
+
+    def test_execution_wrapper_blocks_informational_and_how_to_requests(self):
+        prompts = (
+            "What is a PDF?",
+            "How do I create a PDF?",
+            "Explain how to create a PDF.",
+            "Show me how to generate a Word document.",
+        )
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                contract = document_request_contract(prompt)
+                self.assertFalse(contract["requested"], contract)
+                executor = Mock()
+                outcomes = []
+                with self.assertRaisesRegex(ValueError, "does not request"):
+                    execute_tracked_document_tool(
+                        executor,
+                        "mcp_mac_create_document",
+                        {"filename": "report", "format": "pdf"},
+                        prompt,
+                        None,
+                        contract,
+                        outcomes,
+                    )
+                executor.assert_not_called()
+                self.assertFalse(outcomes[0]["success"])
+
+    def test_indirect_negation_blocks_execution(self):
+        prompt = "I don't want you to create a PDF. Just explain how."
+        contract = document_request_contract(prompt)
+        self.assertFalse(contract["requested"], contract)
+        self.assertTrue(contract["prohibited"], contract)
+        executor = Mock()
+        outcomes = []
+        with self.assertRaisesRegex(ValueError, "explicitly asked not"):
+            execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                {"filename": "report", "format": "pdf"},
+                prompt,
+                None,
+                contract,
+                outcomes,
+            )
+        executor.assert_not_called()
+        self.assertFalse(outcomes[0]["success"])
+
+    def test_conversion_aliases_select_only_the_output_format(self):
+        cases = {
+            "Convert this PDF to a Word document.": ("docx",),
+            "Turn the uploaded PDF into an editable Word document.": ("docx",),
+            "Convert this PDF into an Excel spreadsheet.": ("xlsx",),
+            "Convert this PDF to a PowerPoint presentation.": ("pptx",),
+            "Convert this DOCX to PDF.": ("pdf",),
+            "Create a PDF report from this DOCX.": ("pdf",),
+        }
+        for prompt, expected in cases.items():
+            with self.subTest(prompt=prompt):
+                contract = document_request_contract(prompt)
+                self.assertTrue(contract["requested"], contract)
+                self.assertEqual(contract["formats"], expected)
+
+    def test_shared_destination_retains_every_requested_format(self):
+        cases = (
+            "Create a report as PDF and DOCX.",
+            "Create a report as PDF, DOCX, and HTML.",
+            "Export the report to an editable Word document and Excel workbook.",
+        )
+        expected = (
+            ("pdf", "docx"),
+            ("pdf", "docx", "html"),
+            ("docx", "xlsx"),
+        )
+        for prompt, formats in zip(cases, expected):
+            with self.subTest(prompt=prompt):
+                contract = document_request_contract(prompt)
+                self.assertTrue(contract["requested"], contract)
+                self.assertEqual(contract["formats"], formats)
+
+    def test_mixed_positive_and_negative_formats_preserve_each_instruction(self):
+        contract = document_request_contract("Create a PDF but do not create a DOCX.")
+        self.assertTrue(contract["requested"], contract)
+        self.assertEqual(contract["formats"], ("pdf", "docx"))
+        self.assertEqual(contract["prohibited_formats"], ("docx",))
+
+        executor = Mock()
+        outcomes = []
+        with self.assertRaisesRegex(ValueError, "prohibited creating a Word document"):
+            execute_tracked_document_tool(
+                executor,
+                "mcp_mac_create_document",
+                {"filename": "report", "format": "docx"},
+                "Create a PDF but do not create a DOCX.",
+                None,
+                contract,
+                outcomes,
+            )
+        executor.assert_not_called()
+
+    def test_partial_multi_format_success_reports_missing_format(self):
+        reply = build_document_completion_reply(
+            document_request_contract("Create a report as PDF and DOCX."),
+            [{
+                "success": True,
+                "format": "pdf",
+                "path": str(Path.home() / "Documents" / "My AI Agent" / "report.pdf"),
+                "size": 512,
+                "library_path": "report.pdf",
+            }],
+        )
+        self.assertIn("the full request is not yet complete", reply)
+        self.assertIn("PDF", reply)
+        self.assertIn("Not created or not verified", reply)
+        self.assertIn("Word document", reply)
+
+    def test_verifier_rejects_an_existing_file_from_another_request(self):
+        home_docs = Path.home() / "Documents" / "My AI Agent"
+        home_docs.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-provenance-", dir=str(home_docs)) as directory:
+            folder = Path(directory).relative_to(Path.home()).as_posix()
+            output = mcp_server.mac_create_document(
+                "another-request",
+                "# Another request\n\nThis is a valid PDF but not the requested output.",
+                format="pdf",
+                folder=folder,
+            )
+            outcome = verify_document_artifact(
+                output,
+                {"format": "pdf", "filename": "requested-report", "folder": folder},
+            )
+        self.assertFalse(outcome["success"])
+        self.assertIn("does not match the requested filename and folder", outcome["error"])
+
+    def test_office_verification_traverses_document_content(self):
+        home_docs = Path.home() / "Documents" / "My AI Agent"
+        home_docs.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="document-office-", dir=str(home_docs)) as directory:
+            folder = Path(directory).relative_to(Path.home()).as_posix()
+            documents = (
+                ("docx", "word-report", "# Word report\n\nReadable Word content."),
+                ("xlsx", "sheet-report", json.dumps({
+                    "sheets": [{"name": "Data", "rows": [["Name", "Value"], ["A", 1]]}]
+                })),
+                ("pptx", "slide-report", json.dumps({
+                    "slides": [{"title": "Presentation title", "body": "Readable slide content."}]
+                })),
+            )
+            for fmt, filename, body in documents:
+                with self.subTest(format=fmt):
+                    output = mcp_server.mac_create_document(
+                        filename, body, format=fmt, folder=folder
+                    )
+                    outcome = verify_document_artifact(
+                        output,
+                        {"format": fmt, "filename": filename, "folder": folder},
+                    )
+                    self.assertTrue(outcome["success"], outcome)
+                    self.assertEqual(outcome["format"], fmt)
 
     def test_requested_document_without_tool_result_cannot_claim_success(self):
         reply = build_document_completion_reply(

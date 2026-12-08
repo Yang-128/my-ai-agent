@@ -255,7 +255,7 @@ def expected_document_path(arguments):
     folder = arguments.get("folder", "Documents/My AI Agent")
     if not isinstance(folder, str):
         raise ValueError("The requested document folder is invalid.")
-    home, destination_folder = _normalise_home_path(Path.home() / folder)
+    home, destination_folder = _normalise_home_path(Path(folder).expanduser())
     _reject_symlink_components(destination_folder)
     target = destination_folder / filename
     _reject_symlink_components(target)
@@ -346,11 +346,11 @@ def _expected_values(fmt, expected_content):
         values = []
         for line in expected_content.splitlines():
             value = line.strip()
-            value = re.sub(r"^#{1,6}\\s+", "", value)
-            value = re.sub(r"^[-*]\\s+", "", value)
-            value = re.sub(r"^\\d+[.)]\\s+", "", value)
-            value = re.sub(r"\\*\\*(.*?)\\*\\*", r"\\1", value)
-            value = re.sub(r"__(.*?)__", r"\\1", value)
+            value = re.sub(r"^#{1,6}\s+", "", value)
+            value = re.sub(r"^[-*]\s+", "", value)
+            value = re.sub(r"^\d+[.)]\s+", "", value)
+            value = re.sub(r"\*\*(.*?)\*\*", r"\1", value)
+            value = re.sub(r"__(.*?)__", r"\1", value)
             value = value.replace("`", "")
             if value:
                 values.append(value)
@@ -359,11 +359,24 @@ def _expected_values(fmt, expected_content):
 
 
 def _require_expected_values(expected_values, actual_text, fmt):
-    actual = _normalised_content(actual_text)
+    actual_tokens = re.findall(r"\\w+", str(actual_text or "").casefold())
+    required_counts = {}
+    for value in expected_values:
+        tokens = tuple(re.findall(r"\\w+", str(value or "").casefold()))
+        if tokens:
+            required_counts[tokens] = required_counts.get(tokens, 0) + 1
+
+    available_counts = {}
+    for phrase in required_counts:
+        size = len(phrase)
+        available_counts[phrase] = sum(
+            tuple(actual_tokens[index:index + size]) == phrase
+            for index in range(max(0, len(actual_tokens) - size + 1))
+        )
     missing = [
-        value for value in expected_values
-        if _normalised_content(value)
-        and _normalised_content(value) not in actual
+        " ".join(phrase)
+        for phrase, count in required_counts.items()
+        for _ in range(max(0, count - available_counts[phrase]))
     ]
     if missing:
         preview = ", ".join(repr(value[:48]) for value in missing[:3])

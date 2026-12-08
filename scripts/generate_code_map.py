@@ -438,8 +438,8 @@ def generate_feature_code_map():
     section("Chat clarification and authorization boundary", "chat.py", [
         (r"^def chat", "Validation before restoring the original task and document authorization"),
         (r"build_followup_clarification_provenance", "Continuation state appended only after task relevance is validated"),
-        (r"is_task_relevant_clarification", "Host-side task relevance gate for initial and follow-up clarification provenance"),
-        (r"has_pending_clarification", "Existing pending task prevents unrelated questions from creating a replacement anchor"),
+        (r"is_task_relevant_clarification\\(", "Host-side task relevance gate for initial and follow-up clarification provenance"),
+        (r"pending_chain_exists = has_pending_clarification", "Existing pending task prevents unrelated questions from creating a replacement anchor"),
         (r"validated_clarification_context", "Restoration gated by provenance and answer-slot validation"),
     ])
 

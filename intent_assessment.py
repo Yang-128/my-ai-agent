@@ -197,6 +197,13 @@ def _task_relevant_clarification(
     ):
         return False
 
+    if re.search(r"\b(?:proceed|continue|go ahead)\b", q):
+        return bool(re.search(
+            r"\b(?:prepare|draft|create|write|build|generate|produce|"
+            r"summari[sz]e|compare|analy[sz]e|research|revise|edit|translate)\b",
+            task,
+        ))
+
     if not re.match(
         r"^(?:what|which|who|where|when|how|does|do|is|are|would|could|can|should)\b",
         q,
@@ -221,7 +228,7 @@ def _task_relevant_clarification(
     ))
     writing_task = bool(re.search(
         r"\b(?:write|draft|compose|edit|correct|revise|rewrite|summari[sz]e|"
-        r"essay|memo|email|letter|report|document|presentation)\b",
+        r"prepare|response|application|essay|memo|email|letter|report|document|presentation)\b",
         task,
     ))
     interview_task = bool(re.search(
@@ -319,14 +326,24 @@ def _model_answer_compatible(answer: str, pending: dict[str, Any]) -> bool:
     """Independently constrain model-confirmed answers to the pending question's slot."""
     if not isinstance(answer, str) or not answer.strip() or not isinstance(pending, dict):
         return False
-    question = pending.get("clarification_question") or pending.get("pending_question_content") or ""
-    question = _pending_question_text(str(question))
+    pending_content = pending.get("pending_question_content")
+    if not isinstance(pending_content, str) or not pending_content:
+        question_history = pending.get("question_history")
+        if (
+            isinstance(question_history, list)
+            and question_history
+            and isinstance(question_history[-1], dict)
+        ):
+            pending_content = question_history[-1].get("content")
+    if not isinstance(pending_content, str) or not pending_content:
+        pending_content = pending.get("clarification_question") or ""
+    question = _pending_question_text(str(pending_content))
     normalized = " ".join(answer.casefold().split()).strip(" .,!;:")
     if not normalized or "?" in normalized:
         return False
 
     if (
-        _is_unambiguous_answer_fragment(answer, question)
+        _is_unambiguous_answer_fragment(answer, str(pending_content))
         or _is_contextual_format_answer(answer, question)
     ):
         return True
@@ -748,6 +765,7 @@ def _pending_clarification(
             answers[index],
             {
                 "clarification_question": _pending_question_text(question_text),
+                "pending_question_content": question_text,
                 "answers": answers[:index],
                 "original_request": original_request,
             },

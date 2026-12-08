@@ -448,6 +448,31 @@ class IntentRecoveryTests(unittest.TestCase):
                     )
                 )
 
+
+    def test_historical_multiple_choice_answer_remains_valid_in_accumulated_task_chain(self):
+        history = _bind_pending_clarification([
+            {"role": "user", "content": "Please revise this document."},
+            {
+                "role": "assistant",
+                "content": (
+                    "Would you like a full revision or targeted suggestions?\n"
+                    "Options: Full revision / Targeted suggestions"
+                ),
+            },
+            {"role": "user", "content": "Targeted suggestions"},
+            {"role": "assistant", "content": "What tone should the revised document use?"},
+        ])
+        self.assertTrue(has_pending_clarification(history))
+        assessed = assess_intent("Professional.", history)
+        self.assertEqual(assessed["intent_type"], "clarification_answer")
+        context = validated_clarification_context("Professional.", history, assessed)
+        self.assertIsNotNone(context)
+        self.assertEqual(
+            context["answers"],
+            ["Targeted suggestions", "Professional."],
+        )
+
+
     def test_mutated_task_provenance_and_assessment_context_are_rejected(self):
         history = _bind_pending_clarification([
             {"role": "user", "content": "Create a PDF report about the group."},

@@ -15,6 +15,7 @@ from coding_checkpoints import CheckpointStore
 from external_development import export_prompt, import_response, saved_patch
 from runtime import RESOURCE_DIR
 from terminal_runner import CodingError, CodingCancelled
+from workplace_memory import search_project_memory
 
 router = APIRouter()
 LOCK = threading.Lock()
@@ -49,6 +50,7 @@ class StartRequest(BaseModel):
     approved: bool = False
     models: list[ModelSelection] = Field(default_factory=list, max_length=MAX_STAGES)
     checkpoint_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    include_workplace_memory: bool = False
 
 
 class ExternalExportRequest(BaseModel):
@@ -106,7 +108,7 @@ def coding_page(request: Request):
     })
 
 
-def run_worker(run_id, number, stop, models, checkpoint_id):
+def run_worker(run_id, number, stop, models, checkpoint_id, include_workplace_memory=False):
     def emit(kind, payload):
         with LOCK:
             run = RUNS[run_id]
@@ -115,7 +117,10 @@ def run_worker(run_id, number, stop, models, checkpoint_id):
                 run["events"] = run["events"][-180:]
 
     try:
-        result = run_chain(number, stop, emit, selections=models, checkpoint_id=checkpoint_id)
+        result = run_chain(
+            number, stop, emit, selections=models, checkpoint_id=checkpoint_id,
+            include_workplace_memory=include_workplace_memory,
+        )
     except CodingCancelled:
         result = {"status": "cancelled", "message": "Coding run cancelled; no patch applied."}
     except CodingError as exc:
@@ -199,7 +204,12 @@ def start(request: Request, body: StartRequest):
         stop = threading.Event()
         RUNS[run_id] = {"status": "running", "issue": body.issue, "events": [],
                         "stop": stop, "result": None}
-        threading.Thread(target=run_worker, args=(run_id, body.issue, stop, models, body.checkpoint_id), daemon=True).start()
+        threading.Thread(
+            target=run_worker,
+            args=(run_id, body.issue, stop, models, body.checkpoint_id,
+                  body.include_workplace_memory),
+            daemon=True,
+        ).start()
     return {"run_id": run_id, "model": models[0]["model"] if models else MODEL}
 
 

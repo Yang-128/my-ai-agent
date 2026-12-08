@@ -419,15 +419,15 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 569 | function | `_clarification_answer_context` |
 | 582 | function | `validated_clarification_context` |
 | 651 | function | `_clarification_message_clauses` |
-| 676 | function | `_contains_cancellation_clause` |
-| 719 | function | `_is_new_task_or_cancel` |
-| 736 | function | `is_compound_clarification_task_switch` |
-| 767 | function | `_pending_clarification` |
-| 927 | function | `assess_intent` |
-| 962 | function | `_assessment_history` |
-| 975 | function | `_parse_json_object` |
-| 988 | function | `_validated_options` |
-| 1014 | function | `assess_intent_with_model` |
+| 679 | function | `_contains_cancellation_clause` |
+| 722 | function | `_is_new_task_or_cancel` |
+| 742 | function | `is_compound_clarification_task_switch` |
+| 773 | function | `_pending_clarification` |
+| 933 | function | `assess_intent` |
+| 968 | function | `_assessment_history` |
+| 981 | function | `_parse_json_object` |
+| 994 | function | `_validated_options` |
+| 1020 | function | `assess_intent_with_model` |
 
 ### `mcp_client.py`
 
@@ -481,10 +481,10 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 907 | function | `mac_search_file_contents.extract_sections` |
 | 1045 | function | `mac_get_system_info` |
 | 1060 | function | `mac_create_document` |
-| 1594 | function | `mac_finalize_document_transaction` |
-| 1600 | function | `mac_rollback_document_transaction` |
-| 1606 | function | `web_search` |
-| 1612 | function | `web_fetch` |
+| 1598 | function | `mac_finalize_document_transaction` |
+| 1604 | function | `mac_rollback_document_transaction` |
+| 1610 | function | `web_search` |
+| 1616 | function | `web_fetch` |
 
 ### `provider_configuration.py`
 
@@ -857,14 +857,14 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2226 | function | `ChatDocumentOutcomeIntegrationTests.test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance` |
 | 2271 | function | `ChatDocumentOutcomeIntegrationTests.test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization` |
 | 2297 | function | `ChatDocumentOutcomeIntegrationTests.test_compound_clarification_answers_cannot_restore_pdf_or_xlsx_tools` |
-| 2353 | function | `ChatDocumentOutcomeIntegrationTests.test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement` |
-| 2394 | function | `ChatDocumentOutcomeIntegrationTests.test_affirmative_overwrite_consent_normalizes_supported_destination_forms` |
-| 2411 | function | `ChatDocumentOutcomeIntegrationTests.test_overwrite_traversal_does_not_resolve_to_an_authorized_target` |
-| 2418 | function | `ChatDocumentOutcomeIntegrationTests.test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent` |
-| 2451 | function | `ChatDocumentOutcomeIntegrationTests.test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat` |
-| 2502 | class | `ManualDocumentToolVerificationTests` |
-| 2503 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
-| 2541 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
+| 2355 | function | `ChatDocumentOutcomeIntegrationTests.test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement` |
+| 2396 | function | `ChatDocumentOutcomeIntegrationTests.test_affirmative_overwrite_consent_normalizes_supported_destination_forms` |
+| 2413 | function | `ChatDocumentOutcomeIntegrationTests.test_overwrite_traversal_does_not_resolve_to_an_authorized_target` |
+| 2420 | function | `ChatDocumentOutcomeIntegrationTests.test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent` |
+| 2453 | function | `ChatDocumentOutcomeIntegrationTests.test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat` |
+| 2504 | class | `ManualDocumentToolVerificationTests` |
+| 2505 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
+| 2543 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
 
 ### `tests/test_chat_intent_assessment.py`
 
@@ -1091,26 +1091,26 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 581 | function | `IntentRecoveryTests.test_model_answer_rejects_compound_cancellation_and_new_task_clauses` |
 | 607 | function | `IntentRecoveryTests.test_compound_clarification_task_switch_requires_both_answer_and_new_clause` |
 | 626 | function | `IntentRecoveryTests.test_validator_independently_rejects_forged_compound_answer_context` |
-| 655 | function | `IntentRecoveryTests.test_model_answer_decision_cannot_bind_an_unrelated_substantive_response` |
-| 673 | class | `ModelAssessmentTests` |
-| 674 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
-| 693 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
-| 711 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
-| 721 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
-| 733 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
-| 745 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
-| 763 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
-| 780 | function | `ModelAssessmentTests.test_model_can_continue_a_validated_task_with_another_clarification` |
-| 808 | function | `ModelAssessmentTests.test_model_output_cannot_forge_provenance_for_an_unrelated_question` |
-| 827 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
-| 841 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
-| 870 | function | `ModelAssessmentTests.test_model_confirmed_substantive_budget_answer_preserves_prior_answers` |
-| 892 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
-| 902 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
-| 911 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
-| 916 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
-| 928 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
-| 939 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
+| 657 | function | `IntentRecoveryTests.test_model_answer_decision_cannot_bind_an_unrelated_substantive_response` |
+| 675 | class | `ModelAssessmentTests` |
+| 676 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
+| 695 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
+| 713 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
+| 723 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
+| 735 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
+| 747 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
+| 765 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
+| 782 | function | `ModelAssessmentTests.test_model_can_continue_a_validated_task_with_another_clarification` |
+| 810 | function | `ModelAssessmentTests.test_model_output_cannot_forge_provenance_for_an_unrelated_question` |
+| 829 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
+| 843 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
+| 872 | function | `ModelAssessmentTests.test_model_confirmed_substantive_budget_answer_preserves_prior_answers` |
+| 894 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
+| 904 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
+| 913 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
+| 918 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
+| 930 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
+| 941 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
 
 ### `tests/test_intent_recovery_review_regressions.py`
 

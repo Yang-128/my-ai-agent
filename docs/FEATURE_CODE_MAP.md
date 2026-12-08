@@ -67,12 +67,12 @@
 - **L538** Validated answer extension for a continuing clarification chain: `def build_followup_clarification_provenance(`
 - **L582** Independent fail-closed context validation: `def validated_clarification_context(`
 - **L651** Complete-message clause splitting for compound clarification replies: `def _clarification_message_clauses(message: str) -> list[str]:`
-- **L676** Cancellation detection across every clause of a compound response: `def _contains_cancellation_clause(message: str) -> bool:`
-- **L719** Fail-closed rejection of cancellation and unrelated instructions anywhere in a reply: `def _is_new_task_or_cancel(message: str, pending_question: str | None = None) -> bool:`
-- **L736** Suppresses document execution when a valid answer is compounded with cancellation or a new task: `def is_compound_clarification_task_switch(`
-- **L767** Persisted provenance, digest, task-relevant questions and exact message-sequence validation: `def _pending_clarification(`
-- **L927** Deterministic pending-answer classification: `def assess_intent(`
-- **L1014** Deterministic pending-answer classification: `def assess_intent_with_model(`
+- **L679** Cancellation detection across every clause of a compound response: `def _contains_cancellation_clause(message: str) -> bool:`
+- **L722** Fail-closed rejection of cancellation and unrelated instructions anywhere in a reply: `def _is_new_task_or_cancel(message: str, pending_question: str | None = None) -> bool:`
+- **L742** Suppresses document execution when a valid answer is compounded with cancellation or a new task: `def is_compound_clarification_task_switch(`
+- **L773** Persisted provenance, digest, task-relevant questions and exact message-sequence validation: `def _pending_clarification(`
+- **L933** Deterministic pending-answer classification: `def assess_intent(`
+- **L1020** Deterministic pending-answer classification: `def assess_intent_with_model(`
 
 ### Clarification provenance persistence — `storage.py`
 
@@ -115,8 +115,8 @@
 - **L70** Detects destination-component replacement before publication: `def _assert_pinned_document_directory(descriptors, names):`
 - **L124** Host-verification finalization or atomic rollback of a published artifact: `def _complete_document_transaction(path, transaction_id, action):`
 - **L1060** All-format descriptor-staged writer with atomic no-clobber/replace publication: `def mac_create_document(`
-- **L1594** Internal host verification commit of a pending publication: `def mac_finalize_document_transaction(path: str, transaction_id: str) -> str:`
-- **L1600** Internal rollback when host artifact verification fails: `def mac_rollback_document_transaction(path: str, transaction_id: str) -> str:`
+- **L1598** Internal host verification commit of a pending publication: `def mac_finalize_document_transaction(path: str, transaction_id: str) -> str:`
+- **L1604** Internal rollback when host artifact verification fails: `def mac_rollback_document_transaction(path: str, transaction_id: str) -> str:`
 
 ## Document generation and artifact delivery
 
@@ -172,13 +172,13 @@
 - **L2226** Model continuation flag cannot extend provenance for an unrelated follow-up question: `def test_unrelated_model_followup_after_a_valid_answer_cannot_extend_provenance(self):`
 - **L2271** Model-classified unrelated response cannot restore prior document authorization: `def test_model_answer_for_an_unrelated_response_cannot_restore_pending_document_authorization(self):`
 - **L2297** Compound clarification replies cannot restore pending PDF/XLSX task authorization: `def test_compound_clarification_answers_cannot_restore_pdf_or_xlsx_tools(self):`
-- **L2353** Questions, advice, hypotheticals and quoted examples cannot authorize overwrite: `def test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement(self):`
-- **L2394** Exact overwrite consent normalizes relative, home-relative and absolute destination forms: `def test_affirmative_overwrite_consent_normalizes_supported_destination_forms(self):`
-- **L2411** Traversal paths cannot resolve to overwrite authorization: `def test_overwrite_traversal_does_not_resolve_to_an_authorized_target(self):`
-- **L2418** Model overwrite flag cannot replace an existing file without exact-path consent: `def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent(self):`
-- **L2451** Explicit exact-destination consent permits verified overwrite: `def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat(self):`
-- **L2503** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L2541** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L2355** Questions, advice, hypotheticals and quoted examples cannot authorize overwrite: `def test_overwrite_questions_advice_and_hypotheticals_never_authorize_replacement(self):`
+- **L2396** Exact overwrite consent normalizes relative, home-relative and absolute destination forms: `def test_affirmative_overwrite_consent_normalizes_supported_destination_forms(self):`
+- **L2413** Traversal paths cannot resolve to overwrite authorization: `def test_overwrite_traversal_does_not_resolve_to_an_authorized_target(self):`
+- **L2420** Model overwrite flag cannot replace an existing file without exact-path consent: `def test_model_overwrite_true_cannot_replace_existing_file_without_exact_user_consent(self):`
+- **L2453** Explicit exact-destination consent permits verified overwrite: `def test_explicit_exact_destination_authorizes_existing_file_overwrite_in_chat(self):`
+- **L2505** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L2543** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
 
 ### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
 
@@ -196,8 +196,8 @@
 - **L560** Model continuation flag is not sufficient to authorize a follow-up question: `def test_model_continuation_flag_does_not_authorize_an_unrelated_followup_question(self):`
 - **L581** High-confidence model answer cannot hide cancellation or independent task clauses: `def test_model_answer_rejects_compound_cancellation_and_new_task_clauses(self):`
 - **L626** Host validator independently rejects a forged compound clarification answer: `def test_validator_independently_rejects_forged_compound_answer_context(self):`
-- **L655** Model answer decision cannot bind an unrelated substantive response: `def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):`
-- **L870** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
+- **L657** Model answer decision cannot bind an unrelated substantive response: `def test_model_answer_decision_cannot_bind_an_unrelated_substantive_response(self):`
+- **L872** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 

@@ -2615,5 +2615,209 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             self.assertTrue(result["results"])
             self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
 
+
+    def test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses(self):
+        fixtures = [
+            (
+                "continuation plain anchor",
+                "deployment: architecture\n"
+                "credential_key: &k\n"
+                "  api_key\n"
+                "*k: continuation-anchor-secret-20261208\n"
+                "notes: keep-continuation-anchor-sibling\n",
+                "continuation-anchor-secret-20261208",
+                "keep-continuation-anchor-sibling",
+            ),
+            (
+                "block scalar anchor",
+                "deployment: architecture\n"
+                "credential_key: &k |-\n"
+                "  api_key\n"
+                "*k: block-anchor-secret-20261208\n"
+                "notes: keep-block-anchor-sibling\n",
+                "block-anchor-secret-20261208",
+                "keep-block-anchor-sibling",
+            ),
+            (
+                "folded block scalar anchor in flow map",
+                "deployment: architecture\n"
+                "credential_key: &k >-\n"
+                "  api_key\n"
+                "config: {*k: flow-block-anchor-secret-20261208, safe: keep-flow-block-anchor-sibling}\n",
+                "flow-block-anchor-secret-20261208",
+                "keep-flow-block-anchor-sibling",
+            ),
+            (
+                "nested ordinary flow credential",
+                "deployment: architecture\n"
+                "config: {api_key: {nested: flow-nested-secret-20261208}, safe: keep-nested-flow-sibling}\n",
+                "flow-nested-secret-20261208",
+                "keep-nested-flow-sibling",
+            ),
+            (
+                "alias-backed ordinary flow value",
+                "deployment: architecture\n"
+                "source: &credential flow-alias-target-secret-20261208\n"
+                "config: {api_key: *credential, safe: keep-alias-flow-sibling}\n",
+                "flow-alias-target-secret-20261208",
+                "keep-alias-flow-sibling",
+            ),
+            (
+                "flow scalar anchor lookalike",
+                "deployment: architecture\n"
+                "source_value: &credential flow-scalar-shadow-secret-20261208\n"
+                "config: {description: harmless &credential decoy}\n"
+                "api_key: *credential\n"
+                "notes: keep-flow-description\n",
+                "flow-scalar-shadow-secret-20261208",
+                "description: harmless",
+            ),
+            (
+                "mismatched flow delimiters",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {broken: ] *k: malformed-flow-secret-20261208}\n"
+                "notes: tail-after-malformed-flow\n",
+                "malformed-flow-secret-20261208",
+                None,
+            ),
+            (
+                "invalid escape in explicit credential key",
+                "deployment: architecture\n"
+                '? "api_key\\q"\n'
+                ": malformed-escaped-key-secret-20261208\n"
+                "notes: keep-malformed-escape-sibling\n",
+                "malformed-escaped-key-secret-20261208",
+                "keep-malformed-escape-sibling",
+            ),
+            (
+                "colon-prefixed malformed scalar tail",
+                "deployment: architecture\n"
+                "api_key: |\n"
+                ": malformed-colon-tail-secret-20261208\n"
+                "notes: tail-after-colon-malformation\n",
+                "malformed-colon-tail-secret-20261208",
+                None,
+            ),
+            (
+                "valid sequence siblings after empty scalar",
+                "deployment: architecture\n"
+                "items:\n"
+                "  - api_key: |\n"
+                "  - notes: keep-valid-sequence-note\n"
+                "  - config: keep-valid-sequence-config\n",
+                None,
+                ("keep-valid-sequence-note", "keep-valid-sequence-config"),
+            ),
+            (
+                "negative credential identifier",
+                "deployment: architecture\n"
+                "not_a_secret: keep-negative-identifier\n"
+                "notes: keep-negative-identifier-sibling\n",
+                None,
+                ("not_a_secret: keep-negative-identifier", "keep-negative-identifier-sibling"),
+            ),
+        ]
+        for label, source, secret, preserved in fixtures:
+            with self.subTest(label=label):
+                rendered = _redact(source)
+                if secret:
+                    self.assertNotIn(secret, rendered)
+                if preserved:
+                    values = preserved if isinstance(preserved, tuple) else (preserved,)
+                    for value in values:
+                        self.assertIn(value, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        fixtures = [
+            (
+                "continuation-anchor",
+                "credential_key: &k\n"
+                "  api_key\n"
+                "*k: retrieval-continuation-anchor-secret-20261208\n"
+                "notes: keep-retrieval-continuation-anchor\n",
+                "retrieval-continuation-anchor-secret-20261208",
+                "keep-retrieval-continuation-anchor",
+            ),
+            (
+                "block-anchor",
+                "credential_key: &k |-\n"
+                "  api_key\n"
+                "*k: retrieval-block-anchor-secret-20261208\n"
+                "notes: keep-retrieval-block-anchor\n",
+                "retrieval-block-anchor-secret-20261208",
+                "keep-retrieval-block-anchor",
+            ),
+            (
+                "nested-flow",
+                "config: {api_key: {nested: retrieval-flow-nested-secret-20261208}, safe: keep-retrieval-flow-safe}\n",
+                "retrieval-flow-nested-secret-20261208",
+                "keep-retrieval-flow-safe",
+            ),
+            (
+                "alias-flow-value",
+                "source: &credential retrieval-flow-alias-target-secret-20261208\n"
+                "config: {api_key: *credential, safe: keep-retrieval-alias-flow-safe}\n",
+                "retrieval-flow-alias-target-secret-20261208",
+                "keep-retrieval-alias-flow-safe",
+            ),
+            (
+                "flow-scalar-shadow",
+                "source_value: &credential retrieval-flow-scalar-shadow-secret-20261208\n"
+                "config: {description: harmless &credential decoy}\n"
+                "api_key: *credential\n"
+                "notes: keep-retrieval-flow-description\n",
+                "retrieval-flow-scalar-shadow-secret-20261208",
+                "keep-retrieval-flow-description",
+            ),
+            (
+                "mismatched-flow",
+                "credential_key: &k api_key\n"
+                "config: {broken: ] *k: retrieval-malformed-flow-secret-20261208}\n"
+                "notes: tail-after-malformed-flow\n",
+                "retrieval-malformed-flow-secret-20261208",
+                None,
+            ),
+            (
+                "invalid-explicit-escape",
+                '? "api_key\\q"\n'
+                ": retrieval-malformed-explicit-escape-secret-20261208\n"
+                "notes: keep-retrieval-explicit-escape-sibling\n",
+                "retrieval-malformed-explicit-escape-secret-20261208",
+                "keep-retrieval-explicit-escape-sibling",
+            ),
+            (
+                "malformed-colon-tail",
+                "api_key: |\n"
+                ": retrieval-malformed-colon-tail-secret-20261208\n"
+                "notes: tail-after-colon-malformation\n",
+                "retrieval-malformed-colon-tail-secret-20261208",
+                None,
+            ),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for label, content, secret, preserved in fixtures:
+            with self.subTest(label=label):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-08",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": "deployment: architecture\n" + content
+                        + "\nDeployment architecture retrieval context.",
+                    }],
+                }
+                rendered = str(search_project_memory("deployment architecture"))
+                self.assertNotIn(secret, rendered)
+                if preserved:
+                    values = preserved if isinstance(preserved, tuple) else (preserved,)
+                    for value in values:
+                        self.assertIn(value, rendered)
+
 if __name__ == "__main__":
     unittest.main()

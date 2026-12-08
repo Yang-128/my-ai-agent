@@ -627,8 +627,18 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
     return end
 
 
-def _yaml_redacted_header(content, colon_offset, newline):
-    return content[:colon_offset + 1] + ' "[REDACTED_YAML_BLOCK]"' + newline
+def _yaml_redacted_header(
+    content, colon_offset, newline, marker="[REDACTED_YAML_BLOCK]"
+):
+    return content[:colon_offset + 1] + ' "' + marker + '"' + newline
+
+
+def _yaml_known_secret_marker(value):
+    """Preserve specific markers for already-recognizable provider tokens."""
+    for pattern, replacement in SECRET_PATTERNS:
+        if replacement.startswith("[REDACTED_") and pattern.search(str(value)):
+            return replacement
+    return "[REDACTED_YAML_BLOCK]"
 
 
 
@@ -722,7 +732,14 @@ def _yaml_redact_credential_value(
         if end is not None:
             return end
 
-    output.append(_yaml_redacted_header(content, colon_offset, newline))
+    output.append(
+        _yaml_redacted_header(
+            content,
+            colon_offset,
+            newline,
+            _yaml_known_secret_marker(value),
+        )
+    )
 
     return _yaml_credential_value_end(
         lines,
@@ -1274,7 +1291,7 @@ def _yaml_collect_credential_aliases(lines):
 
     for line_index, original in enumerate(lines):
         content, _ = _yaml_split_line(original)
-        parent_indent, rest, _ = _yaml_sequence_payload(content)
+        parent_indent, rest, rest_offset = _yaml_sequence_payload(content)
         stripped = content.strip(" \t")
 
         if pending_explicit_indent is not None:

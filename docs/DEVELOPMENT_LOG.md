@@ -1,3 +1,13 @@
+## 2026-12-08 — F-01 follow-up: structurally safe PGP armor parsing
+
+- Corrected the earlier regex-only PGP implementation after independent adversarial review reproduced a nested-BEGIN bypass: a matching inner footer could terminate redaction and expose outer private material.
+- Replaced the PGP body regex with a bounded line-aware parser for PGP PRIVATE/SECRET KEY BLOCK and PRIVATE/SECRET SUBKEY BLOCK. Matching is case-insensitive; LF, CRLF and bare CR are supported. ASCII spaces and horizontal tabs are accepted for delimiter indentation, token separators and trailing whitespace.
+- Any nested armor opening, malformed/mismatched/embedded END delimiter, a second END before a fresh BEGIN, and a missing END causes redaction from the private opening through EOF. Adjacent independent blocks remain supported, safe surrounding text is retained where the structure is unambiguous, and standalone PGP PUBLIC KEY BLOCK armor is preserved.
+- Added adversarial regressions for all four labels, same-label nested blocks with a valid-looking inner END, mismatched inner labels, premature and malformed second footers, adjacent independent blocks, later malformed blocks after earlier valid blocks, malformed delimiters, case variants, LF/CRLF/bare CR, horizontal-whitespace behavior, excerpt queries and JSON-serialized retrieval.
+- Updated the coding-chain provider regression to pass the nested disclosure reproducer through the real `run_chain()` and `run_issue()` prompt-construction path, then inspect the actual messages supplied to the mocked provider client's `chat.completions.create()` method.
+- Updated coding-mode, data-flow and feature documentation. The sanitizer remains bounded, not comprehensive secret detection or data-loss prevention. No Docker runtime isolation test is claimed.
+- Implementation/test/index validation SHA and exact-head GitHub Actions push/pull-request run IDs will be recorded after those final runs pass.
+
 ## 2026-12-08 — F-01 OpenPGP private-key armor disclosure remediation
 
 - Independently reproduced F-01 at the starting PR head `36fb4cdd986e8d73a73fc27805dd125317a3f9e4`: a PGP private-key armor block did not match the existing PEM-only private-key pattern and its payload survived `_redact()`, `_snippet()`, `search_project_memory()`, and serialization into the optional coding-stage context.

@@ -28,20 +28,28 @@ SUCCESS_PREFIX = "Document created successfully:"
 def document_request_contract(message):
     """Return whether a file was requested and any explicitly named formats."""
     text = str(message or "")
+    formats = tuple(
+        fmt for fmt, patterns in FORMAT_PATTERNS.items()
+        if any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
+    )
     if re.search(
         r"\b(?:don't|do not|never)\s+(?:create|make|generate|prepare|produce|export|save|write|convert|turn)\b",
         text,
         re.IGNORECASE,
     ):
-        return {"requested": False, "formats": ()}
+        return {"requested": False, "formats": formats}
+    if re.search(
+        r"\b(?:how\s+(?:do|can|could|to)|steps?\s+to)\b.{0,80}"
+        r"\b(?:create|make|generate|prepare|produce|export|save|write|convert)\b.{0,50}"
+        r"\b(?:document|pdf|report|spreadsheet|file|xlsx|docx|pptx|presentation|slides?|csv|markdown|html)\b",
+        text,
+        re.IGNORECASE,
+    ):
+        return {"requested": False, "formats": formats}
 
     requested = bool(
         re.search(CREATION_VERBS, text, re.IGNORECASE)
         and re.search(CREATION_OBJECTS, text, re.IGNORECASE)
-    )
-    formats = tuple(
-        fmt for fmt, patterns in FORMAT_PATTERNS.items()
-        if any(re.search(pattern, text, re.IGNORECASE) for pattern in patterns)
     )
     return {"requested": requested, "formats": formats}
 

@@ -2350,5 +2350,151 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertTrue(result["results"])
         self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
 
+    def test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses(self):
+        cases = [
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "*k: implicit-alias-key-secret-20261207\n"
+                "notes: keep-implicit-alias-sibling\n",
+                ["implicit-alias-key-secret-20261207"],
+                ["notes: keep-implicit-alias-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "source: &credential explicit-plain-shadow-secret-20261207\n"
+                "? description\n"
+                ": ordinary plain\n"
+                "  &credential fake-anchor-text\n"
+                "api_key: *credential\n"
+                "notes: keep-explicit-plain-sibling\n",
+                ["explicit-plain-shadow-secret-20261207"],
+                ["notes: keep-explicit-plain-sibling", "&credential fake-anchor-text"],
+            ),
+            (
+                "deployment: architecture\n"
+                '? "api_key\n'
+                ": malformed-explicit-key-secret-20261207\n"
+                "notes: keep-malformed-key-sibling\n",
+                ["malformed-explicit-key-secret-20261207"],
+                ["notes: keep-malformed-key-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "unindented-block-secret-20261207\n"
+                "notes: ambiguous-malformed-tail\n",
+                ["unindented-block-secret-20261207"],
+                [],
+            ),
+            (
+                "deployment: architecture\n"
+                '"api key": whitespace-key-secret-20261207\n'
+                '"api.key": dotted-key-secret-20261207\n'
+                "notes: keep-normalized-key-sibling\n",
+                [
+                    "whitespace-key-secret-20261207",
+                    "dotted-key-secret-20261207",
+                ],
+                ["notes: keep-normalized-key-sibling"],
+            ),
+        ]
+
+        for source, secrets, preserved in cases:
+            with self.subTest(secrets=secrets):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                for text in preserved:
+                    self.assertIn(text, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        fixtures = [
+            (
+                "implicit-alias",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "*k: retrieval-implicit-alias-secret-20261207\n"
+                "notes: keep-retrieval-implicit-alias\n",
+                "retrieval-implicit-alias-secret-20261207",
+                "keep-retrieval-implicit-alias",
+            ),
+            (
+                "explicit-plain-shadow",
+                "deployment: architecture\n"
+                "source: &credential retrieval-explicit-plain-shadow-secret-20261207\n"
+                "? description\n"
+                ": ordinary plain\n"
+                "  &credential fake-anchor-text\n"
+                "api_key: *credential\n"
+                "notes: keep-retrieval-explicit-plain-sibling\n",
+                "retrieval-explicit-plain-shadow-secret-20261207",
+                "keep-retrieval-explicit-plain-sibling",
+            ),
+            (
+                "malformed-explicit-key",
+                "deployment: architecture\n"
+                '? "api_key\n'
+                ": retrieval-malformed-explicit-key-secret-20261207\n"
+                "notes: keep-retrieval-malformed-key-sibling\n",
+                "retrieval-malformed-explicit-key-secret-20261207",
+                "keep-retrieval-malformed-key-sibling",
+            ),
+            (
+                "malformed-block-scalar",
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "retrieval-unindented-block-secret-20261207\n"
+                "notes: ambiguous-malformed-retrieval-tail\n",
+                "retrieval-unindented-block-secret-20261207",
+                None,
+            ),
+            (
+                "normalized-keys",
+                "deployment: architecture\n"
+                '"api key": retrieval-whitespace-key-secret-20261207\n'
+                '"api.key": retrieval-dotted-key-secret-20261207\n'
+                "notes: keep-retrieval-normalized-key-sibling\n",
+                (
+                    "retrieval-whitespace-key-secret-20261207",
+                    "retrieval-dotted-key-secret-20261207",
+                ),
+                "keep-retrieval-normalized-key-sibling",
+            ),
+        ]
+        list_conversations.return_value = [
+            {"id": fixture[0]} for fixture in fixtures
+        ]
+        get_conversation.side_effect = [
+            {
+                "title": "Deployment architecture",
+                "updated_at": "2026-12-07",
+                "messages": [{
+                    "role": "user",
+                    "project_key": "my-ai-agent",
+                    "content": fixture[1],
+                }],
+            }
+            for fixture in fixtures
+        ]
+
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+
+        for fixture in fixtures:
+            secrets = fixture[2]
+            for secret in secrets if isinstance(secrets, tuple) else (secrets,):
+                self.assertNotIn(secret, rendered)
+            preserved = fixture[3]
+            if preserved:
+                self.assertIn(preserved, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
 if __name__ == "__main__":
     unittest.main()

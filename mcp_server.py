@@ -920,16 +920,37 @@ def mac_create_document(
     if not filename.lower().endswith(f".{fmt}"):
         filename = f"{filename}.{fmt}"
 
-    destination_folder = (MAC_HOME / folder).resolve()
-    if not destination_folder.is_relative_to(MAC_HOME):
+    requested_folder = Path(folder).expanduser()
+    if ".." in requested_folder.parts:
+        raise ValueError("Parent-directory traversal is not permitted in the save folder.")
+    if not requested_folder.is_absolute():
+        requested_folder = MAC_HOME / requested_folder
+    requested_folder = Path(os.path.abspath(os.fspath(requested_folder)))
+    if not requested_folder.is_relative_to(MAC_HOME):
         raise ValueError("The save folder must be inside the Mac home folder.")
 
-    destination_folder.mkdir(parents=True, exist_ok=True)
-    if destination_folder.is_symlink():
-        raise ValueError("Saving through a symbolic-link folder is not allowed.")
+    # Inspect the caller-supplied path before canonicalization. Resolving first
+    # would erase evidence that an intermediate directory was a symlink.
+    current = MAC_HOME
+    for component in requested_folder.relative_to(MAC_HOME).parts:
+        current = current / component
+        if current.is_symlink():
+            raise ValueError("Saving through a symbolic-link folder is not allowed.")
 
-    target = (destination_folder / filename).resolve()
-    if not target.is_relative_to(MAC_HOME) or target.parent != destination_folder:
+    destination_folder = requested_folder
+    destination_folder.mkdir(parents=True, exist_ok=True)
+    current = MAC_HOME
+    for component in destination_folder.relative_to(MAC_HOME).parts:
+        current = current / component
+        if current.is_symlink():
+            raise ValueError("Saving through a symbolic-link folder is not allowed.")
+
+    target = destination_folder / filename
+    # Never resolve the final component: resolving a symlink here would turn an
+    # overwrite of the requested filename into an overwrite of its referent.
+    if target.is_symlink():
+        raise ValueError("The requested output filename is a symbolic link.")
+    if target.parent != destination_folder or not target.parent.is_relative_to(MAC_HOME):
         raise ValueError("The output file must be directly inside the selected folder.")
     if target.exists() and not overwrite:
         raise FileExistsError(

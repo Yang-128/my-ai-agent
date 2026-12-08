@@ -267,6 +267,7 @@
 
 ### `tests/test_intent_assessment.py`
 
+- `document_contract`
 - `intent_assessment`
 
 ### `tests/test_intent_recovery_review_regressions.py`

@@ -93,23 +93,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 54 | function | `_build_execution_messages` |
-| 76 | function | `claims_task_proposal` |
-| 86 | function | `execute_chat_tool` |
-| 134 | function | `format_provider_error` |
-| 175 | class | `ChatRequest` |
-| 186 | function | `validate_images` |
-| 233 | function | `_int_header` |
-| 241 | function | `save_provider_headers` |
-| 253 | function | `ai_decide_extensions` |
-| 523 | class | `ExtensionDecisionRequest` |
-| 531 | function | `decide_extensions` |
-| 559 | function | `chat` |
-| 718 | function | `chat.generate` |
-| 728 | function | `chat.generate.progress` |
-| 735 | function | `chat.generate.execute_with_research_capture` |
-| 1964 | function | `execution_status` |
-| 1972 | function | `latest_conversation_execution` |
+| 58 | function | `_build_execution_messages` |
+| 80 | function | `claims_task_proposal` |
+| 90 | function | `execute_chat_tool` |
+| 138 | function | `format_provider_error` |
+| 179 | class | `ChatRequest` |
+| 190 | function | `validate_images` |
+| 237 | function | `_int_header` |
+| 245 | function | `save_provider_headers` |
+| 257 | function | `ai_decide_extensions` |
+| 527 | class | `ExtensionDecisionRequest` |
+| 535 | function | `decide_extensions` |
+| 563 | function | `chat` |
+| 725 | function | `chat.generate` |
+| 735 | function | `chat.generate.progress` |
+| 742 | function | `chat.generate.execute_with_research_capture` |
+| 1971 | function | `execution_status` |
+| 1979 | function | `latest_conversation_execution` |
 
 ### `coding_agent.py`
 
@@ -281,7 +281,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 788 | function | `extract_research_source_references` |
 | 824 | function | `validate_research_document_sources` |
 | 946 | function | `execute_tracked_document_tool` |
-| 1017 | function | `build_document_completion_reply` |
+| 1046 | function | `build_document_completion_reply` |
 
 ### `external_development.py`
 
@@ -402,16 +402,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 128 | function | `_is_single_pending_question` |
 | 153 | function | `_is_contextual_format_answer` |
 | 160 | function | `_is_binary_question` |
-| 191 | function | `_is_question_compatible_single_token` |
-| 226 | function | `_is_unambiguous_answer_fragment` |
-| 252 | function | `_clarification_answer_context` |
-| 260 | function | `_is_new_task_or_cancel` |
-| 270 | function | `_pending_clarification` |
-| 330 | function | `assess_intent` |
-| 361 | function | `_assessment_history` |
-| 374 | function | `_parse_json_object` |
-| 387 | function | `_validated_options` |
-| 413 | function | `assess_intent_with_model` |
+| 198 | function | `_is_yes_no_fragment` |
+| 203 | function | `_is_question_compatible_single_token` |
+| 238 | function | `_is_unambiguous_answer_fragment` |
+| 264 | function | `_clarification_answer_context` |
+| 277 | function | `validated_clarification_context` |
+| 336 | function | `_is_new_task_or_cancel` |
+| 346 | function | `_pending_clarification` |
+| 414 | function | `assess_intent` |
+| 445 | function | `_assessment_history` |
+| 458 | function | `_parse_json_object` |
+| 471 | function | `_validated_options` |
+| 497 | function | `assess_intent_with_model` |
 
 ### `mcp_client.py`
 
@@ -606,7 +608,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 337 | function | `generate_feature_code_map` |
 | 360 | function | `generate_feature_code_map.read_lines` |
 | 367 | function | `generate_feature_code_map.section` |
-| 526 | function | `main` |
+| 542 | function | `main` |
 
 ### `scripts/smoke_coding_sandbox.py`
 
@@ -774,37 +776,44 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 476 | function | `DocumentRequestContractTests.test_empty_and_unicode_user_supplied_source_titles_are_validated` |
 | 500 | function | `DocumentRequestContractTests.test_write_file_request_requires_an_explicit_file_target` |
 | 514 | function | `DocumentRequestContractTests.test_request_detection_and_explicit_formats` |
-| 548 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
-| 567 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
-| 577 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
-| 598 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
-| 615 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
-| 641 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
-| 661 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
-| 676 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
-| 693 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
-| 714 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
-| 740 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
-| 779 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
-| 792 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
-| 800 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
-| 825 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
-| 880 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
-| 903 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
-| 926 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
-| 948 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
-| 968 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
-| 993 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
-| 1009 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
-| 1027 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
-| 1053 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
-| 1061 | class | `ChatDocumentOutcomeIntegrationTests` |
-| 1062 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
-| 1129 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
-| 1166 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
-| 1188 | class | `ManualDocumentToolVerificationTests` |
-| 1189 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
-| 1227 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
+| 549 | function | `DocumentRequestContractTests.test_standalone_spreadsheet_aliases_authorize_xlsx` |
+| 562 | function | `DocumentRequestContractTests.test_multi_output_execution_matrix_keeps_expected_outputs_independent` |
+| 568 | function | `DocumentRequestContractTests.test_multi_output_execution_matrix_keeps_expected_outputs_independent.verified` |
+| 603 | function | `DocumentRequestContractTests.test_multi_output_execution_matrix_keeps_expected_outputs_independent.pdf_then_xlsx_fails` |
+| 634 | function | `DocumentRequestContractTests.test_multi_output_execution_matrix_keeps_expected_outputs_independent.pdf_fails_xlsx_succeeds` |
+| 678 | function | `DocumentRequestContractTests.test_writer_verifier_boundary_has_distinct_outcome_states` |
+| 742 | function | `DocumentRequestContractTests.test_pdf_result_is_verified_from_disk` |
+| 761 | function | `DocumentRequestContractTests.test_nonexistent_or_mismatched_output_is_not_verified` |
+| 771 | function | `DocumentRequestContractTests.test_explicit_format_substitution_is_rejected_before_execution` |
+| 792 | function | `DocumentRequestContractTests.test_explicit_prohibition_blocks_document_tool_execution` |
+| 809 | function | `DocumentRequestContractTests.test_execution_wrapper_blocks_informational_and_how_to_requests` |
+| 835 | function | `DocumentRequestContractTests.test_indirect_negation_blocks_execution` |
+| 855 | function | `DocumentRequestContractTests.test_conversion_aliases_select_only_the_output_format` |
+| 870 | function | `DocumentRequestContractTests.test_shared_destination_retains_every_requested_format` |
+| 887 | function | `DocumentRequestContractTests.test_mixed_positive_and_negative_formats_preserve_each_instruction` |
+| 908 | function | `DocumentRequestContractTests.test_negative_language_and_combined_instructional_questions_are_not_authorized` |
+| 934 | function | `DocumentRequestContractTests.test_mixed_positive_request_does_not_block_the_permitted_pdf` |
+| 973 | function | `DocumentRequestContractTests.test_source_first_conversion_requests_keep_the_target_format` |
+| 986 | function | `DocumentRequestContractTests.test_separate_output_clauses_are_all_preserved` |
+| 994 | function | `DocumentRequestContractTests.test_multiple_same_format_artifacts_have_separate_expectations` |
+| 1019 | function | `DocumentRequestContractTests.test_execution_wrapper_limits_attempts_to_requested_same_format_count` |
+| 1074 | function | `DocumentRequestContractTests.test_writer_rejects_symlink_destination_before_overwrite` |
+| 1097 | function | `DocumentRequestContractTests.test_verifier_rejects_a_structurally_valid_but_incomplete_docx` |
+| 1120 | function | `DocumentRequestContractTests.test_verifier_rejects_script_only_html` |
+| 1142 | function | `DocumentRequestContractTests.test_verifier_rejects_malformed_csv_quotes` |
+| 1162 | function | `DocumentRequestContractTests.test_formula_only_xlsx_is_verified_without_cached_values` |
+| 1187 | function | `DocumentRequestContractTests.test_partial_multi_format_success_reports_missing_format` |
+| 1203 | function | `DocumentRequestContractTests.test_verifier_rejects_an_existing_file_from_another_request` |
+| 1221 | function | `DocumentRequestContractTests.test_office_verification_traverses_document_content` |
+| 1247 | function | `DocumentRequestContractTests.test_requested_document_without_tool_result_cannot_claim_success` |
+| 1255 | class | `ChatDocumentOutcomeIntegrationTests` |
+| 1256 | function | `ChatDocumentOutcomeIntegrationTests._run_chat_with_document_tool` |
+| 1324 | function | `ChatDocumentOutcomeIntegrationTests.test_multiturn_clarification_restores_both_document_writers` |
+| 1448 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_success_uses_verified_path_and_document_routes` |
+| 1485 | function | `ChatDocumentOutcomeIntegrationTests.test_chat_tool_failure_overrides_model_success_claim` |
+| 1507 | class | `ManualDocumentToolVerificationTests` |
+| 1508 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_returns_host_verified_artifact` |
+| 1546 | function | `ManualDocumentToolVerificationTests.test_manual_document_tool_run_rejects_mismatched_writer_path` |
 
 ### `tests/test_chat_intent_assessment.py`
 
@@ -826,7 +835,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 |---:|---|---|
 | 8 | class | `GeneratedCodeMapTests` |
 | 9 | function | `GeneratedCodeMapTests.test_feature_code_map_is_generated_from_current_document_sources` |
-| 36 | function | `GeneratedCodeMapTests.test_chat_dependency_map_tracks_document_contract_import` |
+| 41 | function | `GeneratedCodeMapTests.test_chat_dependency_map_tracks_document_contract_import` |
 
 ### `tests/test_coding_agent.py`
 
@@ -991,42 +1000,51 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 8 | function | `completion` |
-| 15 | class | `FakeClient` |
-| 16 | function | `FakeClient.__init__` |
-| 23 | function | `FakeClient.with_options` |
-| 27 | function | `FakeClient.create` |
-| 32 | class | `IntentRecoveryTests` |
-| 33 | function | `IntentRecoveryTests.test_no_pending_question_proceeds_without_classifying_new_intent` |
-| 42 | function | `IntentRecoveryTests.test_multiword_answer_falls_through_to_model_assessment` |
-| 51 | function | `IntentRecoveryTests.test_single_token_answer_fragment_recovers_original_request` |
-| 63 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
-| 88 | function | `IntentRecoveryTests.test_options_bearing_question_recovers_answer` |
-| 112 | function | `IntentRecoveryTests.test_new_imperative_requests_are_not_attached_to_pending_context` |
-| 136 | function | `IntentRecoveryTests.test_unrecognized_long_declarative_request_is_not_attached` |
-| 147 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
-| 156 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
-| 171 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
-| 182 | function | `IntentRecoveryTests.test_memo_format_answer_does_not_match_unrelated_report_question` |
-| 191 | function | `IntentRecoveryTests.test_broader_cancellation_phrases_do_not_continue_pending_task` |
-| 202 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
-| 211 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
-| 221 | class | `ModelAssessmentTests` |
-| 222 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
-| 241 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
-| 259 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
-| 269 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
-| 281 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
-| 293 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
-| 311 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
-| 328 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
-| 342 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
-| 371 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
-| 381 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
-| 390 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
-| 395 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
-| 407 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
-| 418 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
+| 15 | function | `completion` |
+| 22 | class | `FakeClient` |
+| 23 | function | `FakeClient.__init__` |
+| 30 | function | `FakeClient.with_options` |
+| 34 | function | `FakeClient.create` |
+| 39 | class | `IntentRecoveryTests` |
+| 40 | function | `IntentRecoveryTests.test_no_pending_question_proceeds_without_classifying_new_intent` |
+| 49 | function | `IntentRecoveryTests.test_multiword_answer_falls_through_to_model_assessment` |
+| 58 | function | `IntentRecoveryTests.test_single_token_answer_fragment_recovers_original_request` |
+| 70 | function | `IntentRecoveryTests.test_multiple_clarifications_preserve_all_prior_answers` |
+| 95 | function | `IntentRecoveryTests.test_options_bearing_question_recovers_answer` |
+| 119 | function | `IntentRecoveryTests.test_new_imperative_requests_are_not_attached_to_pending_context` |
+| 143 | function | `IntentRecoveryTests.test_unrecognized_long_declarative_request_is_not_attached` |
+| 154 | function | `IntentRecoveryTests.test_new_question_is_not_attached_to_pending_context` |
+| 163 | function | `IntentRecoveryTests.test_cancellation_is_not_attached_to_pending_context` |
+| 178 | function | `IntentRecoveryTests.test_long_or_multi_question_assistant_message_is_not_pending` |
+| 189 | function | `IntentRecoveryTests.test_memo_format_answer_does_not_match_unrelated_report_question` |
+| 198 | function | `IntentRecoveryTests.test_broader_cancellation_phrases_do_not_continue_pending_task` |
+| 209 | function | `IntentRecoveryTests.test_generic_assistant_closing_question_is_not_pending` |
+| 218 | function | `IntentRecoveryTests.test_non_assistant_latest_message_is_not_pending` |
+| 228 | function | `IntentRecoveryTests.test_nonprofit_or_charitable_status_is_a_polar_question` |
+| 242 | function | `IntentRecoveryTests.test_exact_multiturn_document_incident_preserves_task_and_both_answers` |
+| 286 | function | `IntentRecoveryTests.test_yes_and_no_resolve_the_exact_pending_polar_question` |
+| 301 | function | `IntentRecoveryTests.test_unrelated_task_breaks_old_document_clarification_scope` |
+| 325 | function | `IntentRecoveryTests.test_unrelated_no_cannot_recover_authorization_from_old_document_request` |
+| 344 | function | `IntentRecoveryTests.test_yes_no_to_genuine_either_or_is_not_a_clarification_answer` |
+| 360 | function | `IntentRecoveryTests.test_cancellation_between_clarifications_terminates_the_old_chain` |
+| 371 | function | `IntentRecoveryTests.test_stale_or_mutated_assessment_context_is_rejected` |
+| 387 | class | `ModelAssessmentTests` |
+| 388 | function | `ModelAssessmentTests.test_proceed_uses_selected_model_once_without_tools_or_streaming` |
+| 407 | function | `ModelAssessmentTests.test_clarification_has_one_question_and_bounded_options` |
+| 425 | function | `ModelAssessmentTests.test_missing_usage_metadata_does_not_fail_assessment` |
+| 435 | function | `ModelAssessmentTests.test_malformed_optional_usage_is_best_effort` |
+| 447 | function | `ModelAssessmentTests.test_options_require_two_to_four_distinct_serializable_choices` |
+| 459 | function | `ModelAssessmentTests.test_options_validator_enforces_exact_persisted_aggregate_boundary` |
+| 477 | function | `ModelAssessmentTests.test_model_can_confirm_pending_clarification_answer` |
+| 494 | function | `ModelAssessmentTests.test_model_rejects_memo_instruction_as_answer_to_report_identity_question` |
+| 508 | function | `ModelAssessmentTests.test_model_confirmed_answer_preserves_accumulated_clarification_answers` |
+| 537 | function | `ModelAssessmentTests.test_model_confirmed_substantive_budget_answer_preserves_prior_answers` |
+| 559 | function | `ModelAssessmentTests.test_model_answer_decision_without_pending_question_proceeds` |
+| 569 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
+| 578 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
+| 583 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
+| 595 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
+| 606 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
 
 ### `tests/test_intent_recovery_review_regressions.py`
 

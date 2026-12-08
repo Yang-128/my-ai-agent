@@ -56,7 +56,7 @@
 
 ### Chat research source capture — `chat.py`
 
-- **L735** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
+- **L742** Request-scoped source URL/title capture from search/fetch tool results: `def execute_with_research_capture(name, arguments, user_message, reference_time=None):`
 
 ### Chat document result contract — `document_contract.py`
 
@@ -68,7 +68,7 @@
 - **L788** Actual search-result and fetched-page source references: `def extract_research_source_references(tool_name, output):`
 - **L824** Citation URL and displayed-title provenance validation: `def validate_research_document_sources(content, user_message, source_references):`
 - **L946** Chat authorization, citation grounding, format and artifact-count enforcement: `def execute_tracked_document_tool(`
-- **L1017** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
+- **L1046** Authoritative artifact completion response: `def build_document_completion_reply(request_contract, outcomes):`
 
 ### MCP document writer — `mcp_server.py`
 
@@ -110,8 +110,23 @@
 - **L469** A later assistant-directed instruction survives an advisory clause: `def test_mixed_advisory_clause_preserves_subsequent_assistant_instruction(self):`
 - **L476** User-supplied empty titles fail closed and exact CJK titles match: `def test_empty_and_unicode_user_supplied_source_titles_are_validated(self):`
 - **L500** File-specific write intent versus prose writing: `def test_write_file_request_requires_an_explicit_file_target(self):`
-- **L1189** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
-- **L1227** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+- **L549** Standalone spreadsheet, Excel and XLSX aliases resolve to XLSX: `def test_standalone_spreadsheet_aliases_authorize_xlsx(self):`
+- **L562** PDF and XLSX writers and missing outputs are accounted for independently: `def test_multi_output_execution_matrix_keeps_expected_outputs_independent(self):`
+- **L678** Skipped, writer-failed, verification-failed and verified outcomes remain distinct: `def test_writer_verifier_boundary_has_distinct_outcome_states(self):`
+- **L1324** Exact multi-turn clarification reaches both authorized document writers: `def test_multiturn_clarification_restores_both_document_writers(self):`
+- **L1508** Manual document tool success after host verification: `def test_manual_document_tool_run_returns_host_verified_artifact(self):`
+- **L1546** Manual document tool rejects a mismatched destination: `def test_manual_document_tool_run_rejects_mismatched_writer_path(self):`
+
+### Clarification recovery and task-scope regression coverage — `tests/test_intent_assessment.py`
+
+- **L228** Coordinated nonprofit/charitable descriptors remain polar but genuine choices do not: `def test_nonprofit_or_charitable_status_is_a_polar_question(self):`
+- **L242** Exact multi-turn PDF/spreadsheet incident preserves original task and both answers: `def test_exact_multiturn_document_incident_preserves_task_and_both_answers(self):`
+- **L301** Unrelated new task breaks stale document authorization: `def test_unrelated_task_breaks_old_document_clarification_scope(self):`
+- **L325** Unrelated yes/no cannot inherit an earlier document request: `def test_unrelated_no_cannot_recover_authorization_from_old_document_request(self):`
+- **L344** Yes/no cannot resolve genuine either-or questions: `def test_yes_no_to_genuine_either_or_is_not_a_clarification_answer(self):`
+- **L360** Cancellation terminates the old clarification chain: `def test_cancellation_between_clarifications_terminates_the_old_chain(self):`
+- **L371** Task context is independently matched before restoration: `def test_stale_or_mutated_assessment_context_is_rejected(self):`
+- **L537** Model-confirmed substantive answer retains accumulated clarification answers: `def test_model_confirmed_substantive_budget_answer_preserves_prior_answers(self):`
 
 ### Usage persistence and aggregation — `storage.py`
 

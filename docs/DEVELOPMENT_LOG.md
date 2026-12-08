@@ -4,7 +4,7 @@
 
 1. Finish provider/model compatibility evidence and core regression coverage (#5, #101, #103). Account-specific catalog discovery is now substantially implemented, but the optional live model census and broader end-to-end regression work remain.
 2. Complete model selection, capability and quota contracts (#1, #64–#70, #73). Provider setup/configuration (#71, #72, #75) and free-model catalog expansion (#67) are completed; quota provenance and live catalogs have advanced, while tier enforcement, normalized shared-quota accounting and fallback remain.
-3. Finish document and artifact acceptance (#33–#39, #117). PR #160 implements and tests the chat-level verified-result contract and PDF preview/download flow; independent review and merge remain pending. Bounded cross-format reading and existing-document editing are still outstanding.
+3. Finish document and artifact acceptance (#33–#39, #117). PR #160 now addresses Agent B's request-intent, conversion-alias and multi-format blockers, with path-provenance and Office-content verification strengthened; 247 tests pass on the latest tested head. Independent re-review and merge remain pending. Bounded cross-format reading and existing-document editing are still outstanding.
 4. Verify phone usability and document phone-based development (#113, #118).
 
 Prioritize reliable everyday workflows before native distribution, the extension marketplace, and in-product multi-agent features.
@@ -118,6 +118,17 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Added focused module and route integration tests, including a regression for generic assistant closing questions.
 - The initial remote CI run passed 143 tests; follow-up review identified options-bearing recovery, new-task isolation, document continuation, and malformed optional-usage edge cases.
 - No local Mac tests or filesystem operations were performed.
+
+## 2026-12-08 — PR #160 Agent B security/correctness remediation
+
+- Addressed B1 at the execution boundary: `execute_tracked_document_tool` now refuses every document call unless the original user message expresses a document-creation request. Informational/how-to turns cannot create files even if the model emits an erroneous tool call. Expanded negation handling for indirect forms such as “I don't want you to create a PDF”; in mixed positive/negative requests, prohibited formats are enforced individually.
+- Addressed B2/B3: output-format extraction now understands Word documents, Excel workbooks and PowerPoint presentations as destination aliases; conversion parsing separates input/source formats from requested outputs; shared destination clauses retain all joined output formats. The final response lists partial successes and every missing requested format.
+- Strengthened N1: the verifier independently derives the normalized destination from the tool's filename/folder arguments, requires the MCP-reported path to match it exactly, opens with `O_NOFOLLOW`, checks device/inode/size/mtime identity before and after parsing, and parses through the opened descriptor.
+- Strengthened N2: DOCX paragraph/table text, XLSX worksheet cell values and PPTX slide-shape text are traversed; CSV rows and HTML visible text are parsed. PDF signature, strict parsing, page and extractable-text checks remain.
+- Added eight adversarial regression methods on top of the original suite: non-creation/how-to execution rejection, indirect negation, source/target alias conversions, shared-target multi-format lists, mixed allow/deny formats, partial multi-format reporting, output-path provenance, and Office-content traversal. The focused module now has 16 test methods.
+- Updated all four generated navigation artifacts (`REPOSITORY_MAP.md`, `FUNCTION_INDEX.md`, `DEPENDENCY_MAP.md`, `FEATURE_CODE_MAP.md`) and kept `scripts/generate_code_map.py` aware of the new module. Their entries and current line references were checked against the branch source; the generator itself was not executed in this GitHub-only session.
+- GitHub Actions Project checks run #868 passed on commit `5eeb173afc0fcc2b3c0b96743be7f983b22c80f3` (247 tests). Exact final-head validation is still required after the accompanying documentation updates. No local macOS runtime or live-provider test was performed.
+- B1, B2 and B3 are considered addressed pending Agent B re-review. The manual `/api/tools/{tool_name}/run` endpoint remains outside this chat-level PR scope (N3). PR #160 remains draft; issue #117 remains open for broader document acceptance, independent review and remaining writer/layout/citation validation.
 
 ## Updating this log
 

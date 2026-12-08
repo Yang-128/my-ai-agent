@@ -5,6 +5,7 @@
 - Added an explicitly opt-in one-turn chat composer association, validated storage contract, and retry behavior that inherits project metadata only from a matching persisted user message.
 - Ported the reviewed workplace-memory sanitizer and security tests, adapting only the internal storage projection so ordinary conversation-detail responses do not expose project metadata. Added regression tests for the API projection and retry association boundary.
 - Added default-off per-run coding-mode memory retrieval through the existing public issue fetch path, bounded prompt context, and explicit untrusted-evidence labeling. GitHub token broker and paid Hydrogen changes were not imported.
+- Added a coding-chain regression proving retrieval and context injection occur only when the run explicitly opts in.
 - Validation status: source integration is committed to the branch; full project checks, generated-index refresh and independent security re-review are still required before the PR can be considered ready.
 
 # Development Log

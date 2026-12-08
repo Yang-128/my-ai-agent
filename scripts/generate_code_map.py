@@ -456,6 +456,7 @@ def generate_feature_code_map():
     section("Authorization, citation and manual-tool regression coverage", "tests/test_chat_document_contract.py", [
         (r"^\s+def test_informational_and_negative_write_requests_never_execute_document_writer\b", "Informational and negative requests cannot invoke the writer"),
         (r"^\s+def test_advisory_questions_about_creation_never_execute_document_writer\b", "Advisory questions cannot authorize document creation"),
+        (r"^\s+def test_assistant_directed_creation_request_remains_authorized\b", "Direct assistant-directed creation requests remain permitted"),
         (r"^\s+def test_write_file_request_requires_an_explicit_file_target\b", "File-specific write intent versus prose writing"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
         (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),

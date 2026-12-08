@@ -26,6 +26,10 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Project checks passed on code commit `f85af74a8ca7702e83d94376ce3afdceb1cb39d6`: [push #1043](https://github.com/Yang-128/my-ai-agent/actions/runs/48028029738) and [pull-request #1044](https://github.com/Yang-128/my-ai-agent/actions/runs/48028039815) both ran 283 tests and reported `OK`.
 - [Generated-index workflow #9](https://github.com/Yang-128/my-ai-agent/actions/runs/48028029714) passed and regenerated the repository, function, feature and dependency indexes. Bot snapshot commit: `095823fb2e82d47361d0aa7860e5d05f9a8cc62e`.
 - No macOS visual inspection, live search/fetch-to-document run, live provider generation or realistic full multi-format chat sequence was performed. Final independent review of the new exact head remains required. PR #160 remains draft and Issue #117 remains open.
+## 2026-12-08 — PR #160 generated navigation refinement
+
+- Added the positive control test `test_assistant_directed_creation_request_remains_authorized` to the generated feature-map inventory, alongside the advisory writer-blocking regression. The generator test now asserts this navigation entry is emitted, so both rejected advisory questions and permitted assistant-directed requests are discoverable.
+- The exact-head validation on code commit `f85af74a8ca7702e83d94376ce3afdceb1cb39d6` passed 283 tests on push #1043 and PR #1044; this navigation-only generator/test change will receive fresh checks on its new commit.
 ## 2026-12-08 — PR #160 final-review advisory authorization and Unicode citation remediation
 
 - Added an advisory-intent mask before affirmative creation classification. Questions about the user's own possible action (`Should I create a PDF report?`, `Can I create a PDF report?`, `Tell me whether I should create a PDF report`, and `I am researching whether to create a PDF report`) no longer authorize a file. Execution-boundary regressions assert that the writer is never invoked.

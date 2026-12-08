@@ -10,15 +10,14 @@ Inventory entries: **105** (tracked and visible untracked files).
 | `.github/pull_request_template.md` | Documentation | Pull request checklist. | tracked |
 | `.github/workflows/checks.yml` | Configuration | Runs offline checks on pushes and pull requests. | tracked |
 | `.gitignore` | Other | Excludes local secrets, data, caches, and generated files. | tracked |
-| `CONTRIBUTING.md` | Documentation | Contribution workflow and bug reporting. | tracked |
-| `README.md` | Documentation | Project overview, setup, usage, and development instructions. | tracked |
 | `agent.py` | Python | Agent orchestration and execution logic. | tracked |
 | `app.py` | Python | FastAPI application, HTTP routes, and static hosting. | tracked |
-| `backend.spec` | Configuration | PyInstaller backend packaging configuration. | tracked |
 | `backend_launcher.py` | Python | Entry point for backend and MCP server processes. | tracked |
+| `backend.spec` | Configuration | PyInstaller backend packaging configuration. | tracked |
 | `calculations.py` | Python | Decimal calculations and unit conversions. | tracked |
 | `calendar_approval.py` | Python | Pending Google Calendar actions and approval handling. | tracked |
 | `chat.py` | Python | Chat API, streaming, provider calls, and tool orchestration. | tracked |
+| `CONTRIBUTING.md` | Documentation | Contribution workflow and bug reporting. | tracked |
 | `dist/backend` | Other | Packaged backend executable for desktop distribution. | tracked |
 | `docs/ARCHITECTURE.md` | Documentation | Implemented system components and architectural boundaries. | tracked |
 | `docs/CLEANUP_AUDIT.md` | Documentation | Cleanup findings, risks, and investigation candidates. | tracked |
@@ -36,8 +35,8 @@ Inventory entries: **105** (tracked and visible untracked files).
 | `docs/REPOSITORY_MAP.md` | Documentation | Generated file inventory with purpose and Git state. | tracked |
 | `gmail_approval.py` | Python | Pending Gmail messages and attachment approval handling. | tracked |
 | `gmail_digest.py` | Python | Gmail digest. | tracked |
-| `intent_assessment.py` | Python | Provider-agnostic intent assessment and clarification recovery. | tracked |
 | `google_integrations.py` | Python | Google OAuth, Calendar, Tasks, and Gmail API operations. | tracked |
+| `intent_assessment.py` | Python | Provider-agnostic intent assessment and clarification recovery. | tracked |
 | `mcp_client.py` | Python | MCP client connection and tool invocation. | tracked |
 | `mcp_server.py` | Python | MCP server and local integration tool definitions. | tracked |
 | `package-lock.json` | Configuration | Locked Node dependency tree. | tracked |
@@ -47,6 +46,7 @@ Inventory entries: **105** (tracked and visible untracked files).
 | `provider_keychain.py` | Python | Provider keychain. | tracked |
 | `provider_ranking.py` | Python | Ranks free providers by model capabilities and daily usage limits. | tracked |
 | `providers.py` | Python | Provider configuration, model selection, and API clients. | tracked |
+| `README.md` | Documentation | Project overview, setup, usage, and development instructions. | tracked |
 | `requirements.txt` | Configuration | Python runtime dependencies. | tracked |
 | `runtime.py` | Python | Runtime resource and application data path resolution. | tracked |
 | `school_timetable.py` | Python | School timetable parsing and scheduling logic. | tracked |
@@ -54,13 +54,16 @@ Inventory entries: **105** (tracked and visible untracked files).
 | `scripts/generate_code_map.py` | Python | Generates repository, symbol, and dependency indexes. | tracked |
 | `scripts/start-web.sh` | Other | Starts the local web development workflow. | tracked |
 | `src-tauri/.gitignore` | Other | Excludes generated Rust and Tauri build artifacts. | tracked |
-| `src-tauri/Cargo.lock` | Other | Locked Rust dependency versions. | tracked |
-| `src-tauri/Cargo.toml` | Configuration | Rust package metadata and Tauri dependencies. | tracked |
 | `src-tauri/build.rs` | Rust | Tauri build-time configuration. | tracked |
 | `src-tauri/capabilities/default.json` | Configuration | Default desktop application capabilities. | tracked |
+| `src-tauri/Cargo.lock` | Other | Locked Rust dependency versions. | tracked |
+| `src-tauri/Cargo.toml` | Configuration | Rust package metadata and Tauri dependencies. | tracked |
 | `src-tauri/icons/128x128.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/128x128@2x.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/32x32.png` | Other | Tauri desktop application icon asset. | tracked |
+| `src-tauri/icons/icon.icns` | Other | Tauri desktop application icon asset. | tracked |
+| `src-tauri/icons/icon.ico` | Other | Tauri desktop application icon asset. | tracked |
+| `src-tauri/icons/icon.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/Square107x107Logo.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/Square142x142Logo.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/Square150x150Logo.png` | Other | Tauri desktop application icon asset. | tracked |
@@ -71,9 +74,6 @@ Inventory entries: **105** (tracked and visible untracked files).
 | `src-tauri/icons/Square71x71Logo.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/Square89x89Logo.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/icons/StoreLogo.png` | Other | Tauri desktop application icon asset. | tracked |
-| `src-tauri/icons/icon.icns` | Other | Tauri desktop application icon asset. | tracked |
-| `src-tauri/icons/icon.ico` | Other | Tauri desktop application icon asset. | tracked |
-| `src-tauri/icons/icon.png` | Other | Tauri desktop application icon asset. | tracked |
 | `src-tauri/src/lib.rs` | Rust | Tauri setup, backend process lifecycle, and deep links. | tracked |
 | `src-tauri/src/main.rs` | Rust | Native desktop executable entry point. | tracked |
 | `src-tauri/tauri.conf.json` | Configuration | Desktop app, frontend, bundle, and resource configuration. | tracked |
@@ -87,51 +87,30 @@ Inventory entries: **105** (tracked and visible untracked files).
 | `storage.py` | Python | SQLite persistence for conversations, messages, and usage. | tracked |
 | `task_approval.py` | Python | Google Tasks proposal and approval handling. | tracked |
 | `test_mcp.py` | Python | MCP client/server smoke-test script. | tracked |
+| `tests/test_calculations.py` | Python | Automated regression or integration test. | tracked |
+| `tests/test_calendar_approval.py` | Python | Automated regression or integration test. | tracked |
+| `tests/test_capabilities.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_chat_intent_assessment.py` | Python | Chat-route clarification, usage, and fail-open integration tests. | tracked |
+| `tests/test_document_generation.py` | Python | Automated regression or integration test. | tracked |
+| `tests/test_gmail_digest.py` | Python | Automated regression or integration test. | tracked |
+| `tests/test_google_approvals.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_intent_assessment.py` | Python | Intent assessment and clarification recovery unit tests. | tracked |
 | `tests/test_project_memory_ui.py` | Python | Composer opt-in and coding-mode workplace-memory UI regressions. | tracked |
-| `tests/test_calculations.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_calendar_approval.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_capabilities.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_document_generation.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_gmail_digest.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_google_approvals.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_compatibility.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_configuration.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_credentials.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_provider_keychain.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_school_timetable.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_storage.py` | Python | Tests conversation persistence with a temporary database. | tracked |
 | `tests/test_storage_project_memory.py` | Python | Project-key persistence, migration, and ordinary API projection regressions. | tracked |
-| `tests/test_tool_loading.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_tool_routing.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_workplace_memory.py` | Python | Basic project-scoped memory retrieval regressions. | tracked |
-| `tests/test_workplace_memory_security.py` | Python | Credential-redaction and complete-retrieval security regressions. | tracked |
-| `tool_loading.py` | Python | Tool loading. | tracked |
-| `tools.py` | Python | Built-in tool definitions, MCP discovery, and dispatch. | tracked |
-| `web_search.py` | Python | Web search and webpage retrieval with URL validation. | tracked |
-| `workplace_memory.py` | Python | Bounded project-scoped memory retrieval and credential redaction. | tracked | | Python | SQLite persistence for conversations, messages, and usage. | tracked |
-| `task_approval.py` | Python | Google Tasks proposal and approval handling. | tracked |
-| `test_mcp.py` | Python | MCP client/server smoke-test script. | tracked |
-| `tests/test_chat_intent_assessment.py` | Python | Chat-route clarification, usage, and fail-open integration tests. | tracked |
-| `tests/test_intent_assessment.py` | Python | Intent assessment and clarification recovery unit tests. | tracked |
-| `tests/test_calculations.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_calendar_approval.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_capabilities.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_document_generation.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_gmail_digest.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_google_approvals.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_provider_compatibility.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_provider_configuration.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_provider_credentials.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_provider_keychain.py` | Python | Automated regression or integration test. | tracked |
-| `tests/test_school_timetable.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_storage.py` | Python | Tests conversation persistence with a temporary database. | tracked |
 | `tests/test_tool_loading.py` | Python | Automated regression or integration test. | tracked |
 | `tests/test_tool_routing.py` | Python | Automated regression or integration test. | tracked |
+| `tests/test_workplace_memory_security.py` | Python | Credential-redaction and complete-retrieval security regressions. | tracked |
+| `tests/test_workplace_memory.py` | Python | Basic project-scoped memory retrieval regressions. | tracked |
 | `tool_loading.py` | Python | Tool loading. | tracked |
 | `tools.py` | Python | Built-in tool definitions, MCP discovery, and dispatch. | tracked |
 | `web_search.py` | Python | Web search and webpage retrieval with URL validation. | tracked |
+| `workplace_memory.py` | Python | Bounded project-scoped memory retrieval and credential redaction. | tracked |
 
 ## Exclusions
 

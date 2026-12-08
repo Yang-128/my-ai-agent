@@ -1369,17 +1369,17 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 860 | function | `_yaml_anchor_names_in_text` |
 | 864 | function | `_yaml_alias_names_in_text` |
 | 868 | function | `_yaml_flow_alias_key_is_credential` |
-| 937 | function | `_yaml_value_has_credential_flow_alias_key` |
-| 949 | function | `_yaml_flow_collection_end` |
-| 1021 | function | `_yaml_credential_value_end` |
-| 1087 | function | `_yaml_collect_credential_aliases` |
-| 1126 | function | `_yaml_collect_credential_aliases.mask_block_body` |
-| 1342 | function | `_yaml_collect_credential_aliases.collect_value` |
-| 1554 | function | `_redact_yaml_block_scalars` |
-| 1746 | constant | `SECRET_PATTERNS` |
-| 1776 | function | `_redact` |
-| 1785 | function | `_snippet` |
-| 1803 | function | `search_project_memory` |
+| 939 | function | `_yaml_value_has_credential_flow_alias_key` |
+| 951 | function | `_yaml_flow_collection_end` |
+| 1023 | function | `_yaml_credential_value_end` |
+| 1089 | function | `_yaml_collect_credential_aliases` |
+| 1128 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+| 1344 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 1556 | function | `_redact_yaml_block_scalars` |
+| 1748 | constant | `SECRET_PATTERNS` |
+| 1778 | function | `_redact` |
+| 1787 | function | `_snippet` |
+| 1805 | function | `search_project_memory` |
 ## JavaScript
 
 ### `static/app.js`

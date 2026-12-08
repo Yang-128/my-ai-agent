@@ -15,7 +15,7 @@ Prioritize reliable everyday workflows before native distribution, the extension
 - Integrated verification into both ordinary chat tool execution and the mixed email/document preparation path. Verified files under the Documents library receive the existing PDF preview and original-download links; failed, missing, malformed, empty, or mismatched outputs are reported as not created or not verified.
 - Added eight focused regressions covering format/source parsing, how-to questions, explicit prohibition, format substitution, absent tool results, on-disk PDF verification, actual chat success/failure, and preview/download route behavior.
 - Updated the document feature guide and end-to-end data-flow documentation. Updated `scripts/generate_code_map.py` with the new module's purpose and a document-verification feature section so the documented index regeneration step continues to work. Generated inventory, dependency and symbol indexes have not been regenerated in this GitHub-only editing session; run the generator before merge rather than editing generated files by hand.
-- GitHub Actions Project checks run #838 passed on the exact PR head `0d359fd70f2349eab1e243d39cc425bd8ea41d3e` (239 tests). No local macOS runtime or live-provider test was performed.
+- GitHub Actions Project checks run #846 passed on the final PR head `93a0ec3ebcfb12e827f7db4ccb05b0a1e61e1de5` (239 tests; Python compilation, JavaScript validation and the full offline unit suite). No local macOS runtime or live-provider test was performed.
 - Draft PR [#160](https://github.com/Yang-128/my-ai-agent/pull/160) remains open for independent review. Issue #117 remains open: broader document acceptance, citations and layout/multi-page validation are not claimed complete.
 
 

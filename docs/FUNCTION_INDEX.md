@@ -711,8 +711,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 410 | async function | `ChatIntentAssessmentIntegrationTests._consume_stream.collect` |
 | 414 | function | `ChatIntentAssessmentIntegrationTests._streaming_chat_patches` |
 | 430 | function | `ChatIntentAssessmentIntegrationTests.test_project_opted_in_turn_excludes_personal_history_and_global_history_tools` |
-| 544 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_replaces_provider_text_and_attachments` |
-| 615 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_without_attachments_drops_persisted_attachments` |
+| 545 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_replaces_provider_text_and_attachments` |
+| 616 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_without_attachments_drops_persisted_attachments` |
 
 ### `tests/test_coding_agent.py`
 

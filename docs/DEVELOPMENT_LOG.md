@@ -4,10 +4,19 @@
 
 1. Finish provider/model compatibility evidence and core regression coverage (#5, #101, #103). Account-specific catalog discovery is now substantially implemented, but the optional live model census and broader end-to-end regression work remain.
 2. Complete model selection, capability and quota contracts (#1, #64–#70, #73). Provider setup/configuration (#71, #72, #75) and free-model catalog expansion (#67) are completed; quota provenance and live catalogs have advanced, while tier enforcement, normalized shared-quota accounting and fallback remain.
-3. Finish document and artifact acceptance (#33–#39, #117). Office parser dependencies, creation paths, PDF staging/verification and structured previews have landed in part; bounded cross-format reading, existing-document editing and chat-level artifact failure/reopen verification remain.
+3. Finish document and artifact acceptance (#33–#39, #117). PR #160 implements and tests the chat-level verified-result contract and PDF preview/download flow; independent review and merge remain pending. Bounded cross-format reading and existing-document editing are still outstanding.
 4. Verify phone usability and document phone-based development (#113, #118).
 
 Prioritize reliable everyday workflows before native distribution, the extension marketplace, and in-product multi-agent features.
+
+## 2026-12-07 — Issue #117 chat-level artifact verification
+
+- Added `document_contract.py` to capture explicit document-creation requests and output formats, reject format substitutions and prohibited creation, verify the actual saved file, and build the final response from host-side outcomes rather than model claims.
+- Integrated verification into both ordinary chat tool execution and the mixed email/document preparation path. Verified files under the Documents library receive the existing PDF preview and original-download links; failed, missing, malformed, empty, or mismatched outputs are reported as not created or not verified.
+- Added eight focused regressions covering format/source parsing, how-to questions, explicit prohibition, format substitution, absent tool results, on-disk PDF verification, actual chat success/failure, and preview/download route behavior.
+- Updated the document feature guide and end-to-end data-flow documentation. Updated `scripts/generate_code_map.py` with the new module's purpose and a document-verification feature section so the documented index regeneration step continues to work. Generated inventory, dependency and symbol indexes have not been regenerated in this GitHub-only editing session; run the generator before merge rather than editing generated files by hand.
+- GitHub Actions Project checks run #838 passed on the exact PR head `0d359fd70f2349eab1e243d39cc425bd8ea41d3e` (239 tests). No local macOS runtime or live-provider test was performed.
+- Draft PR [#160](https://github.com/Yang-128/my-ai-agent/pull/160) remains open for independent review. Issue #117 remains open: broader document acceptance, citations and layout/multi-page validation are not claimed complete.
 
 
 ## 2026-12-07 — Agent A issue and PR maintenance audit (#130–#158)

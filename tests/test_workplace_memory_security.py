@@ -3336,6 +3336,83 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn(later, rendered)
         self.assertNotIn("SAFE_AFTER_MALFORMED_SECOND_FOOTER", rendered)
 
+        malformed_openers = (
+            ("missing-space-after-begin", "-----BEGINPGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("missing-space-after-pgp", "-----BEGIN PGPPRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("short-begin-dashes", "----BEGIN PGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("long-begin-dashes", "------BEGIN PGP PRIVATE KEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("short-end-dashes", "-----BEGIN PGP PRIVATE KEY BLOCK----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("private-key-separator", "-----BEGIN PGP PRIVATEKEY BLOCK-----",
+             "-----END PGP PRIVATE KEY BLOCK-----"),
+            ("secret-key-separator", "-----BEGIN PGP SECRET-KEY BLOCK-----",
+             "-----END PGP SECRET KEY BLOCK-----"),
+            ("private-subkey-separator", "-----BEGIN PGP PRIVATE SUBKEYBLOCK-----",
+             "-----END PGP PRIVATE SUBKEY BLOCK-----"),
+            ("secret-subkey-separator", "-----BEGIN PGP SECRET SUB-KEY BLOCK-----",
+             "-----END PGP SECRET SUBKEY BLOCK-----"),
+        )
+        public_material = "PGP_MALFORMED_BEGIN_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
+        public_block = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n"
+            + public_material + "\\n"
+            "-----END PGP PUBLIC KEY BLOCK-----\\n"
+        )
+
+        for name, opening, footer in malformed_openers:
+            with self.subTest(malformed_opening=name):
+                private = "PGP_MALFORMED_BEGIN_%s_PRIVATE_SENTINEL_123456" % name.upper()
+                after_footer = "PGP_MALFORMED_BEGIN_%s_AFTER_FOOTER_SENTINEL_654321" % name.upper()
+                safe_before = "SAFE_BEFORE_MALFORMED_BEGIN_" + name.upper()
+                safe_after = "SAFE_AFTER_MALFORMED_BEGIN_" + name.upper()
+                source = (
+                    safe_before + "\\n" + public_block + opening + "\\n"
+                    + private + "\\n" + footer + "\\n"
+                    + after_footer + "\\n" + safe_after
+                )
+
+                redacted = _redact(source)
+                self.assertTrue(redacted.endswith("[REDACTED_PRIVATE_KEY]"))
+                self.assertIn(safe_before, redacted)
+                self.assertIn(public_block, redacted)
+                self.assertIn(public_material, redacted)
+                for secret in (opening, private, after_footer, safe_after):
+                    self.assertNotIn(secret, redacted)
+
+                before_excerpt = _snippet(source, [safe_before.casefold()])
+                inside_excerpt = _snippet(source, [private.casefold()])
+                after_excerpt = _snippet(source, [after_footer.casefold()])
+                self.assertIn(safe_before, before_excerpt)
+                self.assertIn(public_material, before_excerpt)
+                self.assertEqual(inside_excerpt, "")
+                self.assertEqual(after_excerpt, "")
+                for snippet in (before_excerpt, inside_excerpt, after_excerpt):
+                    self.assertNotIn(private, snippet)
+                    self.assertNotIn(after_footer, snippet)
+                    self.assertNotIn(safe_after, snippet)
+
+                memory_content = "deployment architecture " + source
+                with patch(
+                    "workplace_memory.list_project_memory_messages",
+                    return_value=[{
+                        "conversation_id": "malformed-pgp-project-memory",
+                        "role": "user",
+                        "content": memory_content,
+                        "created_at": "2026-12-08T12:30:00+00:00",
+                    }],
+                ):
+                    result = search_project_memory("deployment architecture")
+                serialized = json.dumps(result, ensure_ascii=False)
+                self.assertIn(safe_before, serialized)
+                self.assertIn(public_material, serialized)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", serialized)
+                for secret in (opening, private, after_footer, safe_after):
+                    self.assertNotIn(secret, serialized)
+
 
 if __name__ == "__main__":
     unittest.main()

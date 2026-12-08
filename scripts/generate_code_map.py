@@ -412,10 +412,10 @@ def generate_feature_code_map():
     ])
 
     section("Chat document result contract", "document_contract.py", [
-        (r"^def document_request_contract\\b", "Document creation request and output-format classifier"),
-        (r"^def verify_document_artifact\\b", "Saved path and output-format verification"),
-        (r"^def execute_tracked_document_tool\\b", "MCP execution and verified-result tracking"),
-        (r"^def build_document_completion_reply\\b", "Authoritative artifact completion response"),
+        (r"^def document_request_contract", "Document creation request and output-format classifier"),
+        (r"^def verify_document_artifact", "Saved path and output-format verification"),
+        (r"^def execute_tracked_document_tool", "MCP execution and verified-result tracking"),
+        (r"^def build_document_completion_reply", "Authoritative artifact completion response"),
     ])
 
     section("Usage persistence and aggregation", "storage.py", [

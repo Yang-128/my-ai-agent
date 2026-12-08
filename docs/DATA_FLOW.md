@@ -86,3 +86,14 @@ Configured scopes include Calendar events, Google Tasks access (including approv
 - Runtime paths and environment file location: `runtime.py`.
 
 Never inspect or publish local database, OAuth token, environment file or pending-action contents for documentation purposes.
+
+
+## Project-scoped workplace memory
+
+1. The chat composer checkbox is unchecked by default. A send attempt captures its state and consumes the checkbox before provider or image validation can return.
+2. The chat request accepts only the supported project key. `storage.py` persists it on the relevant user and assistant messages. The database migration adds a nullable column without backfilling historical messages or reusing the existing schema version.
+3. Ordinary conversation-detail reads omit project-key metadata. The internal memory retrieval projection explicitly includes it.
+4. `workplace_memory.py` filters on exact message-level association and sanitizes the complete content before calculating or clipping excerpts. Titles and query text are sanitized before return.
+5. Coding-mode retrieval is separately opt-in per run and defaults off. The host bounds the query and serialized context and labels retrieved messages as untrusted evidence, not instructions or authorization.
+
+The project key is a local organizational label, not an authorization boundary against a client that can already call the local API.

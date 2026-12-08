@@ -455,6 +455,7 @@ def generate_feature_code_map():
 
     section("Authorization, citation and manual-tool regression coverage", "tests/test_chat_document_contract.py", [
         (r"^\s+def test_informational_and_negative_write_requests_never_execute_document_writer\b", "Informational and negative requests cannot invoke the writer"),
+        (r"^\s+def test_advisory_questions_about_creation_never_execute_document_writer\b", "Advisory questions cannot authorize document creation"),
         (r"^\s+def test_write_file_request_requires_an_explicit_file_target\b", "File-specific write intent versus prose writing"),
         (r"^\s+def test_source_url_punctuation_changes_are_not_accepted_as_preserved_citations\b", "Exact source URL preservation"),
         (r"^\s+def test_research_source_references_are_collected_from_search_and_fetch_results\b", "Actual search/fetch source-reference collection"),
@@ -464,6 +465,9 @@ def generate_feature_code_map():
         (r"^\s+def test_unfetched_outgoing_link_is_not_accepted_as_a_citation_source\b", "Unfetched outgoing links rejected as source provenance"),
         (r"^\s+def test_user_supplied_url_requires_a_matching_explicit_source_title\b", "Bare user URL cannot justify a descriptive citation title"),
         (r"^\s+def test_research_source_url_without_displayed_title_is_rejected\b", "Research citation URL requires a displayed source title"),
+        (r"^\s+def test_unicode_retrieved_source_titles_match_exactly\b", "Unicode source titles remain comparable"),
+        (r"^\s+def test_mismatched_chinese_and_japanese_source_titles_are_rejected\b", "Mismatched CJK citation titles are rejected"),
+        (r"^\s+def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty\b", "Empty normalized citation labels and titles are rejected"),
         (r"^\s+def test_manual_document_tool_run_returns_host_verified_artifact\b", "Manual document tool success after host verification"),
         (r"^\s+def test_manual_document_tool_run_rejects_mismatched_writer_path\b", "Manual document tool rejects a mismatched destination"),
     ])

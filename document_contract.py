@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import unicodedata
 from urllib.parse import quote, urlsplit
 
 FORMAT_LABELS = {
@@ -74,6 +75,22 @@ _INSTRUCTIONAL_CUE = re.compile(
     r"guide(?:\s+me)?\s+to\b|tutorial\s+(?:on|for)\b)",
     re.IGNORECASE,
 )
+# User-directed advisory/ability questions describe the user's possible action,
+# not an instruction for the assistant to create an artifact.
+_ADVISORY_CREATION_CUE = re.compile(
+    r"\b(?:"
+    r"(?:should|can|could|may|might|would)\s+(?:i|we)\s+"
+    r"(?:create|make|generate|prepare|produce|export|save|convert|turn|write)\b|"
+    r"(?:i|we)\s+(?:(?:should|can|could|may|might|would|will|need|want|plan|intend)\s+"
+    r"(?:to\s+)?|am\s+(?:going|planning)\s+to\s+)"
+    r"(?:create|make|generate|prepare|produce|export|save|convert|turn|write)\b|"
+    r"(?:whether|if)\s+(?:(?:i|we)\s+)?"
+    r"(?:(?:should|can|could|may|might|would)\s+)?(?:to\s+)?"
+    r"(?:create|make|generate|prepare|produce|export|save|convert|turn|write)\b"
+    r")",
+    re.IGNORECASE,
+)
+
 _DESTINATION_INTRO = re.compile(
     r"\b(?:as|to|into|in)\s+(?:(?:a|an|the|editable|plain|standard|"
     r"microsoft|ms|office)\s+){0,3}$",
@@ -152,6 +169,11 @@ def document_request_contract(message):
     # its format name occurs earlier in the same question.
     instructional_matches = list(_INSTRUCTIONAL_CUE.finditer(text))
     for match in instructional_matches:
+        _mask_span(masked, match.start(), _clause_end(text, match.end()))
+
+    # Advisory questions about the user's own action do not authorize the assistant.
+    advisory_matches = list(_ADVISORY_CREATION_CUE.finditer(text))
+    for match in advisory_matches:
         _mask_span(masked, match.start(), _clause_end(text, match.end()))
 
     intent_text = "".join(masked)
@@ -740,7 +762,16 @@ def _markdown_source_links(value):
 
 
 def _normalise_source_label(value):
-    return re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+    """Normalize a citation title while retaining Unicode letters/numbers and marks."""
+    normalized = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    characters = [
+        character
+        for character in normalized
+        if unicodedata.category(character)[0] in {"L", "N", "M"}
+    ]
+    if not any(unicodedata.category(character)[0] in {"L", "N"} for character in characters):
+        return ""
+    return "".join(characters)
 
 
 def extract_research_source_references(tool_name, output):
@@ -844,6 +875,10 @@ def validate_research_document_sources(content, user_message, source_references)
         url = link["url"]
         label = link["label"]
         normalized_label = _normalise_source_label(label)
+        if not normalized_label:
+            raise ValueError(
+                f"Citation label {label!r} must contain at least one Unicode letter or number."
+            )
         if url in retrieved:
             titles = retrieved[url]
             if not titles:
@@ -855,11 +890,21 @@ def validate_research_document_sources(content, user_message, source_references)
                         f"Citation label {label!r} has no retrieved source title for {url}. "
                         "Fetch a titled source or use the URL itself as the citation label."
                     )
-            elif normalized_label not in {
-                _normalise_source_label(title) for title in titles
-            }:
-                raise ValueError(
-                    f"Citation label {label!r} does not match the retrieved title "
+            else:
+                normalized_titles = {
+                    normalized_title
+                    for normalized_title in (
+                        _normalise_source_label(title) for title in titles
+                    )
+                    if normalized_title
+                }
+                if not normalized_titles:
+                    raise ValueError(
+                        f"Retrieved citation title for {url} contains no Unicode letters or numbers."
+                    )
+                if normalized_label not in normalized_titles:
+                    raise ValueError(
+                        f"Citation label {label!r} does not match the retrieved title "
                     f"for {url}. Expected one of: {', '.join(sorted(titles))}."
                 )
         else:
@@ -869,9 +914,18 @@ def validate_research_document_sources(content, user_message, source_references)
                     f"The user supplied {url} without a source title. "
                     "Ask for or obtain an explicit title before using a descriptive citation label."
                 )
-            if normalized_label not in {
-                _normalise_source_label(title) for title in supplied_titles
-            }:
+            normalized_supplied_titles = {
+                normalized_title
+                for normalized_title in (
+                    _normalise_source_label(title) for title in supplied_titles
+                )
+                if normalized_title
+            }
+            if not normalized_supplied_titles:
+                raise ValueError(
+                    f"User-supplied citation title for {url} contains no Unicode letters or numbers."
+                )
+            if normalized_label not in normalized_supplied_titles:
                 raise ValueError(
                     f"Citation label {label!r} does not match the title supplied by the user "
                     f"for {url}. Expected one of: {', '.join(sorted(supplied_titles))}."

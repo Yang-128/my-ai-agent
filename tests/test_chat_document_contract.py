@@ -289,6 +289,80 @@ class DocumentRequestContractTests(unittest.TestCase):
                 [],
             )
 
+    def test_unicode_retrieved_source_titles_match_exactly(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        cases = (
+            ("官方學校日曆", "https://district.example/chinese-calendar"),
+            ("公式学校カレンダー", "https://district.example/japanese-calendar"),
+        )
+        for title, url in cases:
+            with self.subTest(title=title):
+                sources = extract_research_source_references(
+                    "mcp_web_search",
+                    json.dumps({"results": [{"title": title, "url": url}]}),
+                )
+                validate_research_document_sources(
+                    f"# Report\n\n## Sources\n\n[{title}]({url})",
+                    "Research the school calendar and create a cited report.",
+                    sources,
+                )
+
+    def test_mismatched_chinese_and_japanese_source_titles_are_rejected(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        cases = (
+            ("官方學校日曆", "假冒法規", "https://district.example/chinese-calendar"),
+            ("公式学校カレンダー", "偽の規則", "https://district.example/japanese-calendar"),
+        )
+        for retrieved_title, incorrect_label, url in cases:
+            with self.subTest(retrieved_title=retrieved_title):
+                sources = extract_research_source_references(
+                    "mcp_web_search",
+                    json.dumps({"results": [{"title": retrieved_title, "url": url}]}),
+                )
+                with self.assertRaisesRegex(ValueError, "does not match the retrieved title"):
+                    validate_research_document_sources(
+                        f"# Report\n\n## Sources\n\n[{incorrect_label}]({url})",
+                        "Research the school calendar and create a cited report.",
+                        sources,
+                    )
+
+    def test_citation_labels_and_retrieved_titles_cannot_normalize_to_empty(self):
+        from document_contract import (
+            extract_research_source_references,
+            validate_research_document_sources,
+        )
+
+        url = "https://district.example/empty-title"
+        valid_sources = extract_research_source_references(
+            "mcp_web_search",
+            json.dumps({"results": [{"title": "官方學校日曆", "url": url}]}),
+        )
+        with self.assertRaisesRegex(ValueError, "at least one Unicode letter or number"):
+            validate_research_document_sources(
+                f"# Report\n\n## Sources\n\n[!!!]({url})",
+                "Research the school calendar and create a cited report.",
+                valid_sources,
+            )
+
+        empty_title_sources = extract_research_source_references(
+            "mcp_web_search",
+            json.dumps({"results": [{"title": "!!!", "url": url}]}),
+        )
+        with self.assertRaisesRegex(ValueError, "contains no Unicode letters or numbers"):
+            validate_research_document_sources(
+                f"# Report\n\n## Sources\n\n[official]({url})",
+                "Research the school calendar and create a cited report.",
+                empty_title_sources,
+            )
+
     def test_partial_multi_format_completion_reports_only_missing_artifact(self):
         contract = document_request_contract("Create this report as PDF and DOCX.")
         reply = build_document_completion_reply(contract, [
@@ -340,6 +414,50 @@ class DocumentRequestContractTests(unittest.TestCase):
                 writer.assert_not_called()
                 self.assertEqual(len(outcomes), 1)
                 self.assertFalse(outcomes[0]["success"])
+
+    def test_advisory_questions_about_creation_never_execute_document_writer(self):
+        prompts = (
+            "Should I create a PDF report?",
+            "Can I create a PDF report?",
+            "I should create a PDF report.",
+            "I can create a PDF report.",
+            "I need to create a PDF report.",
+            "Tell me whether I should create a PDF report.",
+            "I am researching whether to create a PDF report.",
+        )
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                request = document_request_contract(prompt)
+                self.assertFalse(request["requested"], request)
+
+                outcomes = []
+                writer = Mock(side_effect=AssertionError("writer must not run"))
+                with self.assertRaises(ValueError):
+                    execute_tracked_document_tool(
+                        writer,
+                        "mcp_mac_create_document",
+                        {
+                            "filename": "advisory",
+                            "content": "Not permitted.",
+                            "format": "pdf",
+                            "folder": "Documents/My AI Agent",
+                        },
+                        prompt,
+                        None,
+                        request,
+                        outcomes,
+                    )
+                writer.assert_not_called()
+                self.assertEqual(len(outcomes), 1)
+                self.assertFalse(outcomes[0]["success"])
+
+    def test_assistant_directed_creation_request_remains_authorized(self):
+        self.assertTrue(
+            document_request_contract("Can you create a PDF report?")["requested"]
+        )
+        self.assertTrue(
+            document_request_contract("Please create a PDF report.")["requested"]
+        )
 
     def test_write_file_request_requires_an_explicit_file_target(self):
         self.assertEqual(

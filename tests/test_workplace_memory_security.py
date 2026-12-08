@@ -1,0 +1,2866 @@
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from workplace_memory import _redact, search_project_memory
+
+
+class WorkplaceMemorySecurityTests(unittest.TestCase):
+    def test_redacts_authorization_headers_and_jwts(self):
+        jwt = "eyJhbGciOiJIUzI1NiJ9.payloadsegment123.signaturesegment123"
+        basic = "dXNlcjpwYXNzd29yZDEyMzQ1Njc4OTA="
+        result = _redact(f"Authorization: Bearer {jwt}\nAuthorization: Basic {basic}")
+        self.assertNotIn(jwt, result)
+        self.assertNotIn(basic, result)
+        self.assertIn("[REDACTED_AUTH_CREDENTIAL]", result)
+
+    def test_redacts_escaped_json_and_yaml_block_scalars(self):
+        source = '{"api_key": "json-secret-prefix\\"-suffix-123456789"}'
+        yaml_first = "yaml-block-secret-line-one-123456"
+        yaml_second = "yaml-block-secret-line-two-abcdef"
+        source += "\nAWS_SECRET_ACCESS_KEY: >-\n  " + yaml_first + "\n  " + yaml_second
+        result = _redact(source)
+        self.assertNotIn("json-secret-prefix", result)
+        self.assertNotIn("suffix-123456789", result)
+        self.assertNotIn(yaml_first, result)
+        self.assertNotIn(yaml_second, result)
+        self.assertIn("[REDACTED_YAML_BLOCK]", result)
+
+    def test_redacts_yaml_numeric_indentation_and_chomping_indicators(self):
+        cases = [
+            ("AWS_SECRET_ACCESS_KEY: |2-", "yaml-secret-pipe-2-minus-123456"),
+            ("api_key: >4+", "yaml-secret-fold-4-plus-abcdef"),
+            ("refresh_token: |-2", "yaml-secret-pipe-minus-2-987654"),
+            ("client_secret: >+4", "yaml-secret-fold-plus-4-fedcba"),
+        ]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                result = _redact(
+                    "deployment architecture notes\n" + header +
+                    "\n    " + secret + "\n    second-line-secret-123456\n"
+                    "next unindented paragraph"
+                )
+                self.assertNotIn(secret, result)
+                self.assertNotIn("second-line-secret-123456", result)
+                self.assertIn("[REDACTED_YAML_BLOCK]", result)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_yaml_numeric_indicators_do_not_leak_into_final_memory_results(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            ("AWS_SECRET_ACCESS_KEY: |2-", "yaml-final-pipe-2-secret-123456"),
+            ("api_key: >4+", "yaml-final-fold-4-secret-abcdef"),
+            ("refresh_token: |-2", "yaml-final-pipe-minus-secret-987654"),
+            ("client_secret: >+4", "yaml-final-fold-plus-secret-fedcba"),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n" + header + "\n"
+                            "    " + secret + "\n"
+                            "    second-line-secret-987654\n"
+                            "Continuation of deployment architecture notes."
+                        ),
+                    }],
+                }
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("second-line-secret-987654", rendered)
+
+    def test_yaml_block_scalar_chomping_indicator_without_indent_number(self):
+        result = _redact(
+            "AWS_SECRET_ACCESS_KEY: |+\n"
+            "  yaml-secret-without-numeric-indent-123456\n"
+            "  second-line-secret-123456\n"
+            "following unindented text"
+        )
+        self.assertNotIn("yaml-secret-without-numeric-indent-123456", result)
+        self.assertNotIn("second-line-secret-123456", result)
+
+    def test_redacts_quoted_yaml_keys_and_scalar_node_properties(self):
+        cases = [
+            ('"api_key": |', "quoted-yaml-key-secret-123456", "quoted-yaml-second-line-123456"),
+            ("api_key: &secret |", "anchored-yaml-secret-123456", "anchored-yaml-second-line-123456"),
+            ("api_key: !!str |", "tagged-yaml-secret-123456", "tagged-yaml-second-line-123456"),
+            ("refresh_token: &secret !!str >2-", "anchor-tag-yaml-secret-123456", "anchor-tag-yaml-second-line-123456"),
+            ("client_secret: !!str &secret |-2", "tag-anchor-yaml-secret-123456", "tag-anchor-yaml-second-line-123456"),
+        ]
+        for header, secret, second_line in cases:
+            with self.subTest(header=header):
+                result = _redact(
+                    "Deployment architecture notes\n" + header + "\n"
+                    "  " + secret + "\n"
+                    "  " + second_line + "\n"
+                    "following unindented paragraph"
+                )
+                self.assertNotIn(secret, result)
+                self.assertNotIn(second_line, result)
+                self.assertIn("[REDACTED_YAML_BLOCK]", result)
+
+    def test_redacts_aws_secret_access_key_assignments(self):
+        aws_secret = "aws-secret-access-key-value-123456789"
+        result = _redact("AWS_SECRET_ACCESS_KEY=" + aws_secret)
+        self.assertNotIn(aws_secret, result)
+        self.assertIn("[REDACTED]", result)
+
+    def test_redacts_common_cloud_and_provider_credentials(self):
+        secrets = [
+            "AIzaSyDUMMY0123456789abcdefghijkl",
+            "GOCSPX-dummy-client-secret-12345",
+            "AKIA1234567890ABCDEF",
+            "github_pat_abcdefghijklmno1234567890",
+            "ghp_abcdefghijklmnopqrstuvwxyz123456",
+            "sk-live-abcdefghijklmnop123456",
+        ]
+        slack_token = "xoxb" + "-1234567890-abcdefghijklmnop"
+        result = _redact(" ".join(secrets + [slack_token]))
+        for secret in secrets + [slack_token]:
+            self.assertNotIn(secret, result)
+
+    def test_redacts_complete_and_unterminated_private_key_blocks(self):
+        complete = (
+            "-----BEGIN RSA PRIVATE KEY-----\n"
+            "MIIEowIBAAKCAEAcomplete-secret-material\n"
+            "-----END RSA PRIVATE KEY-----"
+        )
+        unterminated = (
+            "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+            + ("unterminated-private-key-material-" * 80)
+        )
+        result = _redact(complete + "\n" + unterminated)
+        self.assertNotIn("complete-secret-material", result)
+        self.assertNotIn("unterminated-private-key-material", result)
+        self.assertEqual(result.count("[REDACTED_PRIVATE_KEY]"), 2)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            ('"api_key": |', "final-quoted-yaml-secret-123456"),
+            ("api_key: &secret |", "final-anchored-yaml-secret-123456"),
+            ("api_key: !!str |", "final-tagged-yaml-secret-123456"),
+            ("refresh_token: &secret !!str >2-", "final-anchor-tag-secret-123456"),
+            ("client_secret: !!str &secret |-2", "final-tag-anchor-secret-123456"),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture notes\n" + header + "\n"
+                            "  " + secret + "\n"
+                            "  second-line-secret-123456\n"
+                            "Further deployment architecture details."
+                        ),
+                    }],
+                }
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("second-line-secret-123456", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_final_memory_object_redacts_title_query_and_clipped_pem(self, get_conversation, list_conversations):
+        title_secret = "private-title-secret-123456789"
+        pem_secret = "LONG_PRIVATE_KEY_MATERIAL_"
+        long_pem = "-----BEGIN RSA PRIVATE KEY-----\n" + (pem_secret * 80) + "\n-----END RSA PRIVATE KEY-----"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Project notes api_key=" + title_secret,
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": "my-ai-agent deployment architecture " + long_pem +
+                           " release deployment architecture details",
+            }],
+        }
+        query_secret = "query-secret-credential-123456"
+        result = search_project_memory("deployment architecture api_key=" + query_secret)
+        rendered = str(result)
+        for secret in (title_secret, pem_secret, query_secret):
+            self.assertNotIn(secret, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_retry_without_saving_uses_only_matching_persisted_turn_metadata(self):
+        source = (Path(__file__).resolve().parents[1] / "chat.py").read_text(encoding="utf-8")
+        self.assertIn("include_project_metadata=True", source)
+        self.assertIn('last_user_message.get("project_key")', source)
+        self.assertIn('last_user_message.get("content")', source)
+
+    def test_title_marker_does_not_admit_unassociated_messages(self, get_conversation, list_conversations):
+        list_conversations.return_value = [{"id": "mixed"}]
+        get_conversation.return_value = {
+            "title": "My AI Agent project",
+            "updated_at": "2026-12-07",
+            "messages": [
+                {"role": "user", "content": "my-ai-agent checkpoint recovery design"},
+                {"role": "user", "content": "My salary planning and personal finances"},
+            ],
+        }
+        result = search_project_memory("salary planning")
+        self.assertEqual(result["results"], [])
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_quoted_project_marker_does_not_qualify_personal_message(self, get_conversation, list_conversations):
+        list_conversations.return_value = [{"id": "personal"}]
+        get_conversation.return_value = {
+            "title": "Personal finance",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "content": 'My salary and savings plan includes a copied string: "my-ai-agent".',
+            }],
+        }
+        result = search_project_memory("salary savings")
+        self.assertEqual(result["results"], [])
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_structured_association_qualifies_message_without_text_marker(self, get_conversation, list_conversations):
+        list_conversations.return_value = [{"id": "generic"}]
+        get_conversation.return_value = {
+            "title": "General notes",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": "Checkpoint recovery must preserve the run identifier.",
+            }],
+        }
+        result = search_project_memory("checkpoint recovery")
+        self.assertEqual(len(result["results"]), 1)
+        self.assertIn("checkpoint recovery", result["results"][0]["excerpts"][0].casefold())
+
+
+
+    def test_redacts_escaped_double_quoted_yaml_credential_keys(self):
+        cases = [
+            (r'"api_\u006bey": |', "unicode-escaped-key-secret-123456"),
+            (r'"api_\x6bey": |', "hex-escaped-key-secret-234567"),
+            (r'"api_\U0000006bey": |', "long-unicode-key-secret-345678"),
+            (r'!!str "api_\u006bey": |', "tagged-escaped-key-secret-456789"),
+            (r'&credential "api_\u006bey": |', "anchored-escaped-key-secret-567890"),
+        ]
+
+        for header, secret in cases:
+            with self.subTest(header=header):
+                source = (
+                    header + "\n"
+                    "  " + secret + "\n"
+                    "  escaped-key-continuation-secret-123456\n"
+                    "endpoint: https://example.invalid/api\n"
+                )
+                rendered = _redact(source)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("escaped-key-continuation-secret-123456", rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint:", rendered)
+                self.assertIn("https://example.invalid/api", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_escaped_yaml_credential_key_does_not_leak_into_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-escaped-key-secret-123456"
+        continuation = "retrieval-escaped-key-second-line-234567"
+
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "Deployment architecture details\n"
+                    + r'"api_\u006bey": |' + "\n"
+                    + "  " + secret + "\n"
+                    + "  " + continuation + "\n"
+                    + "endpoint: https://example.invalid/api\n"
+                    + "next_section: keep-me\n"
+                ),
+            }],
+        }
+
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+
+        self.assertNotIn(secret, rendered)
+        self.assertNotIn(continuation, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint:", rendered)
+        self.assertIn("https://example.invalid/api", rendered)
+        self.assertIn("next_section:", rendered)
+        self.assertIn("keep-me", rendered)
+
+    def test_redacts_four_confirmed_yaml_mapping_key_bypasses(self):
+        cases = [
+            (
+                "? api_key\n: |\n"
+                "  explicit-key-secret-0123456789\n"
+                "  explicit-key-continuation-secret-123456\n"
+                "endpoint: https://example.invalid/api\n",
+                ["explicit-key-secret-0123456789",
+                 "explicit-key-continuation-secret-123456"],
+            ),
+            (
+                "!!str api_key: |\n"
+                "  tagged-key-secret-0123456789\n"
+                "  tagged-key-continuation-secret-123456\n"
+                "endpoint: keep-me\n",
+                ["tagged-key-secret-0123456789",
+                 "tagged-key-continuation-secret-123456"],
+            ),
+            (
+                "&credential api_key: |2-\n"
+                "    anchored-key-secret-123456\n"
+                "    anchored-key-continuation-secret-123456\n"
+                "endpoint: keep-me\n",
+                ["anchored-key-secret-123456",
+                 "anchored-key-continuation-secret-123456"],
+            ),
+            (
+                "? !!str api_key\n: >+4\n"
+                "    explicit-tagged-secret-0123456789\n"
+                "    explicit-tagged-continuation-secret-123456\n"
+                "endpoint: keep-me\n",
+                ["explicit-tagged-secret-0123456789",
+                 "explicit-tagged-continuation-secret-123456"],
+            ),
+        ]
+        for source, secrets in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint:", rendered)
+                self.assertIn("keep-me" if "keep-me" in source
+                              else "https://example.invalid/api", rendered)
+
+    def test_preserves_original_quoted_anchor_and_tagged_yaml_cases(self):
+        cases = [
+            ('"api_key": |\n  quoted-secret-123456\n',
+             "quoted-secret-123456"),
+            ("api_key: &secret |\n  anchored-secret-123456\n",
+             "anchored-secret-123456"),
+            ("api_key: !!str |\n  tagged-secret-123456\n",
+             "tagged-secret-123456"),
+        ]
+        for source, secret in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_yaml_key_properties_sequence_mappings_and_indicators(self):
+        cases = [
+            ("'api_key': |", "single-quoted-secret-123456"),
+            ('"api_key": >', "double-quoted-secret-123456"),
+            ("!!str api_key: |-", "tagged-key-secret-234567"),
+            ("&credential api_key: |+", "anchored-key-secret-345678"),
+            ("!!str &credential api_key: >-", "tag-anchor-key-secret-456789"),
+            ("&credential !!str api_key: >+", "anchor-tag-key-secret-567890"),
+            ("api_key: &value !!str |", "value-anchor-tag-secret-123456"),
+            ("api_key: !!str &value >", "value-tag-anchor-secret-234567"),
+            ("api_key: | # header comment", "commented-header-secret-345678"),
+            ("api_key: |2", "indent-only-secret-456789"),
+            ("api_key: >4", "fold-indent-only-secret-567890"),
+            ("api_key: |-2", "indent-chomp-secret-678901"),
+            ("api_key: >+4", "fold-chomp-secret-789012"),
+            ("api_key: |+", "keep-chomp-secret-890123"),
+            ("api_key: >-", "fold-strip-secret-901234"),
+        ]
+        for header, secret in cases:
+            with self.subTest(header=header):
+                rendered = _redact(
+                    "deployment architecture\n" + header + "\n"
+                    "    " + secret + "\n"
+                    "    continuation-secret-123456\n"
+                    "next_section: keep-me\n"
+                )
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("continuation-secret-123456", rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("next_section:", rendered)
+                self.assertIn("keep-me", rendered)
+
+        sequence = (
+            "- api_key: |\n"
+            "    sequence-secret-123456\n"
+            "    sequence-continuation-secret-123456\n"
+            "  endpoint: https://example.invalid/api\n"
+            "- name: second-item\n"
+        )
+        rendered = _redact(sequence)
+        self.assertNotIn("sequence-secret-123456", rendered)
+        self.assertNotIn("sequence-continuation-secret-123456", rendered)
+        self.assertIn("endpoint:", rendered)
+        self.assertIn("https://example.invalid/api", rendered)
+        self.assertIn("second-item", rendered)
+
+    def test_redacts_crlf_blank_lines_tabs_and_multiple_nested_scalars(self):
+        source = (
+            "settings:\r\n"
+            "  api_key: |+ # comment\r\n"
+            "\r\n"
+            "    first-crlf-secret-123456\r\n"
+            "    \ttab-content-secret-234567\r\n"
+            "\r\n"
+            "    second-crlf-secret-345678\r\n"
+            "  client_secret: >-2\r\n"
+            "    second-block-secret-456789\r\n"
+            "    second-block-continuation-567890\r\n"
+            "  endpoint: https://example.invalid/api\r\n"
+            "next_section: keep-me\r\n"
+        )
+        rendered = _redact(source)
+        for secret in (
+            "first-crlf-secret-123456",
+            "tab-content-secret-234567",
+            "second-crlf-secret-345678",
+            "second-block-secret-456789",
+            "second-block-continuation-567890",
+        ):
+            self.assertNotIn(secret, rendered)
+        self.assertIn("endpoint:", rendered)
+        self.assertIn("https://example.invalid/api", rendered)
+        self.assertIn("next_section:", rendered)
+        self.assertIn("keep-me", rendered)
+        self.assertIn("\r\n", rendered)
+
+    def test_nested_scalar_redaction_preserves_unrelated_sibling_fields(self):
+        source = (
+            "settings:\n"
+            "  api_key: |-\n"
+            "    nested-secret-123456\n"
+            "  endpoint: https://example.invalid/api\n"
+            "next_section: keep-me\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("nested-secret-123456", rendered)
+        self.assertIn("endpoint:", rendered)
+        self.assertIn("https://example.invalid/api", rendered)
+        self.assertIn("next_section:", rendered)
+        self.assertIn("keep-me", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_confirmed_yaml_bypasses_do_not_leak_into_complete_retrieval_results(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "? api_key\n: |\n  explicit-key-secret-0123456789\n"
+                "  explicit-key-second-line-123456\n",
+                ["explicit-key-secret-0123456789",
+                 "explicit-key-second-line-123456"],
+            ),
+            (
+                "!!str api_key: |\n  tagged-key-secret-0123456789\n"
+                "  tagged-key-second-line-123456\n",
+                ["tagged-key-secret-0123456789",
+                 "tagged-key-second-line-123456"],
+            ),
+            (
+                "&credential api_key: |2-\n"
+                "    anchored-key-secret-123456\n"
+                "    anchored-key-second-line-123456\n",
+                ["anchored-key-secret-123456",
+                 "anchored-key-second-line-123456"],
+            ),
+            (
+                "? !!str api_key\n: >+4\n"
+                "    explicit-tagged-secret-0123456789\n"
+                "    explicit-tagged-second-line-123456\n",
+                ["explicit-tagged-secret-0123456789",
+                 "explicit-tagged-second-line-123456"],
+            ),
+            (
+                '"api_key": |\n  quoted-secret-123456\n',
+                ["quoted-secret-123456"],
+            ),
+            (
+                "api_key: &secret |\n  anchored-secret-123456\n",
+                ["anchored-secret-123456"],
+            ),
+            (
+                "api_key: !!str |\n  tagged-secret-123456\n",
+                ["tagged-secret-123456"],
+            ),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for yaml_source, secrets in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture api_key=title-secret-123456",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "endpoint: https://example.invalid/api\n"
+                            + "next_section: keep-me\n"
+                        ),
+                    }],
+                }
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertNotIn("title-secret-123456", rendered)
+                self.assertEqual(result["query"], "deployment architecture")
+                self.assertTrue(result["results"])
+                self.assertIn("title", result["results"][0])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_retrieval_preserves_nested_siblings_after_yaml_redaction(
+        self, get_conversation, list_conversations
+    ):
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "Deployment architecture details\n"
+                    "settings:\n"
+                    "  api_key: |-\n"
+                    "    nested-secret-123456\n"
+                    "  endpoint: https://example.invalid/api\n"
+                    "next_section: keep-me\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn("nested-secret-123456", rendered)
+        self.assertIn("endpoint:", rendered)
+        self.assertIn("https://example.invalid/api", rendered)
+        self.assertIn("next_section:", rendered)
+        self.assertIn("keep-me", rendered)
+
+
+    def test_redacts_continuation_line_yaml_block_scalars(self):
+        cases = [
+            (
+                "api_key:\n"
+                "  |\n"
+                "    multiline-header-secret-123456\n"
+                "    continuation-secret-123456\n"
+                "endpoint: keep-me\n",
+                [
+                    "multiline-header-secret-123456",
+                    "continuation-secret-123456",
+                ],
+            ),
+            (
+                "api_key:\n"
+                "  >\n"
+                "    folded-header-secret-123456\n"
+                "    folded-continuation-secret-123456\n"
+                "endpoint: keep-me\n",
+                [
+                    "folded-header-secret-123456",
+                    "folded-continuation-secret-123456",
+                ],
+            ),
+            (
+                "? api_key\n"
+                ":\n"
+                "  |\n"
+                "    explicit-key-secret-123456\n"
+                "    explicit-key-continuation-secret-123456\n"
+                "endpoint: keep-me\n",
+                [
+                    "explicit-key-secret-123456",
+                    "explicit-key-continuation-secret-123456",
+                ],
+            ),
+        ]
+
+        for source, secrets in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint: keep-me", rendered)
+
+    def test_redacts_continuation_headers_properties_and_header_relative_indent(self):
+        cases = [
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    &credential !!str |2-\n"
+                "      nested-header-secret-123456\n"
+                "      nested-continuation-secret-123456\n"
+                "  endpoint: https://example.invalid/api\n"
+                "next_section: keep-me\n",
+                [
+                    "nested-header-secret-123456",
+                    "nested-continuation-secret-123456",
+                ],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    !!str &credential >+2\n"
+                "      folded-property-secret-123456\n"
+                "      folded-property-continuation-123456\n"
+                "  endpoint: keep-me\n"
+                "next_section: keep-me-too\n",
+                [
+                    "folded-property-secret-123456",
+                    "folded-property-continuation-123456",
+                ],
+            ),
+        ]
+
+        for source, secrets in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint:", rendered)
+                self.assertIn("next_section:", rendered)
+                self.assertIn("keep-me", rendered)
+
+    def test_redacts_continuation_scalar_with_crlf_and_blank_lines(self):
+        source = (
+            "settings:\r\n"
+            "  api_key:\r\n"
+            "    |+\r\n"
+            "\r\n"
+            "      crlf-first-secret-123456\r\n"
+            "      crlf-continuation-secret-123456\r\n"
+            "\r\n"
+            "  endpoint: keep-me\r\n"
+            "  next_section: keep-me-too\r\n"
+        )
+
+        rendered = _redact(source)
+        self.assertNotIn("crlf-first-secret-123456", rendered)
+        self.assertNotIn("crlf-continuation-secret-123456", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-me", rendered)
+        self.assertIn("next_section: keep-me-too", rendered)
+        self.assertIn("\r\n", rendered)
+        self.assertNotIn("\n", rendered.replace("\r\n", ""))
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_continuation_yaml_secrets_do_not_leak_from_complete_memory_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key:\n"
+                "  |\n"
+                "    retrieval-header-secret-123456\n"
+                "    retrieval-continuation-secret-123456\n"
+                "endpoint: keep-me\n"
+                "next_section: keep-me-too\n",
+                [
+                    "retrieval-header-secret-123456",
+                    "retrieval-continuation-secret-123456",
+                ],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    >\n"
+                "      retrieval-folded-header-secret-123456\n"
+                "      retrieval-folded-continuation-secret-123456\n"
+                "  endpoint: keep-me\n"
+                "next_section: keep-me-too\n",
+                [
+                    "retrieval-folded-header-secret-123456",
+                    "retrieval-folded-continuation-secret-123456",
+                ],
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+        for yaml_source, secrets in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint: keep-me", rendered)
+                self.assertIn("next_section: keep-me-too", rendered)
+
+
+    def test_redacts_minimum_indentation_continuation_scalars(self):
+        cases = [
+            (
+                "api_key:\n"
+                "  |\n"
+                "  root-first-secret-100001\n"
+                "  root-continuation-secret-100002\n"
+                "endpoint: keep-root\n",
+                ["root-first-secret-100001", "root-continuation-secret-100002"],
+                ["endpoint: keep-root"],
+            ),
+            (
+                "api_key:\n"
+                "  >\n"
+                "  folded-first-secret-200001\n"
+                "  folded-continuation-secret-200002\n"
+                "endpoint: keep-folded\n",
+                ["folded-first-secret-200001", "folded-continuation-secret-200002"],
+                ["endpoint: keep-folded"],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    |\n"
+                "    nested-first-secret-300001\n"
+                "    nested-continuation-secret-300002\n"
+                "  endpoint: keep-nested\n"
+                "next_section: keep-next\n",
+                ["nested-first-secret-300001", "nested-continuation-secret-300002"],
+                ["endpoint: keep-nested", "next_section: keep-next"],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    >\n"
+                "    nested-folded-first-secret-400001\n"
+                "    nested-folded-continuation-secret-400002\n"
+                "  endpoint: keep-folded-nested\n"
+                "next_section: keep-folded-next\n",
+                [
+                    "nested-folded-first-secret-400001",
+                    "nested-folded-continuation-secret-400002",
+                ],
+                ["endpoint: keep-folded-nested", "next_section: keep-folded-next"],
+            ),
+            (
+                "api_key:\n"
+                "  |2\n"
+                "  explicit-first-secret-500001\n"
+                "  explicit-continuation-secret-500002\n"
+                "endpoint: keep-explicit\n",
+                ["explicit-first-secret-500001", "explicit-continuation-secret-500002"],
+                ["endpoint: keep-explicit"],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    |2\n"
+                "    nested-explicit-first-secret-600001\n"
+                "    nested-explicit-continuation-secret-600002\n"
+                "  endpoint: keep-explicit-nested\n"
+                "next_section: keep-explicit-next\n",
+                [
+                    "nested-explicit-first-secret-600001",
+                    "nested-explicit-continuation-secret-600002",
+                ],
+                ["endpoint: keep-explicit-nested", "next_section: keep-explicit-next"],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    &credential !!str |\n"
+                "    tagged-first-secret-700001\n"
+                "    tagged-continuation-secret-700002\n"
+                "  endpoint: keep-tagged\n",
+                ["tagged-first-secret-700001", "tagged-continuation-secret-700002"],
+                ["endpoint: keep-tagged"],
+            ),
+            (
+                "- api_key:\n"
+                "    |\n"
+                "    sequence-first-secret-800001\n"
+                "    sequence-continuation-secret-800002\n"
+                "  endpoint: keep-sequence\n"
+                "- name: keep-second-item\n",
+                ["sequence-first-secret-800001", "sequence-continuation-secret-800002"],
+                ["endpoint: keep-sequence", "keep-second-item"],
+            ),
+            (
+                "? api_key\n"
+                ": |\n"
+                "  explicit-key-first-secret-900001\n"
+                "  explicit-key-continuation-secret-900002\n"
+                "endpoint: keep-explicit-key\n",
+                [
+                    "explicit-key-first-secret-900001",
+                    "explicit-key-continuation-secret-900002",
+                ],
+                ["endpoint: keep-explicit-key"],
+            ),
+        ]
+
+        for source, secrets, siblings in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                for sibling in siblings:
+                    self.assertIn(sibling, rendered)
+
+    def test_redacts_continuation_scalars_with_crlf_and_blank_lines(self):
+        source = (
+            "settings:\r\n"
+            "  api_key:\r\n"
+            "    |+\r\n"
+            "\r\n"
+            "    crlf-first-secret-100001\r\n"
+            "    crlf-continuation-secret-100002\r\n"
+            "\r\n"
+            "  endpoint: keep-crlf\r\n"
+            "  next_section: keep-crlf-next\r\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("crlf-first-secret-100001", rendered)
+        self.assertNotIn("crlf-continuation-secret-100002", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-crlf", rendered)
+        self.assertIn("next_section: keep-crlf-next", rendered)
+        self.assertIn("\r\n", rendered)
+        self.assertNotIn("\n", rendered.replace("\r\n", ""))
+
+    def test_malformed_continuation_block_headers_fail_closed(self):
+        cases = [
+            (
+                "api_key:\n"
+                "  |0\n"
+                "    malformed-first-secret-110001\n"
+                "    malformed-continuation-secret-110002\n"
+                "endpoint: keep-malformed-zero\n",
+                ["malformed-first-secret-110001", "malformed-continuation-secret-110002"],
+                "endpoint: keep-malformed-zero",
+            ),
+            (
+                "api_key:\n"
+                "  > trailing-junk\n"
+                "    trailing-first-secret-120001\n"
+                "    trailing-continuation-secret-120002\n"
+                "endpoint: keep-trailing-junk\n",
+                ["trailing-first-secret-120001", "trailing-continuation-secret-120002"],
+                "endpoint: keep-trailing-junk",
+            ),
+        ]
+
+        for source, secrets, sibling in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn(sibling, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_minimum_indentation_continuation_secrets_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key:\n"
+                "  |\n"
+                "  retrieval-minimum-first-secret-130001\n"
+                "  retrieval-minimum-continuation-secret-130002\n"
+                "endpoint: keep-retrieval\n"
+                "next_section: keep-retrieval-next\n",
+                [
+                    "retrieval-minimum-first-secret-130001",
+                    "retrieval-minimum-continuation-secret-130002",
+                ],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    >2\n"
+                "    retrieval-nested-first-secret-140001\n"
+                "    retrieval-nested-continuation-secret-140002\n"
+                "  endpoint: keep-retrieval-nested\n"
+                "next_section: keep-retrieval-nested-next\n",
+                [
+                    "retrieval-nested-first-secret-140001",
+                    "retrieval-nested-continuation-secret-140002",
+                ],
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+        for yaml_source, secrets in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint:", rendered)
+                self.assertIn("next_section:", rendered)
+
+
+    def test_redacts_explicit_mapping_key_with_continuation_scalar(self):
+        source = (
+            "? api_key\n"
+            ":\n"
+            "  |\n"
+            "  explicit-continuation-first-secret-150001\n"
+            "  explicit-continuation-next-secret-150002\n"
+            "endpoint: keep-explicit-continuation\n"
+            "next_section: keep-explicit-next\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("explicit-continuation-first-secret-150001", rendered)
+        self.assertNotIn("explicit-continuation-next-secret-150002", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-explicit-continuation", rendered)
+        self.assertIn("next_section: keep-explicit-next", rendered)
+
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_explicit_key_continuation_secret_never_reaches_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "Deployment architecture details\n"
+                    "? api_key\n"
+                    ":\n"
+                    "  >\n"
+                    "  explicit-retrieval-first-secret-160001\n"
+                    "  explicit-retrieval-next-secret-160002\n"
+                    "endpoint: keep-explicit-retrieval\n"
+                    "next_section: keep-explicit-retrieval-next\n"
+                    "Deployment architecture retrieval notes\n"
+                ),
+            }],
+        }
+
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn("explicit-retrieval-first-secret-160001", rendered)
+        self.assertNotIn("explicit-retrieval-next-secret-160002", rendered)
+        self.assertTrue(result["results"])
+        self.assertTrue(result["results"][0]["excerpts"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-explicit-retrieval", rendered)
+        self.assertIn("next_section: keep-explicit-retrieval-next", rendered)
+
+
+    def test_redacts_property_only_yaml_continuation_lines(self):
+        cases = [
+            (
+                "api_key:\n"
+                "  &credential !!str\n"
+                "  |\n"
+                "  property-line-first-secret-170001\n"
+                "  property-line-next-secret-170002\n"
+                "endpoint: keep-property-line\n",
+                [
+                    "property-line-first-secret-170001",
+                    "property-line-next-secret-170002",
+                ],
+                ["endpoint: keep-property-line"],
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    !!str\n"
+                "    &credential\n"
+                "    >\n"
+                "    nested-property-first-secret-180001\n"
+                "    nested-property-next-secret-180002\n"
+                "  endpoint: keep-property-nested\n"
+                "next_section: keep-property-next\n",
+                [
+                    "nested-property-first-secret-180001",
+                    "nested-property-next-secret-180002",
+                ],
+                ["endpoint: keep-property-nested", "next_section: keep-property-next"],
+            ),
+            (
+                "- api_key:\n"
+                "    &credential !!str\n"
+                "    |\n"
+                "    sequence-property-first-secret-190001\n"
+                "    sequence-property-next-secret-190002\n"
+                "  endpoint: keep-property-sequence\n"
+                "- name: keep-property-second-item\n",
+                [
+                    "sequence-property-first-secret-190001",
+                    "sequence-property-next-secret-190002",
+                ],
+                ["endpoint: keep-property-sequence", "keep-property-second-item"],
+            ),
+            (
+                "? api_key\n"
+                ": &credential !!str\n"
+                "  |\n"
+                "  explicit-property-first-secret-200001\n"
+                "  explicit-property-next-secret-200002\n"
+                "endpoint: keep-explicit-property\n",
+                [
+                    "explicit-property-first-secret-200001",
+                    "explicit-property-next-secret-200002",
+                ],
+                ["endpoint: keep-explicit-property"],
+            ),
+        ]
+
+        for source, secrets, siblings in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                for sibling in siblings:
+                    self.assertIn(sibling, rendered)
+
+    def test_unterminated_verbatim_tag_continuation_fails_closed(self):
+        source = (
+            "api_key:\n"
+            "  !<tag:example.com,2026:secret |\n"
+            "    malformed-tag-first-secret-210001\n"
+            "    malformed-tag-next-secret-210002\n"
+            "endpoint: keep-malformed-tag\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("malformed-tag-first-secret-210001", rendered)
+        self.assertNotIn("malformed-tag-next-secret-210002", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-malformed-tag", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_property_only_yaml_continuations_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key:\n"
+                "  &credential !!str\n"
+                "  |\n"
+                "  retrieval-property-first-secret-220001\n"
+                "  retrieval-property-next-secret-220002\n"
+                "endpoint: keep-retrieval-property\n"
+                "next_section: keep-retrieval-property-next\n",
+                [
+                    "retrieval-property-first-secret-220001",
+                    "retrieval-property-next-secret-220002",
+                ],
+            ),
+            (
+                "? api_key\n"
+                ": &credential !!str\n"
+                "  >\n"
+                "  retrieval-explicit-property-first-secret-230001\n"
+                "  retrieval-explicit-property-next-secret-230002\n"
+                "endpoint: keep-retrieval-explicit-property\n"
+                "next_section: keep-retrieval-explicit-property-next\n",
+                [
+                    "retrieval-explicit-property-first-secret-230001",
+                    "retrieval-explicit-property-next-secret-230002",
+                ],
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+        for yaml_source, secrets in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint:", rendered)
+                self.assertIn("next_section:", rendered)
+
+
+    def test_redacts_multiline_explicit_credential_keys(self):
+        cases = [
+            (
+                "?\n"
+                "  api_key\n"
+                ": |\n"
+                "  multiline-explicit-first-secret-310001\n"
+                "  multiline-explicit-next-secret-310002\n"
+                "endpoint: keep-multiline-explicit\n",
+                [
+                    "multiline-explicit-first-secret-310001",
+                    "multiline-explicit-next-secret-310002",
+                ],
+                "endpoint: keep-multiline-explicit",
+            ),
+            (
+                "- ?\n"
+                "    api_key\n"
+                "  : |\n"
+                "    sequence-multiline-secret-320001\n"
+                "    sequence-multiline-next-secret-320002\n"
+                "  endpoint: keep-sequence-explicit\n"
+                "- name: keep-second-item\n",
+                [
+                    "sequence-multiline-secret-320001",
+                    "sequence-multiline-next-secret-320002",
+                ],
+                "endpoint: keep-sequence-explicit",
+            ),
+        ]
+
+        for source, secrets, sibling in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn(sibling, rendered)
+
+        sequence_result = _redact(cases[1][0])
+        self.assertIn("keep-second-item", sequence_result)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_multiline_explicit_credential_keys_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        sources = [
+            (
+                "?\n"
+                "  api_key\n"
+                ": |\n"
+                "  retrieval-multiline-explicit-secret-330001\n"
+                "  retrieval-multiline-explicit-next-330002\n"
+                "endpoint: keep-retrieval-explicit\n"
+            ),
+            (
+                "- ?\n"
+                "    api_key\n"
+                "  : |\n"
+                "    retrieval-sequence-explicit-secret-340001\n"
+                "    retrieval-sequence-explicit-next-340002\n"
+                "  endpoint: keep-retrieval-sequence\n"
+                "- name: keep-retrieval-second-item\n"
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source in sources:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                self.assertNotIn("retrieval-multiline-explicit-secret-330001", rendered)
+                self.assertNotIn("retrieval-multiline-explicit-next-330002", rendered)
+                self.assertNotIn("retrieval-sequence-explicit-secret-340001", rendered)
+                self.assertNotIn("retrieval-sequence-explicit-next-340002", rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_property_only_plain_scalar_values(self):
+        cases = [
+            (
+                "api_key:\n"
+                "  &credential\n"
+                "  plain-anchor-secret-350001\n"
+                "endpoint: keep-plain-anchor\n",
+                ["plain-anchor-secret-350001"],
+                "endpoint: keep-plain-anchor",
+            ),
+            (
+                "api_key:\n"
+                "  !!str\n"
+                "  plain-tag-secret-360001\n"
+                "endpoint: keep-plain-tag\n",
+                ["plain-tag-secret-360001"],
+                "endpoint: keep-plain-tag",
+            ),
+            (
+                "api_key: &credential inline-property-secret-370001\n"
+                "endpoint: keep-inline-property\n",
+                ["inline-property-secret-370001"],
+                "endpoint: keep-inline-property",
+            ),
+            (
+                "settings:\n"
+                "  api_key:\n"
+                "    &credential\n"
+                "    nested-plain-secret-380001\n"
+                "  endpoint: keep-nested-plain\n"
+                "next_section: keep-next-section\n",
+                ["nested-plain-secret-380001"],
+                "endpoint: keep-nested-plain",
+            ),
+        ]
+
+        for source, secrets, sibling in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn(sibling, rendered)
+
+        self.assertIn("keep-next-section", _redact(cases[3][0]))
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_property_only_plain_scalars_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key:\n"
+                "  &credential\n"
+                "  retrieval-plain-anchor-secret-390001\n"
+                "endpoint: keep-retrieval-plain-anchor\n",
+                "retrieval-plain-anchor-secret-390001",
+            ),
+            (
+                "api_key:\n"
+                "  !!str\n"
+                "  retrieval-plain-tag-secret-400001\n"
+                "endpoint: keep-retrieval-plain-tag\n",
+                "retrieval-plain-tag-secret-400001",
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source, secret in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                self.assertNotIn(secret, rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_anchor_prefixed_malformed_tag_and_tab_indentation_fail_closed(self):
+        malformed = (
+            "api_key:\n"
+            "  &credential !<tag:example.com,2026:secret |\n"
+            "    malformed-anchor-tag-secret-410001\n"
+            "endpoint: keep-anchor-tag-sibling\n"
+        )
+        rendered = _redact(malformed)
+
+        self.assertNotIn("malformed-anchor-tag-secret-410001", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-anchor-tag-sibling", rendered)
+
+        tab_source = (
+            "settings:\n"
+            "  api_key: |\n"
+            "\ttab-indented-secret-420001\n"
+            "    tab-following-secret-420002\n"
+            "  endpoint: keep-tab-endpoint\n"
+            "next_section: keep-tab-next\n"
+        )
+        rendered = _redact(tab_source)
+
+        self.assertNotIn("tab-indented-secret-420001", rendered)
+        self.assertNotIn("tab-following-secret-420002", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-tab-endpoint", rendered)
+        self.assertIn("next_section: keep-tab-next", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_malformed_tag_and_tab_indentation_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        sources = [
+            (
+                "api_key:\n"
+                "  &credential !<tag:example.com,2026:secret |\n"
+                "    retrieval-malformed-anchor-tag-secret-430001\n"
+                "endpoint: keep-retrieval-anchor-tag\n",
+                "retrieval-malformed-anchor-tag-secret-430001",
+            ),
+            (
+                "settings:\n"
+                "  api_key: |\n"
+                "\tretrieval-tab-indented-secret-440001\n"
+                "    retrieval-tab-following-secret-440002\n"
+                "  endpoint: keep-retrieval-tab-endpoint\n"
+                "next_section: keep-retrieval-tab-next\n",
+                "retrieval-tab-indented-secret-440001",
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source, secret in sources:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("retrieval-tab-following-secret-440002", rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+
+
+    def test_redacts_multiline_credential_value_nodes(self):
+        cases = [
+            (
+                "api_key: plain-first-secret-510001\n"
+                "  plain-continuation-secret-510002\n"
+                "endpoint: keep-plain\n",
+                [
+                    "plain-first-secret-510001",
+                    "plain-continuation-secret-510002",
+                ],
+                "endpoint: keep-plain",
+            ),
+            (
+                "api_key: &credential anchored-first-secret-520001\n"
+                "  anchored-continuation-secret-520002\n"
+                "endpoint: keep-anchor\n",
+                [
+                    "anchored-first-secret-520001",
+                    "anchored-continuation-secret-520002",
+                ],
+                "endpoint: keep-anchor",
+            ),
+            (
+                "api_key: [flow-first-secret-530001,\n"
+                "  flow-next-secret-530002]\n"
+                "endpoint: keep-flow-sequence\n",
+                [
+                    "flow-first-secret-530001",
+                    "flow-next-secret-530002",
+                ],
+                "endpoint: keep-flow-sequence",
+            ),
+            (
+                "api_key: {first: flow-map-secret-540001,\n"
+                "  second: flow-map-next-secret-540002}\n"
+                "endpoint: keep-flow-map\n",
+                [
+                    "flow-map-secret-540001",
+                    "flow-map-next-secret-540002",
+                ],
+                "endpoint: keep-flow-map",
+            ),
+            (
+                'api_key: "quoted-first-secret-550001\n'
+                '  quoted-next-secret-550002"\n'
+                "endpoint: keep-quoted\n",
+                [
+                    "quoted-first-secret-550001",
+                    "quoted-next-secret-550002",
+                ],
+                "endpoint: keep-quoted",
+            ),
+        ]
+
+        for source, secrets, sibling in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn(sibling, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_multiline_credential_value_nodes_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key: plain-first-secret-610001\n"
+                "  plain-next-secret-610002\n"
+                "endpoint: keep-retrieval-plain\n",
+                ["plain-first-secret-610001", "plain-next-secret-610002"],
+            ),
+            (
+                "api_key: [flow-first-secret-620001,\n"
+                "  flow-next-secret-620002]\n"
+                "endpoint: keep-retrieval-flow\n",
+                ["flow-first-secret-620001", "flow-next-secret-620002"],
+            ),
+            (
+                'api_key: "quoted-first-secret-630001\n'
+                '  quoted-next-secret-630002"\n'
+                "endpoint: keep-retrieval-quoted\n",
+                ["quoted-first-secret-630001", "quoted-next-secret-630002"],
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source, secrets in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_anchor_definitions_referenced_by_credentials(self):
+        cases = [
+            (
+                "source_value: &credential anchor-definition-secret-560001\n"
+                "api_key: *credential\n"
+                "endpoint: keep-alias\n",
+                ["anchor-definition-secret-560001"],
+                ["source_value:", "api_key:", "endpoint: keep-alias"],
+            ),
+            (
+                "source_value:\n"
+                "  &credential\n"
+                "  anchor-continuation-secret-570001\n"
+                "api_key: *credential\n"
+                "endpoint: keep-continuation-alias\n",
+                ["anchor-continuation-secret-570001"],
+                ["source_value:", "api_key:", "endpoint: keep-continuation-alias"],
+            ),
+        ]
+
+        for source, secrets, preserved in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                for text in preserved:
+                    self.assertIn(text, rendered)
+                self.assertGreaterEqual(
+                    rendered.count("[REDACTED_YAML_BLOCK]"), 2
+                )
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_referenced_anchor_definitions_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        sources = [
+            (
+                "source_value: &credential retrieval-anchor-secret-580001\n"
+                "api_key: *credential\n"
+                "endpoint: keep-retrieval-alias\n",
+                "retrieval-anchor-secret-580001",
+            ),
+            (
+                "source_value:\n"
+                "  &credential\n"
+                "  retrieval-anchor-continuation-secret-590001\n"
+                "api_key: *credential\n"
+                "endpoint: keep-retrieval-continuation\n",
+                "retrieval-anchor-continuation-secret-590001",
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source, secret in sources:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                self.assertNotIn(secret, rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+
+
+    def test_redacts_outdented_flow_collections_and_nested_credential_aliases(self):
+        flow_cases = [
+            (
+                "api_key: [\n"
+                "  flow-secret-710001,\n"
+                "]\n"
+                "endpoint: keep-flow-outdent\n",
+                ["flow-secret-710001"],
+                "endpoint: keep-flow-outdent",
+            ),
+            (
+                "api_key: {\n"
+                "  token: flow-map-secret-720001,\n"
+                "}\n"
+                "endpoint: keep-map-outdent\n",
+                ["flow-map-secret-720001"],
+                "endpoint: keep-map-outdent",
+            ),
+        ]
+
+        alias_cases = [
+            (
+                "source_value: &credential nested-alias-secret-730001\n"
+                "api_key: [*credential]\n"
+                "endpoint: keep-nested-alias\n",
+                ["nested-alias-secret-730001"],
+                "source_value:",
+            ),
+            (
+                "source_value: &credential nested-map-alias-secret-740001\n"
+                "api_key: {token: *credential}\n"
+                "endpoint: keep-nested-map-alias\n",
+                ["nested-map-alias-secret-740001"],
+                "source_value:",
+            ),
+            (
+                "source_value: &credential multiline-alias-secret-750001\n"
+                "api_key: [\n"
+                "  *credential,\n"
+                "]\n"
+                "endpoint: keep-multiline-alias\n",
+                ["multiline-alias-secret-750001"],
+                "source_value:",
+            ),
+            (
+                "settings: {source: &credential nested-anchor-secret-760001}\n"
+                "api_key: {token: *credential}\n"
+                "endpoint: keep-nested-anchor\n",
+                ["nested-anchor-secret-760001"],
+                "settings:",
+            ),
+            (
+                "settings: [&credential nested-sequence-anchor-secret-770001]\n"
+                "api_key: [*credential]\n"
+                "endpoint: keep-sequence-anchor\n",
+                ["nested-sequence-anchor-secret-770001"],
+                "settings:",
+            ),
+            (
+                "- &credential sequence-anchor-secret-780001\n"
+                "- api_key: [*credential]\n"
+                "  endpoint: keep-sequence-alias\n",
+                ["sequence-anchor-secret-780001"],
+                '"[REDACTED_YAML_BLOCK]"',
+            ),
+        ]
+
+        for source, secrets, sibling in flow_cases + alias_cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn(sibling, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_outdented_flow_and_nested_aliases_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key: [\n"
+                "  retrieval-flow-secret-810001,\n"
+                "]\n"
+                "endpoint: keep-retrieval-flow\n",
+                ["retrieval-flow-secret-810001"],
+            ),
+            (
+                "source_value: &credential retrieval-nested-alias-secret-820001\n"
+                "api_key: {token: *credential}\n"
+                "endpoint: keep-retrieval-nested-alias\n",
+                ["retrieval-nested-alias-secret-820001"],
+            ),
+            (
+                "settings: {source: &credential retrieval-flow-anchor-secret-830001}\n"
+                "api_key: [*credential]\n"
+                "endpoint: keep-retrieval-flow-anchor\n",
+                ["retrieval-flow-anchor-secret-830001"],
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source, secrets in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+
+
+    def test_redacts_continuation_flow_nodes_with_outdented_closers(self):
+        cases = [
+            (
+                "api_key:\n"
+                "  [\n"
+                "    continuation-flow-secret-910001,\n"
+                "]\n"
+                "endpoint: keep-continuation-flow\n",
+                "continuation-flow-secret-910001",
+                "endpoint: keep-continuation-flow",
+            ),
+            (
+                "api_key:\n"
+                "  {\n"
+                "    token: continuation-map-secret-920001,\n"
+                "}\n"
+                "endpoint: keep-continuation-map\n",
+                "continuation-map-secret-920001",
+                "endpoint: keep-continuation-map",
+            ),
+        ]
+
+        for source, secret, sibling in cases:
+            with self.subTest(source=source):
+                rendered = _redact(source)
+                self.assertNotIn(secret, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn(sibling, rendered)
+                self.assertNotIn("\\n]\\n", rendered)
+                self.assertNotIn("\\n}\\n", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_continuation_flow_nodes_with_outdented_closers_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        cases = [
+            (
+                "api_key:\n"
+                "  [\n"
+                "    retrieval-continuation-flow-secret-990001,\n"
+                "]\n"
+                "endpoint: keep-retrieval-continuation-flow\n",
+                "retrieval-continuation-flow-secret-990001",
+            ),
+            (
+                "api_key:\n"
+                "  {\n"
+                "    token: retrieval-continuation-map-secret-991001,\n"
+                "}\n"
+                "endpoint: keep-retrieval-continuation-map\n",
+                "retrieval-continuation-map-secret-991001",
+            ),
+        ]
+
+        list_conversations.return_value = [{"id": "project"}]
+
+        for yaml_source, secret in cases:
+            with self.subTest(yaml_source=yaml_source):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-07",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": (
+                            "Deployment architecture details\n"
+                            + yaml_source
+                            + "Deployment architecture retrieval notes\n"
+                        ),
+                    }],
+                }
+
+                result = search_project_memory("deployment architecture")
+                rendered = str(result)
+
+                self.assertNotIn(secret, rendered)
+                self.assertTrue(result["results"])
+                self.assertTrue(result["results"][0]["excerpts"])
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+                self.assertIn("endpoint:", rendered)
+
+
+
+    def test_redacts_multiline_quoted_flow_collection(self):
+        source = (
+            "deployment: architecture\n"
+            "api_key: [\n"
+            '  "first\n'
+            "  ] still\n"
+            "  flow-quoted-secret-20261207\n"
+            '  ",\n'
+            "  keep-item\n"
+            "]\n"
+            "notes: deployment architecture retrieval\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("flow-quoted-secret-20261207", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("notes: deployment architecture retrieval", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_multiline_quoted_flow_collection_never_reaches_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-flow-quoted-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "api_key: [\n"
+                    '  "first\n'
+                    "  ] still\n"
+                    f"  {secret}\n"
+                    '  ",\n'
+                    "  keep-item\n"
+                    "]\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertTrue(result["results"][0]["excerpts"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_mismatched_flow_delimiters_fail_closed(self):
+        source = (
+            "deployment: architecture\n"
+            "api_key: [\n"
+            "} # wrong closer\n"
+            "malformed-flow-secret-20261207\n"
+            "notes: deployment architecture retrieval\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("malformed-flow-secret-20261207", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertNotIn("notes:", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_mismatched_flow_delimiters_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-malformed-flow-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "api_key: [\n"
+                    "} # wrong closer\n"
+                    f"{secret}\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertTrue(result["results"][0]["excerpts"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_prefixed_yaml_credential_keys(self):
+        secrets = [
+            "openai-prefixed-secret-20261207",
+            "google-prefixed-secret-20261207",
+            "provider-prefixed-secret-20261207",
+            "x-api-inline-secret-20261207",
+            "x-auth-inline-secret-20261207",
+            "x-api-block-secret-20261207",
+            "x-auth-block-secret-20261207",
+        ]
+        source = (
+            "deployment: architecture\n"
+            "openai_api_key: " + secrets[0] + "\n"
+            "google_api_key: " + secrets[1] + "\n"
+            "provider_api_key: " + secrets[2] + "\n"
+            "x-api-key: " + secrets[3] + "\n"
+            "x-auth-token: " + secrets[4] + "\n"
+            "headers:\n"
+            "  x-api-key: |\n"
+            "    " + secrets[5] + "\n"
+            "  x-auth-token: |\n"
+            "    " + secrets[6] + "\n"
+            "  endpoint: keep-this-endpoint\n"
+            "openai_api_key=" + "generic-assignment-secret-20261207\n"
+        )
+        rendered = _redact(source)
+        for secret in secrets + ["generic-assignment-secret-20261207"]:
+            self.assertNotIn(secret, rendered)
+        self.assertGreaterEqual(rendered.count("[REDACTED_YAML_BLOCK]"), 7)
+        self.assertIn("endpoint: keep-this-endpoint", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_prefixed_yaml_credential_keys_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secrets = [
+            "retrieval-openai-prefixed-secret-20261207",
+            "retrieval-google-prefixed-secret-20261207",
+            "retrieval-provider-prefixed-secret-20261207",
+            "retrieval-x-api-block-secret-20261207",
+            "retrieval-x-auth-block-secret-20261207",
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    f"openai_api_key: {secrets[0]}\n"
+                    f"google_api_key: {secrets[1]}\n"
+                    f"provider_api_key: {secrets[2]}\n"
+                    "headers:\n"
+                    "  x-api-key: |\n"
+                    f"    {secrets[3]}\n"
+                    "  x-auth-token: |\n"
+                    f"    {secrets[4]}\n"
+                    "  endpoint: keep-retrieval-endpoint\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        for secret in secrets:
+            self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertTrue(result["results"][0]["excerpts"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-retrieval-endpoint", rendered)
+
+    def test_multiline_quoted_alias_text_does_not_redact_unrelated_anchor(self):
+        source = (
+            "source_value: &credential ordinary-source-value-123456\n"
+            'api_key: "first\n'
+            "  *credential\n"
+            '  last"\n'
+            "endpoint: keep-unrelated-anchor\n"
+        )
+        rendered = _redact(source)
+        self.assertIn(
+            "source_value: &credential ordinary-source-value-123456",
+            rendered,
+        )
+        self.assertNotIn("*credential", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-unrelated-anchor", rendered)
+
+
+    def test_unexpected_flow_closers_fail_closed(self):
+        for closer in ["]", "}"]:
+            with self.subTest(closer=closer):
+                secret = "unexpected-close-secret-20261207"
+                source = (
+                    "api_key: " + closer + "\n"
+                    + secret + "\n"
+                    "endpoint: must-be-discarded\n"
+                )
+                rendered = _redact(source)
+                self.assertNotIn(secret, rendered)
+                self.assertNotIn("must-be-discarded", rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_unexpected_flow_closers_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        list_conversations.return_value = [{"id": "project"}]
+        for closer in ["]", "}"]:
+            secret = "retrieval-unexpected-close-secret-20261207"
+            get_conversation.return_value = {
+                "title": "Deployment architecture",
+                "updated_at": "2026-12-07",
+                "messages": [{
+                    "role": "user",
+                    "project_key": "my-ai-agent",
+                    "content": (
+                        "deployment: architecture\n"
+                        "api_key: " + closer + "\n"
+                        + secret + "\n"
+                        "notes: deployment architecture retrieval\n"
+                    ),
+                }],
+            }
+            result = search_project_memory("deployment architecture")
+            rendered = str(result)
+            self.assertNotIn(secret, rendered)
+            self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_multiline_quoted_explicit_credential_key(self):
+        source = (
+            '? "openai_' + chr(92) + "\n"
+            '  api_key"\n'
+            ": multiline-explicit-quoted-key-secret-20261207\n"
+            "notes: keep-explicit-key-sibling\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("multiline-explicit-quoted-key-secret-20261207", rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("notes: keep-explicit-key-sibling", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_multiline_quoted_explicit_key_never_reaches_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-multiline-explicit-key-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    '? "openai_' + chr(92) + "\n"
+                    '  api_key"\n'
+                    ": " + secret + "\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_alias_based_explicit_credential_keys(self):
+        secret = "alias-explicit-key-secret-20261207"
+        source = (
+            "credential_key: &k api_key\n"
+            "? *k\n"
+            ": " + secret + "\n"
+            "notes: keep-alias-key-sibling\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("notes: keep-alias-key-sibling", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_alias_based_explicit_credential_key_never_reaches_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-alias-explicit-key-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "credential_key: &k api_key\n"
+                    "? *k\n"
+                    ": " + secret + "\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_anchor_resolution_respects_document_scope_and_redefinitions(self):
+        source = (
+            "---\n"
+            "settings: &shared unrelated-safe-value-111\n"
+            "...\n"
+            "---\n"
+            "source_value: &shared actual-secret-value-222\n"
+            "api_key: *shared\n"
+            "safe_old: &repeat preserve-old-anchor-333\n"
+            "source_new: &repeat actual-new-secret-444\n"
+            "refresh_token: *repeat\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn("actual-secret-value-222", rendered)
+        self.assertNotIn("actual-new-secret-444", rendered)
+        self.assertIn("unrelated-safe-value-111", rendered)
+        self.assertIn("preserve-old-anchor-333", rendered)
+        self.assertIn("settings: &shared", rendered)
+        self.assertNotIn('settings: "[REDACTED_YAML_BLOCK]"', rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_multiline_quoted_alias_lookalikes_preserve_unrelated_anchor(self):
+        cases = [
+            (
+                'source_value: &credential ordinary-safe-value-111\n'
+                'api_key: "first\n'
+                '  *credential\n'
+                '  last"\n'
+                'endpoint: keep-double-quoted-alias\n',
+                "ordinary-safe-value-111",
+            ),
+            (
+                "source_value: &credential ordinary-safe-value-222\n"
+                "api_key: 'first\n"
+                "  *credential\n"
+                "  last'\n"
+                "endpoint: keep-single-quoted-alias\n",
+                "ordinary-safe-value-222",
+            ),
+        ]
+        for source, safe_value in cases:
+            with self.subTest(safe_value=safe_value):
+                rendered = _redact(source)
+                self.assertIn(safe_value, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+
+    def test_anchor_resolution_ignores_indented_document_marker_text(self):
+        secret = "indented-document-marker-secret-20261207"
+        source = (
+            "source_value: &credential " + secret + "\n"
+            "description: |\n"
+            "  ---\n"
+            "  ...\n"
+            "  preserve-indented-marker-text\n"
+            "api_key: *credential\n"
+            "endpoint: keep-after-block-scalar\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("preserve-indented-marker-text", rendered)
+        self.assertIn("endpoint: keep-after-block-scalar", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_indented_document_marker_alias_never_reaches_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-indented-document-marker-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "source_value: &credential " + secret + "\n"
+                    "description: |\n"
+                    "  ---\n"
+                    "  ...\n"
+                    "  preserve-indented-marker-text\n"
+                    "api_key: *credential\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("preserve-indented-marker-text", rendered)
+
+
+    def test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor(self):
+        secret = "block-scalar-anchor-shadow-secret-20261207"
+        source = (
+            "source_value: &credential " + secret + "\n"
+            "notes: |\n"
+            "  &credential fake-anchor-text\n"
+            "  *credential fake-alias-text\n"
+            "api_key: *credential\n"
+            "endpoint: keep-after-scalar\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("&credential fake-anchor-text", rendered)
+        self.assertIn("*credential fake-alias-text", rendered)
+        self.assertIn("endpoint: keep-after-scalar", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-block-scalar-anchor-shadow-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "source_value: &credential " + secret + "\n"
+                    "notes: |\n"
+                    "  &credential fake-anchor-text\n"
+                    "  *credential fake-alias-text\n"
+                    "api_key: *credential\n"
+                    "notes2: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("&credential fake-anchor-text", rendered)
+
+
+    def test_plain_scalar_alias_lookalike_preserves_unrelated_anchor(self):
+        source = (
+            "source_value: &credential unrelated-safe-value-20261207\n"
+            "api_key: first\n"
+            "  *credential is continued plain scalar text\n"
+            "endpoint: keep-after-plain-scalar\n"
+        )
+        rendered = _redact(source)
+        self.assertIn(
+            "source_value: &credential unrelated-safe-value-20261207",
+            rendered,
+        )
+        self.assertNotIn('source_value: "[REDACTED_YAML_BLOCK]"', rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertIn("endpoint: keep-after-plain-scalar", rendered)
+
+
+    def test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor(self):
+        secret = "explicit-inline-anchor-shadow-secret-20261207"
+        source = (
+            "source_value: &credential " + secret + "\n"
+            "? api_key: |\n"
+            "    &credential literal block content not an anchor\n"
+            "refresh_token: *credential\n"
+        )
+        rendered = _redact(source)
+        self.assertNotIn(secret, rendered)
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+        self.assertNotIn("literal block content not an anchor", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        secret = "retrieval-explicit-inline-anchor-shadow-secret-20261207"
+        list_conversations.return_value = [{"id": "project"}]
+        get_conversation.return_value = {
+            "title": "Deployment architecture",
+            "updated_at": "2026-12-07",
+            "messages": [{
+                "role": "user",
+                "project_key": "my-ai-agent",
+                "content": (
+                    "deployment: architecture\n"
+                    "source_value: &credential " + secret + "\n"
+                    "? api_key: |\n"
+                    "    &credential literal block content not an anchor\n"
+                    "refresh_token: *credential\n"
+                    "notes: deployment architecture retrieval\n"
+                ),
+            }],
+        }
+        result = search_project_memory("deployment architecture")
+        rendered = str(result)
+        self.assertNotIn(secret, rendered)
+        self.assertTrue(result["results"])
+        self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    def test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses(self):
+        cases = [
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "*k: implicit-alias-key-secret-20261207\n"
+                "notes: keep-implicit-alias-sibling\n",
+                ["implicit-alias-key-secret-20261207"],
+                ["notes: keep-implicit-alias-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: flow-map-alias-key-secret-20261207, safe: keep-flow-sibling}\n"
+                "notes: keep-flow-map-outer-sibling\n",
+                ["flow-map-alias-key-secret-20261207"],
+                ["safe: keep-flow-sibling", "notes: keep-flow-map-outer-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config:\n"
+                "  {*k: continuation-flow-alias-key-secret-20261207, safe: keep-continuation-flow-safe}\n"
+                "notes: keep-continuation-flow-map-sibling\n",
+                ["continuation-flow-alias-key-secret-20261207"],
+                ["safe: keep-continuation-flow-safe", "notes: keep-continuation-flow-map-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: same-line-redefinition-secret-20261207, replacement: &k safe_name, safe: keep-redefinition-flow-sibling}\n"
+                "notes: keep-same-line-redefinition-sibling\n",
+                ["same-line-redefinition-secret-20261207"],
+                ["safe: keep-redefinition-flow-sibling", "notes: keep-same-line-redefinition-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "source: &credential explicit-plain-shadow-secret-20261207\n"
+                "? description\n"
+                ": ordinary plain\n"
+                "  &credential fake-anchor-text\n"
+                "api_key: *credential\n"
+                "notes: keep-explicit-plain-sibling\n",
+                ["explicit-plain-shadow-secret-20261207"],
+                ["notes: keep-explicit-plain-sibling", "&credential fake-anchor-text"],
+            ),
+            (
+                "deployment: architecture\n"
+                "source_value: &credential same-line-shadow-secret-20261207\n"
+                "description: harmless &credential decoy\n"
+                "api_key: *credential\n"
+                "notes: keep-same-line-shadow-sibling\n",
+                ["same-line-shadow-secret-20261207"],
+                ["description: harmless &credential decoy", "notes: keep-same-line-shadow-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                '? "api_key\n'
+                ": malformed-explicit-key-secret-20261207\n"
+                "notes: keep-malformed-key-sibling\n",
+                ["malformed-explicit-key-secret-20261207"],
+                ["notes: keep-malformed-key-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "unindented-block-secret-20261207\n"
+                "notes: ambiguous-malformed-tail\n",
+                ["unindented-block-secret-20261207"],
+                [],
+            ),
+            (
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "- dash-prefixed-block-secret-20261207\n"
+                "notes: ambiguous-dash-tail\n",
+                ["dash-prefixed-block-secret-20261207"],
+                [],
+            ),
+            (
+                "deployment: architecture\n"
+                "token: bare-token-secret-20261207\n"
+                "secret: bare-secret-value-20261207\n"
+                "github_token: vendor-token-secret-20261207\n"
+                "oauth_token: oauth-token-secret-20261207\n"
+                "notes: keep-generic-token-sibling\n",
+                [
+                    "bare-token-secret-20261207",
+                    "bare-secret-value-20261207",
+                    "vendor-token-secret-20261207",
+                    "oauth-token-secret-20261207",
+                ],
+                ["notes: keep-generic-token-sibling"],
+            ),
+            (
+                "deployment: architecture\n"
+                '"api key": whitespace-key-secret-20261207\n'
+                '"api.key": dotted-key-secret-20261207\n'
+                "notes: keep-normalized-key-sibling\n",
+                [
+                    "whitespace-key-secret-20261207",
+                    "dotted-key-secret-20261207",
+                ],
+                ["notes: keep-normalized-key-sibling"],
+            ),
+        ]
+
+        for source, secrets, preserved in cases:
+            with self.subTest(secrets=secrets):
+                rendered = _redact(source)
+                for secret in secrets:
+                    self.assertNotIn(secret, rendered)
+                for text in preserved:
+                    self.assertIn(text, rendered)
+                self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        fixtures = [
+            (
+                "implicit-alias",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "*k: retrieval-implicit-alias-secret-20261207\n"
+                "notes: keep-retrieval-implicit-alias\n",
+                "retrieval-implicit-alias-secret-20261207",
+                "keep-retrieval-implicit-alias",
+            ),
+            (
+                "flow-map-alias",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: retrieval-flow-map-alias-secret-20261207, safe: keep-flow-map-safe-value}\n"
+                "notes: keep-retrieval-flow-map-sibling\n",
+                "retrieval-flow-map-alias-secret-20261207",
+                ("keep-flow-map-safe-value", "keep-retrieval-flow-map-sibling"),
+            ),
+            (
+                "continuation-flow-map-alias",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config:\n"
+                "  {*k: retrieval-continuation-flow-map-secret-20261207, safe: keep-continuation-flow-map-safe}\n"
+                "notes: keep-retrieval-continuation-flow-map-sibling\n",
+                "retrieval-continuation-flow-map-secret-20261207",
+                ("keep-continuation-flow-map-safe", "keep-retrieval-continuation-flow-map-sibling"),
+            ),
+            (
+                "same-line-flow-redefinition",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {*k: retrieval-same-line-redefinition-secret-20261207, replacement: &k safe_name, safe: keep-retrieval-redefinition-flow-sibling}\n"
+                "notes: keep-retrieval-same-line-redefinition\n",
+                "retrieval-same-line-redefinition-secret-20261207",
+                ("keep-retrieval-redefinition-flow-sibling", "keep-retrieval-same-line-redefinition"),
+            ),
+            (
+                "explicit-plain-shadow",
+                "deployment: architecture\n"
+                "source: &credential retrieval-explicit-plain-shadow-secret-20261207\n"
+                "? description\n"
+                ": ordinary plain\n"
+                "  &credential fake-anchor-text\n"
+                "api_key: *credential\n"
+                "notes: keep-retrieval-explicit-plain-sibling\n",
+                "retrieval-explicit-plain-shadow-secret-20261207",
+                "keep-retrieval-explicit-plain-sibling",
+            ),
+            (
+                "same-line-plain-shadow",
+                "deployment: architecture\n"
+                "source_value: &credential retrieval-same-line-shadow-secret-20261207\n"
+                "description: harmless &credential decoy\n"
+                "api_key: *credential\n"
+                "notes: keep-retrieval-same-line-description\n",
+                "retrieval-same-line-shadow-secret-20261207",
+                ("description: harmless &credential decoy", "keep-retrieval-same-line-description"),
+            ),
+            (
+                "malformed-explicit-key",
+                "deployment: architecture\n"
+                '? "api_key\n'
+                ": retrieval-malformed-explicit-key-secret-20261207\n"
+                "notes: keep-retrieval-malformed-key-sibling\n",
+                "retrieval-malformed-explicit-key-secret-20261207",
+                "keep-retrieval-malformed-key-sibling",
+            ),
+            (
+                "malformed-block-scalar",
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "retrieval-unindented-block-secret-20261207\n"
+                "notes: ambiguous-malformed-retrieval-tail\n",
+                "retrieval-unindented-block-secret-20261207",
+                None,
+            ),
+            (
+                "malformed-dash-block-scalar",
+                "deployment: architecture\n"
+                "api_key: |\n"
+                "- retrieval-dash-prefixed-block-secret-20261207\n"
+                "notes: ambiguous-dash-retrieval-tail\n",
+                "retrieval-dash-prefixed-block-secret-20261207",
+                None,
+            ),
+            (
+                "generic-token-secret-keys",
+                "deployment: architecture\n"
+                "token: retrieval-bare-token-secret-20261207\n"
+                "secret: retrieval-bare-secret-value-20261207\n"
+                "github_token: retrieval-vendor-token-secret-20261207\n"
+                "oauth_token: retrieval-oauth-token-secret-20261207\n"
+                "notes: keep-generic-token-retrieval-sibling\n",
+                (
+                    "retrieval-bare-token-secret-20261207",
+                    "retrieval-bare-secret-value-20261207",
+                    "retrieval-vendor-token-secret-20261207",
+                    "retrieval-oauth-token-secret-20261207",
+                ),
+                "keep-generic-token-retrieval-sibling",
+            ),
+            (
+                "normalized-keys",
+                "deployment: architecture\n"
+                '"api key": retrieval-whitespace-key-secret-20261207\n'
+                '"api.key": retrieval-dotted-key-secret-20261207\n'
+                "notes: keep-retrieval-normalized-key-sibling\n",
+                (
+                    "retrieval-whitespace-key-secret-20261207",
+                    "retrieval-dotted-key-secret-20261207",
+                ),
+                "keep-retrieval-normalized-key-sibling",
+            ),
+        ]
+        for fixture in fixtures:
+            list_conversations.return_value = [{"id": fixture[0]}]
+            get_conversation.return_value = {
+                "title": "Deployment architecture",
+                "updated_at": "2026-12-07",
+                "messages": [{
+                    "role": "user",
+                    "project_key": "my-ai-agent",
+                    "content": fixture[1],
+                }],
+            }
+
+            result = search_project_memory("deployment architecture")
+            rendered = str(result)
+            secrets = fixture[2]
+            for secret in secrets if isinstance(secrets, tuple) else (secrets,):
+                self.assertNotIn(secret, rendered)
+            preserved = fixture[3]
+            if preserved:
+                preserved_values = (
+                    preserved if isinstance(preserved, (tuple, list))
+                    else (preserved,)
+                )
+                for preserved_value in preserved_values:
+                    self.assertIn(preserved_value, rendered)
+            self.assertTrue(result["results"])
+            self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
+
+
+    def test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses(self):
+        fixtures = [
+            (
+                "continuation plain anchor",
+                "deployment: architecture\n"
+                "credential_key: &k\n"
+                "  api_key\n"
+                "*k: continuation-anchor-secret-20261208\n"
+                "notes: keep-continuation-anchor-sibling\n",
+                "continuation-anchor-secret-20261208",
+                "keep-continuation-anchor-sibling",
+            ),
+            (
+                "quoted continuation anchor",
+                "deployment: architecture\n"
+                "credential_key: &k\n"
+                '  "api_key"\n'
+                "*k: quoted-continuation-anchor-secret-20261208\n"
+                "notes: keep-quoted-continuation-anchor-sibling\n",
+                "quoted-continuation-anchor-secret-20261208",
+                "keep-quoted-continuation-anchor-sibling",
+            ),
+            (
+                "block scalar anchor",
+                "deployment: architecture\n"
+                "credential_key: &k |-\n"
+                "  api_key\n"
+                "*k: block-anchor-secret-20261208\n"
+                "notes: keep-block-anchor-sibling\n",
+                "block-anchor-secret-20261208",
+                "keep-block-anchor-sibling",
+            ),
+            (
+                "folded block scalar anchor in flow map",
+                "deployment: architecture\n"
+                "credential_key: &k >-\n"
+                "  api_key\n"
+                "config: {*k: flow-block-anchor-secret-20261208, safe: keep-flow-block-anchor-sibling}\n",
+                "flow-block-anchor-secret-20261208",
+                "keep-flow-block-anchor-sibling",
+            ),
+            (
+                "nested ordinary flow credential",
+                "deployment: architecture\n"
+                "config: {api_key: {nested: flow-nested-secret-20261208}, safe: keep-nested-flow-sibling}\n",
+                "flow-nested-secret-20261208",
+                "keep-nested-flow-sibling",
+            ),
+            (
+                "alias-backed ordinary flow value",
+                "deployment: architecture\n"
+                "source: &credential flow-alias-target-secret-20261208\n"
+                "config: {api_key: *credential, safe: keep-alias-flow-sibling}\n",
+                "flow-alias-target-secret-20261208",
+                "keep-alias-flow-sibling",
+            ),
+            (
+                "flow scalar anchor lookalike",
+                "deployment: architecture\n"
+                "source_value: &credential flow-scalar-shadow-secret-20261208\n"
+                "config: {description: harmless &credential decoy}\n"
+                "api_key: *credential\n"
+                "notes: keep-flow-description\n",
+                "flow-scalar-shadow-secret-20261208",
+                "description: harmless &credential decoy",
+            ),
+            (
+                "flow alias-key value alias target",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "secret_source: &s flow-alias-key-target-secret-20261208\n"
+                "config: {*k: *s, safe: keep-alias-key-value-sibling}\n",
+                "flow-alias-key-target-secret-20261208",
+                "keep-alias-key-value-sibling",
+            ),
+            (
+                "mismatched flow delimiters",
+                "deployment: architecture\n"
+                "credential_key: &k api_key\n"
+                "config: {broken: ] *k: malformed-flow-secret-20261208}\n"
+                "notes: tail-after-malformed-flow\n",
+                "malformed-flow-secret-20261208",
+                None,
+            ),
+            (
+                "invalid escape in explicit credential key",
+                "deployment: architecture\n"
+                '? "api_key\\q"\n'
+                ": malformed-escaped-key-secret-20261208\n"
+                "notes: keep-malformed-escape-sibling\n",
+                "malformed-escaped-key-secret-20261208",
+                "keep-malformed-escape-sibling",
+            ),
+            (
+                "colon-prefixed malformed scalar tail",
+                "deployment: architecture\n"
+                "api_key: |\n"
+                ": malformed-colon-tail-secret-20261208\n"
+                "notes: tail-after-colon-malformation\n",
+                "malformed-colon-tail-secret-20261208",
+                None,
+            ),
+            (
+                "valid sequence siblings after empty scalar",
+                "deployment: architecture\n"
+                "items:\n"
+                "  - api_key: |\n"
+                "  - notes: keep-valid-sequence-note\n"
+                "  - config: keep-valid-sequence-config\n",
+                None,
+                ("keep-valid-sequence-note", "keep-valid-sequence-config"),
+            ),
+            (
+                "negative credential identifier",
+                "deployment: architecture\n"
+                "not_a_secret: keep-negative-identifier\n"
+                "notes: keep-negative-identifier-sibling\n",
+                None,
+                ("not_a_secret: keep-negative-identifier", "keep-negative-identifier-sibling"),
+            ),
+        ]
+        for label, source, secret, preserved in fixtures:
+            with self.subTest(label=label):
+                rendered = _redact(source)
+                if secret:
+                    self.assertNotIn(secret, rendered)
+                if preserved:
+                    values = preserved if isinstance(preserved, tuple) else (preserved,)
+                    for value in values:
+                        self.assertIn(value, rendered)
+
+    @patch("workplace_memory.list_conversations")
+    @patch("workplace_memory.get_conversation")
+    def test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval(
+        self, get_conversation, list_conversations
+    ):
+        fixtures = [
+            (
+                "continuation-anchor",
+                "credential_key: &k\n"
+                "  api_key\n"
+                "*k: retrieval-continuation-anchor-secret-20261208\n"
+                "notes: keep-retrieval-continuation-anchor\n",
+                "retrieval-continuation-anchor-secret-20261208",
+                "keep-retrieval-continuation-anchor",
+            ),
+            (
+                "quoted-continuation-anchor",
+                "credential_key: &k\n"
+                '  "api_key"\n'
+                "*k: retrieval-quoted-continuation-anchor-secret-20261208\n"
+                "notes: keep-retrieval-quoted-continuation-anchor\n",
+                "retrieval-quoted-continuation-anchor-secret-20261208",
+                "keep-retrieval-quoted-continuation-anchor",
+            ),
+            (
+                "block-anchor",
+                "credential_key: &k |-\n"
+                "  api_key\n"
+                "*k: retrieval-block-anchor-secret-20261208\n"
+                "notes: keep-retrieval-block-anchor\n",
+                "retrieval-block-anchor-secret-20261208",
+                "keep-retrieval-block-anchor",
+            ),
+            (
+                "nested-flow",
+                "config: {api_key: {nested: retrieval-flow-nested-secret-20261208}, safe: keep-retrieval-flow-safe}\n",
+                "retrieval-flow-nested-secret-20261208",
+                "keep-retrieval-flow-safe",
+            ),
+            (
+                "alias-flow-value",
+                "source: &credential retrieval-flow-alias-target-secret-20261208\n"
+                "config: {api_key: *credential, safe: keep-retrieval-alias-flow-safe}\n",
+                "retrieval-flow-alias-target-secret-20261208",
+                "keep-retrieval-alias-flow-safe",
+            ),
+            (
+                "flow-scalar-shadow",
+                "source_value: &credential retrieval-flow-scalar-shadow-secret-20261208\n"
+                "config: {description: harmless &credential decoy}\n"
+                "api_key: *credential\n"
+                "notes: keep-retrieval-flow-description\n",
+                "retrieval-flow-scalar-shadow-secret-20261208",
+                ("keep-retrieval-flow-description", "description: harmless &credential decoy"),
+            ),
+            (
+                "flow-alias-key-value-target",
+                "credential_key: &k api_key\n"
+                "secret_source: &s retrieval-flow-alias-key-target-secret-20261208\n"
+                "config: {*k: *s, safe: keep-retrieval-alias-key-value-safe}\n",
+                "retrieval-flow-alias-key-target-secret-20261208",
+                "keep-retrieval-alias-key-value-safe",
+            ),
+            (
+                "mismatched-flow",
+                "credential_key: &k api_key\n"
+                "config: {broken: ] *k: retrieval-malformed-flow-secret-20261208}\n"
+                "notes: tail-after-malformed-flow\n",
+                "retrieval-malformed-flow-secret-20261208",
+                None,
+            ),
+            (
+                "invalid-explicit-escape",
+                '? "api_key\\q"\n'
+                ": retrieval-malformed-explicit-escape-secret-20261208\n"
+                "notes: keep-retrieval-explicit-escape-sibling\n",
+                "retrieval-malformed-explicit-escape-secret-20261208",
+                "keep-retrieval-explicit-escape-sibling",
+            ),
+            (
+                "malformed-colon-tail",
+                "api_key: |\n"
+                ": retrieval-malformed-colon-tail-secret-20261208\n"
+                "notes: tail-after-colon-malformation\n",
+                "retrieval-malformed-colon-tail-secret-20261208",
+                None,
+            ),
+        ]
+        list_conversations.return_value = [{"id": "project"}]
+        for label, content, secret, preserved in fixtures:
+            with self.subTest(label=label):
+                get_conversation.return_value = {
+                    "title": "Deployment architecture",
+                    "updated_at": "2026-12-08",
+                    "messages": [{
+                        "role": "user",
+                        "project_key": "my-ai-agent",
+                        "content": "deployment: architecture\n" + content
+                        + "\nDeployment architecture retrieval context.",
+                    }],
+                }
+                rendered = str(search_project_memory("deployment architecture"))
+                self.assertNotIn(secret, rendered)
+                if preserved:
+                    values = preserved if isinstance(preserved, tuple) else (preserved,)
+                    for value in values:
+                        self.assertIn(value, rendered)
+
+if __name__ == "__main__":
+    unittest.main()

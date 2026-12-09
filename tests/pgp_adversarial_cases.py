@@ -7,7 +7,7 @@ def _case(name, body, hidden=(), retained=(), public_material=None):
     public_block = (
         "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
         + baseline_public_material + "\n"
-        "-----END PGP PUBLIC KEY BLOCK-----\n"
+        + "-----END PGP PUBLIC KEY BLOCK-----\n"
     )
     prefix = (
         f"SAFE_PRE_{tag}\n"
@@ -199,9 +199,9 @@ def adversarial_pgp_fixtures():
     r2_marker = "Documentation prose mentions BEGIN PGP PUBLIC KEY BLOCK but is not armor."
     r2_body = (
         "-----BEGIN PGP PRIVATE KEY BLOCK-----\n" + r2_secret + "\n"
-        "-----END PGP PRIVATE KEY BLOCK-----\n"
+        + "-----END PGP PRIVATE KEY BLOCK-----\n"
         + r2_marker + "\n" + r2_later + "\n"
-        "-----END PGP PRIVATE KEY BLOCK-----\n"
+        + "-----END PGP PRIVATE KEY BLOCK-----\n"
     )
     cases.append(_case(
         "post-footer-r2-prose-begin-marker", r2_body,
@@ -225,9 +225,9 @@ def adversarial_pgp_fixtures():
         later = f"PGP_POST_FOOTER_{name.upper().replace('-', '_')}_LATER_SENTINEL"
         body = (
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n" + first + "\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + "-----END PGP PRIVATE KEY BLOCK-----\n"
             + example + later + "\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + "-----END PGP PRIVATE KEY BLOCK-----\n"
         )
         cases.append(_case(
             "post-footer-" + name, body,
@@ -244,9 +244,9 @@ def adversarial_pgp_fixtures():
         later = f"PGP_POST_FOOTER_{name.upper().replace('-', '_')}_LATER_SENTINEL"
         body = (
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n" + first + "\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + "-----END PGP PRIVATE KEY BLOCK-----\n"
             + malformed + "\n" + later + "\n"
-            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            + "-----END PGP PRIVATE KEY BLOCK-----\n"
         )
         cases.append(_case(
             "post-footer-" + name, body,
@@ -259,14 +259,14 @@ def adversarial_pgp_fixtures():
     public_material = "PGP_POST_FOOTER_VALID_PUBLIC_MATERIAL_PRESERVE_SENTINEL"
     public_block = (
         "-----BEGIN PGP PUBLIC KEY BLOCK-----\n" + public_material + "\n"
-        "-----END PGP PUBLIC KEY BLOCK-----\n"
+        + "-----END PGP PUBLIC KEY BLOCK-----\n"
     )
     orphan = "-----END PGP PRIVATE KEY BLOCK-----"
     cases.append(_case(
         "post-footer-valid-public-then-orphan-private-end",
         "-----BEGIN PGP PRIVATE KEY BLOCK-----\nPGP_VALID_PRIVATE_BEFORE_PUBLIC_SENTINEL\n"
         "-----END PGP PRIVATE KEY BLOCK-----\n" + public_block + orphan + "\n"
-        "PGP_ORPHAN_END_TAIL_SENTINEL\n",
+        + "PGP_ORPHAN_END_TAIL_SENTINEL\n",
         ("PGP_VALID_PRIVATE_BEFORE_PUBLIC_SENTINEL", orphan,
          "PGP_ORPHAN_END_TAIL_SENTINEL", "SAFE_TAIL_POST_FOOTER_VALID_PUBLIC_THEN_ORPHAN_PRIVATE_END"),
         (public_material, "-----BEGIN PGP PUBLIC KEY BLOCK-----",
@@ -285,13 +285,13 @@ def adversarial_pgp_fixtures():
     )
     independent_body = (
         "-----BEGIN PGP PRIVATE KEY BLOCK-----\n" + first + "\n"
-        "-----END PGP PRIVATE KEY BLOCK-----\nSAFE_BETWEEN_FIRST_AND_PUBLIC\n"
+        + "-----END PGP PRIVATE KEY BLOCK-----\nSAFE_BETWEEN_FIRST_AND_PUBLIC\n"
         + public_between
         + "SAFE_BETWEEN_PUBLIC_AND_SECOND\n"
-        "-----BEGIN PGP SECRET SUBKEY BLOCK-----\n" + second + "\n"
-        "-----END PGP SECRET SUBKEY BLOCK-----\nSAFE_BETWEEN_SECOND_AND_THIRD\n"
-        "-----BEGIN PGP PRIVATE KEY BLOCK-----\n" + third + "\n"
-        "-----END PGP PRIVATE KEY BLOCK-----\n"
+        + "-----BEGIN PGP SECRET SUBKEY BLOCK-----\n" + second + "\n"
+        + "-----END PGP SECRET SUBKEY BLOCK-----\nSAFE_BETWEEN_SECOND_AND_THIRD\n"
+        + "-----BEGIN PGP PRIVATE KEY BLOCK-----\n" + third + "\n"
+        + "-----END PGP PRIVATE KEY BLOCK-----\n"
     )
     cases.append(_case(
         "post-footer-independent-private-public-private-blocks",
@@ -311,7 +311,7 @@ def adversarial_pgp_fixtures():
         first = f"PGP_LINE_ENDING_{name.upper()}_FIRST_PRIVATE_SENTINEL"
         body = (
             "-----BEGIN PGP PRIVATE KEY BLOCK-----" + newline + first + newline
-            "-----END PGP PRIVATE KEY BLOCK-----" + newline
+            + "-----END PGP PRIVATE KEY BLOCK-----" + newline
             + "SAFE_BETWEEN_LINE_ENDING_BLOCKS" + newline
             + "-----BEGIN PGP SECRET KEY BLOCK----" + newline
             + f"PGP_LINE_ENDING_{name.upper()}_MALFORMED_LATER_SENTINEL" + newline

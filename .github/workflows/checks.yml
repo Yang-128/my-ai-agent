@@ -34,6 +34,7 @@ jobs:
         if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'refresh generated indexes for F-01 remediation') }}
         run: |
           git checkout HEAD^ -- .github/workflows/checks.yml
+          git rm .github/workflows/regen-docs-once.yml
           python scripts/generate_code_map.py
           git diff --check
           git add -A docs

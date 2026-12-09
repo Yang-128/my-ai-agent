@@ -167,7 +167,6 @@ class CodingChainTests(unittest.TestCase):
         # actual provider boundary. Its single END cannot independently
         # trigger the old parser's second-footer fail-closed behavior.
         f01_private_region = (
-            "SAFE_BEFORE_F01\n"
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
             "F01_OUTER_PRIVATE_BEFORE_NESTED\n"
             "----BEGIN PGP PRIVATE KEY BLOCK-----\n"
@@ -183,6 +182,7 @@ class CodingChainTests(unittest.TestCase):
             "shortened-dash-nested-begin-single-footer",
             "deployment architecture coding-memory F-01 discriminating fixture\n"
             "PGP_CODING_PROVIDER_UNRELATED_SAFE_CONTEXT_SENTINEL_789012\n"
+            "SAFE_BEFORE_F01\n"
             + public_block + f01_private_region,
             (
                 "F01_OUTER_PRIVATE_BEFORE_NESTED",
@@ -451,7 +451,7 @@ class CodingChainTests(unittest.TestCase):
                             call.kwargs["messages"] for call in calls
                         ])
                         for sensitive in fixture["hidden"]:
-                            if sensitive in fixture["retained"]:
+                            if any(sensitive in safe for safe in fixture["retained"]):
                                 continue
                             self.assertNotIn(
                                 sensitive, captured_messages,

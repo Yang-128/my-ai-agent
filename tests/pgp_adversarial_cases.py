@@ -74,7 +74,7 @@ def adversarial_pgp_fixtures():
                 f"type-{label.lower().replace(' ', '-')}-{case_name}",
                 block,
                 (secret, open_line, close_line),
-                (f"SAFE_TAIL_TYPE_{label.replace(' ', '_')}_{case_name}",),
+                (f"SAFE_TAIL_TYPE_{label.replace(' ', '_')}_{case_name.upper()}",),
             ))
 
     # Delimiter syntax, punctuation, whitespace, embedding and truncation.
@@ -237,7 +237,7 @@ def adversarial_pgp_fixtures():
 
     # Malformed public/private BEGIN lines do not authorize the later END.
     for name, malformed in (
-        ("malformed-public-begin", "----BEGIN PGP PUBLIC KEY BLOCK-----"),
+        ("malformed-public-begin", "----BEGIN PGP PUBLIC KEY BLOCK-----MALFORMED_PUBLIC_BEGIN_SENTINEL"),
         ("malformed-private-begin", "-----BEGIN PGP PRIVATE KEY BLOCK----"),
     ):
         first = f"PGP_POST_FOOTER_{name.upper().replace('-', '_')}_FIRST_SENTINEL"

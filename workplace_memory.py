@@ -2484,13 +2484,42 @@ def search_project_memory(query, *, issue_number=None, limit=5):
     }
 
 
-# PGP armor delimiters are parsed as lines rather than with a lazy body regex.
-# Candidate patterns also notice malformed delimiters so private material fails closed.
-_PGP_PRIVATE_BEGIN_CANDIDATE = re.compile(
-    r"-*B[\W_]*E[\W_]*G[\W_]*I[\W_]*N[\W_]*P[\W_]*G[\W_]*P[\W_]*(?:P[\W_]*R[\W_]*I[\W_]*V[\W_]*A[\W_]*T[\W_]*E|S[\W_]*E[\W_]*C[\W_]*R[\W_]*E[\W_]*T)[\W_]*(?:S[\W_]*U[\W_]*B[\W_]*K[\W_]*E[\W_]*Y|K[\W_]*E[\W_]*Y)[\W_]*B[\W_]*L[\W_]*O[\W_]*C[\W_]*K", re.I
+# PGP armor is scanned as a conservative line-oriented state machine.
+# Fuzzy candidates are deliberately broader than the supported delimiter grammar:
+# recognizable malformed private headers fail closed, while only complete,
+# standalone armor blocks can establish an independent structural boundary.
+def _pgp_fuzzy_word(word):
+    return r"[\W_]*".join(re.escape(char) for char in word)
+
+
+_PGP_BEGIN_WORD = _pgp_fuzzy_word("BEGIN")
+_PGP_PGP_WORD = _pgp_fuzzy_word("PGP")
+_PGP_PRIVATE_WORD_PREFIX = (
+    _pgp_fuzzy_word("PRIV") + r"(?:[\W_]*" + _pgp_fuzzy_word("ATE") + r")?"
 )
-_PGP_ANY_BEGIN_CANDIDATE = re.compile(r"(?<![A-Z0-9_])-*B[\W_]*E[\W_]*G[\W_]*I[\W_]*N(?=[\W_]*P[\W_]*G[\W_]*P)", re.I)
-_PGP_ANY_END_CANDIDATE = re.compile(r"(?<![A-Z0-9_])-*E[\W_]*N[\W_]*D(?=[\W_]*P[\W_]*G[\W_]*P)", re.I)
+_PGP_SECRET_WORD_PREFIX = (
+    _pgp_fuzzy_word("SECR") + r"(?:[\W_]*" + _pgp_fuzzy_word("ET") + r")?"
+)
+_PGP_KEY_WORD_PREFIX = _pgp_fuzzy_word("K") + r"(?:[\W_]*" + _pgp_fuzzy_word("EY") + r")?"
+_PGP_SUBKEY_WORD_PREFIX = (
+    _pgp_fuzzy_word("SUB") + r"(?:[\W_]*" + _pgp_fuzzy_word("KEY") + r")?"
+)
+_PGP_BLOCK_WORD_PREFIX = (
+    _pgp_fuzzy_word("B") + r"(?:[\W_]*" + _pgp_fuzzy_word("LOCK") + r")?"
+)
+_PGP_PRIVATE_BEGIN_CANDIDATE = re.compile(
+    r"-*" + _PGP_BEGIN_WORD + r"[\W_]*" + _PGP_PGP_WORD + r"[\W_]*(?:"
+    + _PGP_PRIVATE_WORD_PREFIX + "|" + _PGP_SECRET_WORD_PREFIX + r")"
+    + r"(?:[\W_]*(?:" + _PGP_SUBKEY_WORD_PREFIX + "|" + _PGP_KEY_WORD_PREFIX + r"))?"
+    + r"(?:[\W_]*" + _PGP_BLOCK_WORD_PREFIX + r")?(?=$|[\W_])",
+    re.I,
+)
+_PGP_ANY_BEGIN_CANDIDATE = re.compile(
+    r"-*" + _PGP_BEGIN_WORD + r"(?=[\W_]*" + _PGP_PGP_WORD + r")", re.I
+)
+_PGP_ANY_END_CANDIDATE = re.compile(
+    r"-*" + _pgp_fuzzy_word("END") + r"(?=[\W_]*" + _PGP_PGP_WORD + r")", re.I
+)
 _PGP_PRIVATE_OPEN_LINE = re.compile(
     r"[ \t]*-----BEGIN[ \t]+PGP[ \t]+"
     r"(?P<kind>PRIVATE|SECRET)[ \t]+"
@@ -2503,17 +2532,19 @@ _PGP_PRIVATE_CLOSE_LINE = re.compile(
     r"(?P<variant>SUB[ \t]*KEY|KEY)[ \t]+BLOCK-----[ \t]*",
     re.I,
 )
+_PGP_PUBLIC_OPEN_LINE = re.compile(
+    r"[ \t]*-----BEGIN[ \t]+PGP[ \t]+PUBLIC[ \t]+KEY[ \t]+BLOCK-----[ \t]*",
+    re.I,
+)
+_PGP_PUBLIC_CLOSE_LINE = re.compile(
+    r"[ \t]*-----END[ \t]+PGP[ \t]+PUBLIC[ \t]+KEY[ \t]+BLOCK-----[ \t]*",
+    re.I,
+)
+_PGP_REDACTION = "[REDACTED_PRIVATE_KEY]"
 
 
-def _redact_pgp_private_key_armor(value):
-    """Redact private/secret PGP armor; ambiguous structures fail closed.
-
-    Delimiters occupy their own line. ASCII spaces and tabs are accepted for
-    indentation, token separators, and trailing whitespace. LF, CRLF and bare
-    CR line endings are supported. Nested armor, mismatched or malformed
-    footers, repeated footers before a fresh BEGIN, and missing footers redact
-    from the private BEGIN through EOF.
-    """
+def _pgp_line_spans(value):
+    """Return (content start, content end, physical line end) for CR/LF input."""
     spans = []
     line_start = 0
     while line_start < len(value):
@@ -2528,69 +2559,212 @@ def _redact_pgp_private_key_armor(value):
                 line_end += 1
         spans.append((line_start, content_end, line_end))
         line_start = line_end
+    return spans
+
+
+def _pgp_markdown_fenced_lines(value, spans):
+    """Mark fenced Markdown example lines so they cannot authorize armor boundaries."""
+    fenced = set()
+    active_char = None
+    active_length = 0
+    for index, (start, content_end, _) in enumerate(spans):
+        line = value[start:content_end]
+        stripped = line.lstrip(" \t")
+        marker = re.match(r"^[ \t]{0,3}(~{3,})", line)
+        if stripped.startswith(chr(96) * 3):
+            ticks = len(stripped) - len(stripped.lstrip(chr(96)))
+            marker_char, marker_length = chr(96), ticks
+        elif marker:
+            marker_char, marker_length = "~", len(marker.group(1))
+        else:
+            marker_char, marker_length = None, 0
+        if active_char is not None:
+            fenced.add(index)
+            if marker_char == active_char and marker_length >= active_length:
+                active_char = None
+                active_length = 0
+        elif marker_char is not None:
+            fenced.add(index)
+            active_char = marker_char
+            active_length = marker_length
+    return fenced
+
+
+def _pgp_candidate_lines(pattern, value, spans):
+    """Map fuzzy delimiter candidates to the physical line where each starts."""
+    starts = [span[0] for span in spans]
+    found = {}
+    for match in pattern.finditer(value):
+        if not starts:
+            break
+        line_index = bisect_right(starts, match.start()) - 1
+        found.setdefault(line_index, []).append(match)
+    return found
+
+
+def _pgp_expected(opening):
+    """Return the normalized armor identity for a supported opener."""
+    if opening.re is _PGP_PRIVATE_OPEN_LINE:
+        return (
+            "private",
+            opening.group("kind").casefold(),
+            opening.group("variant").replace(" ", "").replace("\t", "").casefold(),
+        )
+    return ("public", "public", "key")
+
+
+def _pgp_footer_identity(line):
+    """Return a normalized footer identity, or None for a non-footer line."""
+    footer = _PGP_PRIVATE_CLOSE_LINE.fullmatch(line)
+    if footer is not None:
+        return (
+            "private",
+            footer.group("kind").casefold(),
+            footer.group("variant").replace(" ", "").replace("\t", "").casefold(),
+        )
+    if _PGP_PUBLIC_CLOSE_LINE.fullmatch(line) is not None:
+        return ("public", "public", "key")
+    return None
+
+
+def _pgp_parse_independent_armor(
+    value, spans, index, begin_lines, end_lines, fenced_lines
+):
+    """Validate one complete, non-nested standalone PGP armor block."""
+    if index in fenced_lines:
+        return None
+    start, content_end, _ = spans[index]
+    line = value[start:content_end]
+    opening = _PGP_PRIVATE_OPEN_LINE.fullmatch(line)
+    if opening is None:
+        opening = _PGP_PUBLIC_OPEN_LINE.fullmatch(line)
+    if opening is None:
+        return None
+
+    expected = _pgp_expected(opening)
+    for body_index in range(index + 1, len(spans)):
+        body_start, body_content_end, _ = spans[body_index]
+        body_line = value[body_start:body_content_end]
+        # A nested BEGIN, even for public armor, invalidates this structure.
+        if body_index in begin_lines:
+            return None
+        if body_index in end_lines:
+            if _pgp_footer_identity(body_line) != expected:
+                return None
+            return body_index
+    return None
+
+
+def _redact_pgp_private_key_armor(value):
+    """Redact private/secret PGP armor; ambiguous structures fail closed.
+
+    Supported complete delimiters occupy their own physical line. ASCII spaces
+    and tabs are accepted for indentation and token separators; LF, CRLF and
+    bare CR line endings are supported. Recognizable malformed or truncated
+    private headers, embedded openers, nested armor, malformed/mismatched
+    footers, orphan/repeated footers, and unterminated private blocks fail
+    closed from the affected header/footer line (or the enclosing private
+    opener) through EOF. A later BEGIN-like phrase is not a boundary: only a
+    separately validated complete public or private armor block can establish
+    one. This is a delimiter sanitizer, not arbitrary-secret detection.
+    """
+    spans = _pgp_line_spans(value)
+    if not spans:
+        return value
+
+    lines = [value[start:content_end] for start, content_end, _ in spans]
+    fenced_lines = _pgp_markdown_fenced_lines(value, spans)
+    begin_lines = _pgp_candidate_lines(_PGP_ANY_BEGIN_CANDIDATE, value, spans)
+    end_lines = _pgp_candidate_lines(_PGP_ANY_END_CANDIDATE, value, spans)
+    private_candidates = _pgp_candidate_lines(
+        _PGP_PRIVATE_BEGIN_CANDIDATE, value, spans
+    )
+
+    malformed_private_lines = set()
+    for line_index in private_candidates:
+        if _PGP_PRIVATE_OPEN_LINE.fullmatch(lines[line_index]) is None:
+            malformed_private_lines.add(line_index)
 
     output = []
     cursor = 0
     index = 0
-    replacement = "[REDACTED_PRIVATE_KEY]"
     while index < len(spans):
-        start, content_end, _ = spans[index]
-        line = value[start:content_end]
-        candidate = _PGP_PRIVATE_BEGIN_CANDIDATE.search(line)
-        if candidate is None:
-            index += 1
+        line_start, content_end, line_end = spans[index]
+        line = lines[index]
+
+        # A malformed private opener invalidates everything from the start of
+        # its physical header line, never just the suffix after the candidate.
+        if index in malformed_private_lines:
+            output.append(value[cursor:line_start])
+            output.append(_PGP_REDACTION)
+            return "".join(output)
+
+        private_opening = _PGP_PRIVATE_OPEN_LINE.fullmatch(line)
+        if private_opening is not None:
+            parsed_close = _pgp_parse_independent_armor(
+                value, spans, index, begin_lines, end_lines, fenced_lines
+            )
+            if parsed_close is None or _pgp_expected(private_opening)[0] != "private":
+                output.append(value[cursor:line_start])
+                output.append(_PGP_REDACTION)
+                return "".join(output)
+
+            # Do not finalize this footer while a second END appears before a
+            # separately validated armor block. BEGIN PGP in prose, quotes or
+            # fenced examples is not a structural boundary.
+            ambiguous_footer = False
+            for later_index in range(parsed_close + 1, len(spans)):
+                if later_index in fenced_lines:
+                    continue
+                if later_index in end_lines:
+                    ambiguous_footer = True
+                    break
+                later_start, later_content_end, _ = spans[later_index]
+                later_line = value[later_start:later_content_end]
+                if (
+                    _PGP_PRIVATE_OPEN_LINE.fullmatch(later_line) is not None
+                    or _PGP_PUBLIC_OPEN_LINE.fullmatch(later_line) is not None
+                ):
+                    if _pgp_parse_independent_armor(
+                        value, spans, later_index, begin_lines, end_lines, fenced_lines
+                    ) is not None:
+                        break
+
+            if ambiguous_footer:
+                output.append(value[cursor:line_start])
+                output.append(_PGP_REDACTION)
+                return "".join(output)
+
+            close_start, close_content_end, close_line_end = spans[parsed_close]
+            output.append(value[cursor:line_start])
+            output.append(_PGP_REDACTION)
+            output.append(value[close_content_end:close_line_end])
+            cursor = close_line_end
+            index = parsed_close + 1
             continue
 
-        armor_start = start + candidate.start()
-        opening = _PGP_PRIVATE_OPEN_LINE.fullmatch(line)
-        if opening is None:
-            return "".join(output) + value[cursor:armor_start] + replacement
-        expected = (
-            opening.group("kind").casefold(),
-            opening.group("variant").replace(" ", "").replace("\t", "").casefold(),
-        )
-
-        closing_index = None
-        for body_index in range(index + 1, len(spans)):
-            body_start, body_content_end, _ = spans[body_index]
-            body_line = value[body_start:body_content_end]
-            if _PGP_ANY_BEGIN_CANDIDATE.search(body_line):
-                return "".join(output) + value[cursor:armor_start] + replacement
-            end_candidate = _PGP_ANY_END_CANDIDATE.search(body_line)
-            if end_candidate is None:
-                continue
-            footer = _PGP_PRIVATE_CLOSE_LINE.fullmatch(body_line)
-            if footer is None:
-                return "".join(output) + value[cursor:armor_start] + replacement
-            actual = (
-                footer.group("kind").casefold(),
-                footer.group("variant").replace(" ", "").replace("\t", "").casefold(),
+        # Preserve only complete standalone public armor. An incomplete or
+        # quoted public marker cannot authorize a later private END.
+        if (
+            index not in fenced_lines
+            and _PGP_PUBLIC_OPEN_LINE.fullmatch(line) is not None
+        ):
+            parsed_public_close = _pgp_parse_independent_armor(
+                value, spans, index, begin_lines, end_lines, fenced_lines
             )
-            if actual != expected:
-                return "".join(output) + value[cursor:armor_start] + replacement
-            closing_index = body_index
-            break
-        if closing_index is None:
-            return "".join(output) + value[cursor:armor_start] + replacement
+            if parsed_public_close is not None:
+                index = parsed_public_close + 1
+                continue
 
-        # A second footer before any fresh BEGIN is evidence of a premature END.
-        for later_index in range(closing_index + 1, len(spans)):
-            later_start, later_content_end, _ = spans[later_index]
-            later_line = value[later_start:later_content_end]
-            next_begin = _PGP_ANY_BEGIN_CANDIDATE.search(later_line)
-            next_end = _PGP_ANY_END_CANDIDATE.search(later_line)
-            if next_end is not None and (
-                next_begin is None or next_end.start() < next_begin.start()
-            ):
-                return "".join(output) + value[cursor:armor_start] + replacement
-            if next_begin is not None:
-                break
+        # An END outside a validated private block is an orphan or malformed
+        # footer. Start redaction on its physical line, retaining earlier
+        # independently completed and already-redacted structures.
+        if index not in fenced_lines and index in end_lines:
+            output.append(value[cursor:line_start])
+            output.append(_PGP_REDACTION)
+            return "".join(output)
 
-        _, close_content_end, close_line_end = spans[closing_index]
-        output.append(value[cursor:armor_start])
-        output.append(replacement)
-        output.append(value[close_content_end:close_line_end])
-        cursor = close_line_end
-        index = closing_index + 1
+        index += 1
+
     output.append(value[cursor:])
     return "".join(output)

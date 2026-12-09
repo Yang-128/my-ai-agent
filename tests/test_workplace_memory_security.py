@@ -4,6 +4,7 @@ from functools import wraps
 from unittest.mock import patch
 
 from workplace_memory import _redact, _snippet, search_project_memory
+from pgp_adversarial_cases import adversarial_pgp_fixtures
 
 
 def with_project_memory_row_adapter(test_method):
@@ -3825,6 +3826,97 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertIn("[REDACTED_PRIVATE_KEY]", f01_serialized)
         for sentinel in f01_private_sentinels:
             self.assertNotIn(sentinel, f01_serialized)
+
+
+    def _assert_pgp_fixture_retrieval_boundaries(self, selected):
+        for fixture in selected:
+            with self.subTest(pgp_fixture=fixture["name"]):
+                source = fixture["content"]
+                redacted = _redact(source)
+                excerpt = _snippet(source, ["adversarial", "architecture"])
+                with patch(
+                    "workplace_memory.list_project_memory_messages",
+                    return_value=[{
+                        "conversation_id": "pgp-adversarial-" + fixture["name"],
+                        "role": "user",
+                        "content": source,
+                        "created_at": "2026-12-08T20:00:00+00:00",
+                    }],
+                ):
+                    result = search_project_memory("adversarial architecture")
+                rendered = repr(result)
+                serialized = json.dumps(result, ensure_ascii=False)
+
+                self.assertTrue(result["results"], fixture["name"])
+                self.assertIn("[REDACTED_PRIVATE_KEY]", redacted)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", excerpt + serialized)
+                for safe in fixture["retained"]:
+                    self.assertIn(safe, redacted)
+                for sensitive in fixture["hidden"]:
+                    if sensitive in fixture["retained"]:
+                        continue
+                    for boundary, value in (
+                        ("_redact", redacted),
+                        ("_snippet", excerpt),
+                        ("repr", rendered),
+                        ("json", serialized),
+                    ):
+                        self.assertNotIn(
+                            sensitive, value,
+                            f"{fixture['name']} leaked at {boundary}",
+                        )
+                    if sensitive not in fixture["retained"]:
+                        self.assertEqual(
+                            _snippet(source, [sensitive.casefold()]), "",
+                            f"{fixture['name']} remained searchable at _snippet",
+                        )
+                if fixture["public_material"]:
+                    self.assertIn(fixture["public_material"], redacted)
+                    self.assertIn(fixture["public_material"], serialized)
+                for safe in fixture["retained"]:
+                    self.assertIn(safe, serialized)
+
+    def test_pgp_adversarial_private_key_types_at_all_retrieval_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("type-")
+        ]
+        self._assert_pgp_fixture_retrieval_boundaries(fixtures)
+
+    def test_pgp_adversarial_delimiter_and_truncated_header_matrix_at_all_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("delimiter-")
+        ]
+        self._assert_pgp_fixture_retrieval_boundaries(fixtures)
+
+    def test_pgp_adversarial_nested_armor_matrix_at_all_retrieval_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("nested-")
+        ]
+        self._assert_pgp_fixture_retrieval_boundaries(fixtures)
+
+    def test_pgp_adversarial_end_delimiter_matrix_at_all_retrieval_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("end-")
+        ]
+        self._assert_pgp_fixture_retrieval_boundaries(fixtures)
+
+    def test_pgp_adversarial_post_footer_boundary_matrix_at_all_retrieval_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("post-footer-")
+        ]
+        self._assert_pgp_fixture_retrieval_boundaries(fixtures)
+
+    def test_pgp_adversarial_line_ending_and_ordering_matrix_at_all_retrieval_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("ordering-")
+        ]
+        self._assert_pgp_fixture_retrieval_boundaries(fixtures)
 
 
 if __name__ == "__main__":

@@ -4,14 +4,14 @@
 - Corrected only the footer-candidate condition: END candidates are eligible to authorize a boundary only when their physical line is not in `fenced_lines`. The parser continues scanning after a fenced candidate for a legitimate non-fenced matching footer. If none exists, the existing enclosing parser fails closed from the private opener through EOF. No delimiter grammar, public-key handling, lone-END behavior, or F-01 logic was changed.
 - Added a distinct shared adversarial fixture for the exact unterminated reproducer (including both private sentinels and no safe suffix after EOF):
 
-  ```text
+  ````text
   -----BEGIN PGP PRIVATE KEY BLOCK-----
   PRIVATE_SENTINEL_BEFORE_FENCE
   ```text
   -----END PGP PRIVATE KEY BLOCK-----
   ```
   PRIVATE_SENTINEL_AFTER_FENCED_END
-  ```
+  ````
 
 - Added further fixtures for a fenced END followed by a legitimate non-fenced footer, multiple fenced END candidates, indented backtick/tilde fences, and LF, CRLF, and bare-CR variants. The cases preserve valid public-key material, unrelated surrounding context, and post-block safe text only after a valid footer. Existing ordinary private-key delimiter, F-01, and earlier PGP adversarial cases remain unchanged.
 - Retrieval evidence: the shared post-footer regression matrix passed the exact reproducer and all new cases through `_redact()`, `_snippet()`, `search_project_memory()`, `repr()`, and JSON serialization. The private sentinels and fenced delimiters were absent; valid public armor and the expected safe surrounding context remained.

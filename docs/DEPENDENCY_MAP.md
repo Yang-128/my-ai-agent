@@ -185,6 +185,10 @@
 
 - `mcp_client`
 
+### `tests/pgp_adversarial_cases.py`
+
+- No imports of other local Python modules detected.
+
 ### `tests/test_calculations.py`
 
 - `calculations`
@@ -218,6 +222,7 @@
 - `coding_agent`
 - `coding_chain`
 - `coding_checkpoints`
+- `pgp_adversarial_cases`
 - `terminal_runner`
 
 ### `tests/test_coding_external.py`
@@ -322,6 +327,7 @@
 
 ### `tests/test_workplace_memory_security.py`
 
+- `pgp_adversarial_cases`
 - `workplace_memory`
 
 ### `tool_loading.py`

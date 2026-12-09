@@ -2648,7 +2648,7 @@ def _pgp_parse_independent_armor(
         # A nested BEGIN, even for public armor, invalidates this structure.
         if body_index in begin_lines:
             return None
-        if body_index in end_lines:
+        if body_index in end_lines and body_index not in fenced_lines:
             if _pgp_footer_identity(body_line) != expected:
                 return None
             return body_index

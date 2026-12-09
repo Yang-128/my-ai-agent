@@ -1,7 +1,7 @@
 """Shared adversarial PGP fixtures for retrieval and provider-boundary tests."""
 
 
-def _case(name, body, hidden=(), retained=(), public_material=None):
+def _case(name, body, hidden=(), retained=(), public_material=None, include_safe_tail=True):
     tag = name.upper().replace("-", "_")
     baseline_public_material = f"PGP_BASELINE_PUBLIC_MATERIAL_{tag}_PRESERVE_SENTINEL"
     public_block = (
@@ -15,7 +15,7 @@ def _case(name, body, hidden=(), retained=(), public_material=None):
         f"SAFE_UNRELATED_CONTEXT_{tag}\n"
         + public_block
     )
-    tail = f"\nSAFE_TAIL_{tag}\n"
+    tail = f"\nSAFE_TAIL_{tag}\n" if include_safe_tail else ""
     return {
         "name": name,
         "content": prefix + body + tail,
@@ -233,6 +233,102 @@ def adversarial_pgp_fixtures():
             "post-footer-" + name, body,
             ("-----BEGIN PGP PRIVATE KEY BLOCK-----", first, later,
              "-----END PGP PRIVATE KEY BLOCK-----"),
+        ))
+
+    # PGP-R5: Markdown-fenced END candidates are examples, not armor boundaries.
+    r5_opening = "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+    r5_footer = "-----END PGP PRIVATE KEY BLOCK-----"
+    r5_exact_before = "PGP_R5_EXACT_PRIVATE_BEFORE_FENCE_SENTINEL"
+    r5_exact_after = "PGP_R5_EXACT_PRIVATE_AFTER_FENCED_END_SENTINEL"
+    r5_fence_open = "```text"
+    r5_fence_close = "```"
+    r5_exact_body = (
+        r5_opening + "\n" + r5_exact_before + "\n"
+        + r5_fence_open + "\n" + r5_footer + "\n"
+        + r5_fence_close + "\n" + r5_exact_after + "\n"
+    )
+    cases.append(_case(
+        "post-footer-fenced-end-exact-reproducer-no-valid-footer",
+        r5_exact_body,
+        (r5_opening, r5_exact_before, r5_fence_open, r5_footer,
+         r5_fence_close, r5_exact_after),
+        include_safe_tail=False,
+    ))
+
+    r5_valid_before = "PGP_R5_VALID_FOOTER_PRIVATE_BEFORE_FENCE_SENTINEL"
+    r5_valid_after = "PGP_R5_VALID_FOOTER_PRIVATE_AFTER_FENCED_END_SENTINEL"
+    r5_safe_after = "SAFE_AFTER_PGP_R5_LEGITIMATE_NONFENCED_FOOTER"
+    r5_valid_body = (
+        r5_opening + "\n" + r5_valid_before + "\n"
+        + r5_fence_open + "\n" + r5_footer + "\n"
+        + r5_fence_close + "\n" + r5_valid_after + "\n"
+        + r5_footer + "\n" + r5_safe_after + "\n"
+    )
+    cases.append(_case(
+        "post-footer-fenced-end-followed-by-valid-footer",
+        r5_valid_body,
+        (r5_opening, r5_valid_before, r5_fence_open, r5_footer,
+         r5_fence_close, r5_valid_after),
+        (r5_safe_after,),
+    ))
+
+    r5_multiple_before = "PGP_R5_MULTIPLE_FENCED_END_PRIVATE_SENTINEL"
+    r5_multiple_after = "PGP_R5_MULTIPLE_FENCED_END_POSTFENCE_PRIVATE_SENTINEL"
+    r5_multiple_safe = "SAFE_AFTER_PGP_R5_MULTIPLE_FENCED_END_CANDIDATES"
+    r5_tilde_open = "  ~~~vbnet"
+    r5_tilde_close = "  ~~~"
+    r5_multiple_body = (
+        r5_opening + "\n" + r5_multiple_before + "\n"
+        + r5_fence_open + "\n" + r5_footer + "\n" + r5_fence_close + "\n"
+        + "SAFE_BETWEEN_PGP_R5_FENCED_EXAMPLES\n"
+        + r5_tilde_open + "\n  " + r5_footer + "\n" + r5_tilde_close + "\n"
+        + r5_multiple_after + "\n" + r5_footer + "\n"
+        + r5_multiple_safe + "\n"
+    )
+    cases.append(_case(
+        "post-footer-fenced-end-multiple-candidates",
+        r5_multiple_body,
+        (r5_opening, r5_multiple_before, r5_fence_open, r5_footer,
+         r5_fence_close, r5_tilde_open, r5_tilde_close, r5_multiple_after),
+        (r5_multiple_safe,),
+    ))
+
+    r5_indented_before = "PGP_R5_INDENTED_FENCED_END_PRIVATE_SENTINEL"
+    r5_indented_after = "PGP_R5_INDENTED_FENCED_END_POSTFENCE_PRIVATE_SENTINEL"
+    r5_indented_safe = "SAFE_AFTER_PGP_R5_INDENTED_FENCED_END"
+    r5_indented_open = "  ```text"
+    r5_indented_close = "  ```"
+    r5_indented_body = (
+        r5_opening + "\n" + r5_indented_before + "\n"
+        + r5_indented_open + "\n  " + r5_footer + "\n"
+        + r5_indented_close + "\n" + r5_indented_after + "\n"
+        + r5_footer + "\n" + r5_indented_safe + "\n"
+    )
+    cases.append(_case(
+        "post-footer-fenced-end-indented-delimiters",
+        r5_indented_body,
+        (r5_opening, r5_indented_before, r5_indented_open, r5_footer,
+         r5_indented_close, r5_indented_after),
+        (r5_indented_safe,),
+    ))
+
+    # The same fenced-END/legitimate-footer sequence must work for each supported
+    # physical line ending, including bare CR.
+    for name, newline in (("lf", "\n"), ("crlf", "\r\n"), ("bare-cr", "\r")):
+        before = f"PGP_R5_LINE_ENDING_{name.upper()}_PRIVATE_SENTINEL"
+        after = f"PGP_R5_LINE_ENDING_{name.upper()}_POSTFENCE_PRIVATE_SENTINEL"
+        safe = f"SAFE_AFTER_PGP_R5_LINE_ENDING_{name.upper()}_FOOTER"
+        body = (
+            r5_opening + newline + before + newline + r5_fence_open + newline
+            + r5_footer + newline + r5_fence_close + newline + after + newline
+            + r5_footer + newline + safe + newline
+        )
+        cases.append(_case(
+            "post-footer-fenced-end-line-ending-" + name,
+            body,
+            (r5_opening, before, r5_fence_open, r5_footer,
+             r5_fence_close, after),
+            (safe,),
         ))
 
     # Malformed public/private BEGIN lines do not authorize the later END.

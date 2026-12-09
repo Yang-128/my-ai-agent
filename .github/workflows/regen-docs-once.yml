@@ -1,0 +1,32 @@
+name: One-time generated index refresh
+
+on:
+  push:
+    branches:
+      - integration/workplace-memory-b2-01
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-generated-indexes:
+    if: github.ref == 'refs/heads/integration/workplace-memory-b2-01'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/workplace-memory-b2-01
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Regenerate indexes and remove temporary workflow
+        run: |
+          git rm .github/workflows/regen-docs-once.yml
+          python scripts/generate_code_map.py
+          git diff --check
+          git add -A docs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: regenerate repository indexes for F-01 remediation"
+          git push origin HEAD:integration/workplace-memory-b2-01

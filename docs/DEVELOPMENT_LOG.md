@@ -1,3 +1,26 @@
+## 2026-12-09 — Remediate PGP-R5 fenced END credential disclosure
+
+- Root cause: `_pgp_parse_independent_armor()` treated every END-like physical line as a possible armor footer, even when Markdown fence tracking had classified that line as example text. A canonical `-----END PGP PRIVATE KEY BLOCK-----` inside an open fenced block could therefore close an otherwise unterminated private-key block and allow following private material to survive redaction.
+- Corrected only the footer-candidate condition: END candidates are eligible to authorize a boundary only when their physical line is not in `fenced_lines`. The parser continues scanning after a fenced candidate for a legitimate non-fenced matching footer. If none exists, the existing enclosing parser fails closed from the private opener through EOF. No delimiter grammar, public-key handling, lone-END behavior, or F-01 logic was changed.
+- Added a distinct shared adversarial fixture for the exact unterminated reproducer (including both private sentinels and no safe suffix after EOF):
+
+  ```text
+  -----BEGIN PGP PRIVATE KEY BLOCK-----
+  PRIVATE_SENTINEL_BEFORE_FENCE
+  ```text
+  -----END PGP PRIVATE KEY BLOCK-----
+  ```
+  PRIVATE_SENTINEL_AFTER_FENCED_END
+  ```
+
+- Added further fixtures for a fenced END followed by a legitimate non-fenced footer, multiple fenced END candidates, indented backtick/tilde fences, and LF, CRLF, and bare-CR variants. The cases preserve valid public-key material, unrelated surrounding context, and post-block safe text only after a valid footer. Existing ordinary private-key delimiter, F-01, and earlier PGP adversarial cases remain unchanged.
+- Retrieval evidence: the shared post-footer regression matrix passed the exact reproducer and all new cases through `_redact()`, `_snippet()`, `search_project_memory()`, `repr()`, and JSON serialization. The private sentinels and fenced delimiters were absent; valid public armor and the expected safe surrounding context remained.
+- Provider-boundary evidence: `test_full_pgp_adversarial_matrix_is_absent_from_real_provider_prompt_messages` passed. The fixture matrix traverses `run_chain() → run_issue() → chat.completions.create()`; assertions inspect the actual captured mocked provider `messages` payload and require private sentinels to be absent while public-key material, safe context, and the untrusted-memory label remain. This is mocked provider-message construction, not live provider inference.
+- Checkpoint cleanup: each provider-boundary fixture deletes its deterministic checkpoint in `finally` and asserts the checkpoint path no longer exists. The full coding-chain tests, including protected checkpoint, resume, base identity, and authorization/opt-in coverage, passed.
+- Validation on implementation/test HEAD `4653c2aac3f49a8d7a82766fb63cbfcbb192a7ee`: push run [#48395004673](https://github.com/Yang-128/my-ai-agent/actions/runs/48395004673) and pull-request run [#48395015247](https://github.com/Yang-128/my-ai-agent/actions/runs/48395015247) both completed successfully on that exact SHA. Each focused workplace-memory security suite reported **98 tests, OK**; each full `python scripts/check.py` run reported **356 tests, OK**. Both normal workflow runs executed `scripts/generate_code_map.py` twice and passed `git diff --exit-code` after each pass for `docs/REPOSITORY_MAP.md`, `docs/DEPENDENCY_MAP.md`, `docs/FUNCTION_INDEX.md`, and `docs/FEATURE_CODE_MAP.md` (129 indexed files). The actual retrieval and provider-boundary PGP regressions passed in both runs.
+- Existing project isolation, exact project-key filtering, internal projection restrictions, retry attachment snapshot checks, conflict handling, default-off/explicit memory opt-in, independent authorization, untrusted-history handling, bounded retrieval, and checkpoint regressions remain in the full test suite. The implementation changes only `workplace_memory.py` plus shared PGP fixtures; no authorization, persistence, workflow, or CI checks were changed.
+- Independent self-review confirmed fenced END lines are skipped rather than accepted; scanning reaches a later legitimate footer when present; absent a legitimate footer, redaction reaches EOF; public armor and safe text after validated boundaries remain preservable; F-01 fixtures and assertions are unchanged. No live provider inference or Docker runtime-isolation test is claimed. PR #161 remains open and unmerged pending Agent B's independent final integrated security review.
+
 ## 2026-12-08 — Comprehensive F-01 PGP delimiter and boundary remediation
 
 - Replaced the prior post-footer lookahead heuristic with an explicit line-oriented armor scanner. A textual `BEGIN PGP` occurrence in ordinary prose, quoted documentation, or a Markdown fenced example no longer establishes a structural boundary. A boundary is accepted only after a complete independently structured public/private armor block validates, and scanning continues after valid public armor rather than stopping at its BEGIN line.

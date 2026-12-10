@@ -4433,6 +4433,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 actual = fenced | indented
 
                 expected = set()
+                source_lines = source.splitlines()
                 document = CommonMarkParser().parse(source)
                 for node, entering in document.walker():
                     if (
@@ -4442,7 +4443,18 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     ):
                         first_line = node.sourcepos[0][0]
                         last_line = node.sourcepos[1][0]
-                        expected.update(range(first_line - 1, last_line))
+                        # The legacy reference AST includes trailing blank
+                        # separators in some code-block source ranges, while
+                        # markdown-it-py excludes them. They contain no
+                        # delimiter candidate, so compare substantive lines.
+                        expected.update(
+                            line_index
+                            for line_index in range(first_line - 1, last_line)
+                            if (
+                                line_index < len(source_lines)
+                                and source_lines[line_index].strip(" \\t")
+                            )
+                        )
 
                 self.assertEqual(
                     actual,

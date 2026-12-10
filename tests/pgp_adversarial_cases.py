@@ -743,4 +743,109 @@ def adversarial_pgp_fixtures():
         ("SAFE_CONTEXT_BETWEEN_VALID_BLOCKS", "SAFE_CONTEXT_AFTER_VALID_BLOCKS"),
     ))
 
+    # H-02: a new ordered-list sibling can begin another first-block
+    # indented code block immediately after the previous item's code block.
+    h02_before = "PGP_MARKDOWN_H02_PRIVATE_BEFORE_SENTINEL"
+    h02_after = "PGP_MARKDOWN_H02_PRIVATE_AFTER_FOOTER_SENTINEL"
+    h02_footer = "-----END PGP PRIVATE KEY BLOCK-----"
+    h02_body = (
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+        + h02_before + "\\n\\n"
+        "1.     first ordered-list item starts with indented code\\n"
+        "       PGP_MARKDOWN_H02_FIRST_ITEM_CODE_SENTINEL\\n"
+        "2.     second ordered-list sibling starts with indented code\\n"
+        "       " + h02_footer + "\\n"
+        "       " + h02_after
+    )
+    cases.append(_case(
+        "markdown-h02-ordered-list-sibling-transition",
+        h02_body,
+        ("-----BEGIN PGP PRIVATE KEY BLOCK-----", h02_before,
+         "PGP_MARKDOWN_H02_FIRST_ITEM_CODE_SENTINEL",
+         h02_footer, h02_after),
+        include_safe_tail=False,
+    ))
+
+    # H-03: a heading valid only inside nested list containers is a block
+    # boundary; the following indented code block must not supply an armor END.
+    h03_before = "PGP_MARKDOWN_H03_PRIVATE_BEFORE_SENTINEL"
+    h03_after = "PGP_MARKDOWN_H03_PRIVATE_AFTER_FOOTER_SENTINEL"
+    h03_footer = "-----END PGP PRIVATE KEY BLOCK-----"
+    h03_body = (
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+        + h03_before + "\\n\\n"
+        "- parent list item\\n"
+        "  - nested child item\\n"
+        "    # nested heading\\n"
+        "        " + h03_footer + "\\n"
+        "        " + h03_after
+    )
+    cases.append(_case(
+        "markdown-h03-nested-heading-followed-by-code",
+        h03_body,
+        ("-----BEGIN PGP PRIVATE KEY BLOCK-----", h03_before,
+         h03_footer, h03_after),
+        include_safe_tail=False,
+    ))
+
+    # Deterministic adversarial coverage for ordered-list sibling changes:
+    # marker number and width may change, the delimiter may change, and
+    # intervening blank lines may make the list loose without changing the
+    # CommonMark classification of either first-block code chunk.
+    ordered_pairs = (
+        ("1.", "9."),
+        ("10.", "2."),
+        ("123456789.", "1."),
+        ("0)", "8)"),
+        ("1.", "2)"),
+    )
+    for case_index, (first_marker, second_marker) in enumerate(ordered_pairs):
+        tag = f"ORDERED_{case_index}_{first_marker.replace('.', 'DOT').replace(')', 'PAREN')}_{second_marker.replace('.', 'DOT').replace(')', 'PAREN')}"
+        before = f"PGP_MARKDOWN_{tag}_PRIVATE_BEFORE_SENTINEL"
+        first_code = f"PGP_MARKDOWN_{tag}_FIRST_ITEM_CODE_SENTINEL"
+        after = f"PGP_MARKDOWN_{tag}_PRIVATE_AFTER_FOOTER_SENTINEL"
+        footer = "-----END PGP PRIVATE KEY BLOCK-----"
+        first_continuation_indent = " " * (len(first_marker) + 5)
+        second_continuation_indent = " " * (len(second_marker) + 5)
+        separator = "\\n\\n" if case_index % 2 else "\\n"
+        body = (
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+            + before + "\\n\\n"
+            + first_marker + "     first item begins with indented code\\n"
+            + first_continuation_indent + first_code + separator
+            + second_marker + "     sibling or adjacent ordered list begins with code\\n"
+            + second_continuation_indent + footer + "\\n"
+            + second_continuation_indent + after
+        )
+        cases.append(_case(
+            "markdown-generated-ordered-sibling-" + str(case_index),
+            body,
+            ("-----BEGIN PGP PRIVATE KEY BLOCK-----", before,
+             first_code, footer, after),
+            include_safe_tail=False,
+        ))
+
+    # A deeper nested heading transition exercises the same block-boundary
+    # rule after multiple container levels.
+    deep_before = "PGP_MARKDOWN_DEEP_HEADING_PRIVATE_BEFORE_SENTINEL"
+    deep_after = "PGP_MARKDOWN_DEEP_HEADING_PRIVATE_AFTER_FOOTER_SENTINEL"
+    deep_footer = "-----END PGP PRIVATE KEY BLOCK-----"
+    deep_body = (
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
+        + deep_before + "\\n\\n"
+        "- outer item\\n"
+        "  - middle item\\n"
+        "    - deepest item\\n"
+        "      #### nested level-three heading\\n"
+        "          " + deep_footer + "\\n"
+        "          " + deep_after
+    )
+    cases.append(_case(
+        "markdown-generated-depth-three-heading-code-transition",
+        deep_body,
+        ("-----BEGIN PGP PRIVATE KEY BLOCK-----", deep_before,
+         deep_footer, deep_after),
+        include_safe_tail=False,
+    ))
+
     return cases

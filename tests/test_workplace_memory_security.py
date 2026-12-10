@@ -4198,6 +4198,16 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 0,
                 1,
             ),
+            (
+                "deeply-nested-list",
+                "- outer list item\n"
+                "    - middle nested list item\n"
+                "      -     first deeply nested block is code\n"
+                "            -----END PGP PRIVATE KEY BLOCK-----\n"
+                "            PRIVATE_AFTER_DEEPLY_NESTED_LIST_CODE_SENTINEL\n",
+                2,
+                3,
+            ),
         )
         for name, source, opener_index, footer_index in samples:
             with self.subTest(list_case=name):

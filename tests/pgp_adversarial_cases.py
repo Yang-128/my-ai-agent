@@ -547,6 +547,27 @@ def adversarial_pgp_fixtures():
         include_safe_tail=False,
     ))
 
+    deep_nested_before = "PGP_LIST_DEEPLY_NESTED_PRIVATE_BEFORE_SENTINEL"
+    deep_nested_after = "PGP_LIST_DEEPLY_NESTED_PRIVATE_AFTER_SENTINEL"
+    deep_nested_body = (
+        indented_opening + "\n" + deep_nested_before + "\n\n"
+        + "- outer list item\n"
+        + "    - middle nested list item\n"
+        + "      -     first deeply nested block is code\n"
+        + "            " + indented_footer + "\n"
+        + "            " + deep_nested_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-first-block-deeply-nested",
+        deep_nested_body,
+        (indented_opening, deep_nested_before, "- outer list item",
+         "    - middle nested list item",
+         "      -     first deeply nested block is code",
+         "            " + indented_footer, "            " + deep_nested_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
     tab_before = "PGP_LIST_TAB_FIRST_BLOCK_PRIVATE_BEFORE_SENTINEL"
     tab_after = "PGP_LIST_TAB_FIRST_BLOCK_PRIVATE_AFTER_SENTINEL"
     tab_list_body = (

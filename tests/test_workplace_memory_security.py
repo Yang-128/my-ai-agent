@@ -3990,8 +3990,6 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 redacted = _redact(source)
                 self.assertIn("[REDACTED_PRIVATE_KEY]", redacted)
                 for sentinel in fixture["hidden"]:
-                    if sentinel == "-----END PGP PRIVATE KEY BLOCK-----":
-                        continue
                     self.assertNotIn(sentinel, redacted)
                 for safe in fixture["retained"]:
                     self.assertIn(safe, redacted)
@@ -4039,8 +4037,6 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 )
                 redacted = _redact(source)
                 for sentinel in fixture["hidden"]:
-                    if sentinel == "-----END PGP PRIVATE KEY BLOCK-----":
-                        continue
                     self.assertNotIn(sentinel, redacted)
                 for safe in fixture["retained"]:
                     self.assertIn(safe, redacted)

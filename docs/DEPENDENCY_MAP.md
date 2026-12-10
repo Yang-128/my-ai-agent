@@ -405,12 +405,14 @@
 - `ddgs==9.16.1`
 - `httpx==0.28.1`
 - `lxml==6.1.3`
+- `markdown-it-py==4.2.0`
 - `pypdf==7.1.0`
 - `reportlab==5.1.0`
 - `python-docx==1.2.0`
 - `openpyxl==3.1.5`
 - `python-pptx==1.0.2`
 - `keyring==25.7.0; sys_platform == "darwin"`
+- `commonmark==0.9.1`
 
 ### JavaScript
 

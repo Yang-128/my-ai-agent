@@ -2562,229 +2562,70 @@ def _pgp_line_spans(value):
     return spans
 
 
-def _pgp_markdown_fenced_lines(value, spans):
-    """Mark Markdown fenced-code lines using complete opening/closing grammar.
+def _pgp_markdown_code_line_sets(value, spans):
+    """Return CommonMark source-line maps for fenced and indented code blocks.
 
-    CommonMark fences are indented by at most three spaces. A closing fence
-    must use the opening marker character, contain at least as many markers,
-    and have only horizontal whitespace after the delimiter run. Backtick
-    opening info strings cannot themselves contain a backtick.
+    Markdown block parsing is delegated to markdown-it-py in its strict
+    CommonMark preset. Token maps are zero-based, end-exclusive physical-line
+    ranges, including nested list and blockquote containers. The parser's
+    nesting limit is raised above the number of source lines so valid deeply
+    nested containers are not silently treated as prose.
+
+    If parsing is unavailable or fails, every line is conservatively classified
+    as code. A recognized private opener will then fail closed rather than
+    accepting a possibly misclassified footer.
     """
+    if not spans:
+        return set(), set()
+
+    try:
+        from markdown_it import MarkdownIt
+
+        parser = MarkdownIt(
+            "commonmark",
+            {"maxNesting": max(20, len(spans) + 1)},
+        )
+        tokens = parser.parse(value)
+    except Exception:
+        all_lines = set(range(len(spans)))
+        return all_lines, all_lines
+
     fenced = set()
-    active_char = None
-    active_length = 0
-    opening_pattern = re.compile(r"^( {0,3})(\x60{3,}|~{3,})(.*)$")
-    closing_pattern = re.compile(r"^ {0,3}(\x60{3,}|~{3,})[ \t]*$")
-
-    for index, (start, content_end, _) in enumerate(spans):
-        line = value[start:content_end]
-        if active_char is not None:
-            # Every physical line remains inside the active block unless the
-            # entire line is a valid matching closing fence. In particular,
-            # marker prefixes followed by content are not closing delimiters.
-            fenced.add(index)
-            closing = closing_pattern.fullmatch(line)
-            if closing is not None:
-                marker_run = closing.group(1)
-                if marker_run[0] == active_char and len(marker_run) >= active_length:
-                    active_char = None
-                    active_length = 0
+    indented = set()
+    for token in tokens:
+        if token.map is None:
+            continue
+        if token.type == "fence":
+            target = fenced
+        elif token.type == "code_block":
+            target = indented
+        else:
             continue
 
-        opening = opening_pattern.fullmatch(line)
-        if opening is None:
-            continue
+        first_line, end_line = token.map
+        target.update(
+            range(max(0, first_line), min(len(spans), end_line))
+        )
 
-        marker_run = opening.group(2)
-        info_string = opening.group(3)
-        marker_char = marker_run[0]
-        if marker_char == "\x60" and "\x60" in info_string:
-            continue
+    return fenced, indented
 
-        fenced.add(index)
-        active_char = marker_char
-        active_length = len(marker_run)
 
+def _pgp_markdown_fenced_lines(value, spans):
+    """Return source lines belonging to CommonMark fenced code blocks."""
+    fenced, _ = _pgp_markdown_code_line_sets(value, spans)
     return fenced
 
 
 def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
-    """Mark physical lines in CommonMark-style indented code blocks.
+    """Return source lines belonging to CommonMark indented code blocks.
 
-    Top-level chunks need four columns of leading indentation and begin at
-    document start, after a blank line, or after a standalone block boundary.
-    A list item's first block can also be indented code on the marker line:
-    one column after the marker is list padding, and additional padding is
-    code indentation. List-container marker/content columns are tracked so
-    deeper nested items and their continuation lines use the right threshold.
-    Blank lines between indented chunks are part of the same code block.
-    Tabs advance to the next four-column tab stop.
+    The legacy third parameter is retained for callers and regression tests;
+    fenced and indented classifications are now produced by the same parser
+    rather than interacting handwritten state machines.
     """
-    code_lines = set()
-    active = False
-    active_indent = 4
-    can_start = True
-    pending_blank_lines = []
-    list_contexts = []
+    _, indented = _pgp_markdown_code_line_sets(value, spans)
+    return indented
 
-    def indentation_columns(line, initial=0):
-        columns = initial
-        for character in line:
-            if character == " ":
-                columns += 1
-            elif character == "\t":
-                columns += 4 - (columns % 4)
-            else:
-                break
-        return columns
-
-    def list_marker_details(line):
-        marker_line = re.match(
-            r"^([ \t]*)([*+-]|(\d{1,9})[.)])([ \t]+)(\S.*)$",
-            line,
-        )
-        if marker_line is None:
-            return None
-        marker_indent = indentation_columns(marker_line.group(1))
-        marker = marker_line.group(2)
-        marker_end = marker_indent + len(marker)
-        padding = (
-            indentation_columns(marker_line.group(4), marker_end) - marker_end
-        )
-        return marker_indent, marker_end, padding, marker, marker_line.group(3)
-
-    def list_context_level(marker_indent):
-        # A marker at an existing list's marker column is a sibling item.
-        for level in range(len(list_contexts) - 1, -1, -1):
-            if marker_indent == list_contexts[level][0]:
-                return level
-
-        # A marker up to three columns beyond a list item's content column
-        # starts a nested list in that item.
-        for level in range(len(list_contexts) - 1, -1, -1):
-            content_indent = list_contexts[level][1]
-            if content_indent <= marker_indent <= content_indent + 3:
-                return level + 1
-
-        # With no containing list, CommonMark list markers may be indented
-        # by at most three columns relative to the document.
-        if marker_indent <= 3:
-            return 0
-        return None
-
-    def follows_block_boundary(line):
-        if re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", line):
-            return True
-        if re.fullmatch(
-            r" {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,}|={1,})[ \t]*",
-            line,
-        ):
-            return True
-        if re.match(r"^ {0,3}>", line):
-            return True
-        list_item = re.match(
-            r"^ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]+(.*)|[ \t]*)$",
-            line,
-        )
-        if list_item is not None:
-            item_content = list_item.group(1) or ""
-            if not item_content:
-                return True
-            if (
-                re.match(r"^(?:[*+-]|\d{1,9}[.)])(?:[ \t]+|$)", item_content)
-                or re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", item_content)
-                or re.match(r"^ {0,3}>", item_content)
-                or re.match(r"^<(?:!--|\?|![A-Z]|/?[A-Za-z])", item_content)
-            ):
-                return True
-        return bool(re.match(
-            r"^ {0,3}(?:<!--|<\?|<![A-Z]|</?(?:address|article|aside|base|blockquote|body|caption|center|col|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|html|iframe|li|main|menu|nav|ol|p|pre|script|section|table|tbody|td|tfoot|th|thead|tr|ul)(?:[ \t/>]|$))",
-            line,
-            re.IGNORECASE,
-        ))
-
-    for index, (start, content_end, _) in enumerate(spans):
-        if index in fenced_lines:
-            # Fenced blocks are already classified by the fence tracker and
-            # also form block boundaries for a subsequent indented chunk.
-            active = False
-            active_indent = 4
-            pending_blank_lines = []
-            can_start = True
-            continue
-
-        line = value[start:content_end]
-        if not line.strip(" \t"):
-            if active:
-                pending_blank_lines.append(index)
-            else:
-                can_start = True
-            continue
-
-        if active:
-            if indentation_columns(line) >= active_indent:
-                code_lines.update(pending_blank_lines)
-                pending_blank_lines = []
-                code_lines.add(index)
-                continue
-            # A nonblank line below the active block's code indentation ends
-            # that block. Re-evaluate the current line as a possible opener.
-            active = False
-            active_indent = 4
-            pending_blank_lines = []
-            can_start = follows_block_boundary(line)
-
-        marker_details = list_marker_details(line)
-        if marker_details is not None:
-            marker_indent, marker_end, padding, marker, ordered_number = marker_details
-            list_level = list_context_level(marker_indent)
-            interrupts_paragraph = (
-                marker in {"*", "+", "-"}
-                or (ordered_number is not None and int(ordered_number) == 1)
-            )
-
-            if list_level is not None and (can_start or interrupts_paragraph):
-                # Replace a sibling item at its level or push a nested item;
-                # preserving ancestors makes marker-relative indentation work
-                # at arbitrary nested list depth.
-                list_contexts = list_contexts[:list_level]
-                content_indent = marker_end + (
-                    1 if padding > 4 else max(1, padding)
-                )
-                list_contexts.append((marker_indent, content_indent))
-
-                if padding > 4:
-                    code_lines.add(index)
-                    active = True
-                    active_indent = marker_end + 5
-                    can_start = False
-                    pending_blank_lines = []
-                    continue
-
-                # This marker established a new or sibling list item. Do not
-                # treat its marker column as outdent relative to its own content.
-                can_start = follows_block_boundary(line)
-                continue
-
-        # Outdented ordinary content leaves the deepest list item (and may
-        # leave several nested containers) before top-level block handling.
-        line_indent = indentation_columns(line)
-        while list_contexts and line_indent < list_contexts[-1][1]:
-            list_contexts.pop()
-
-        if indentation_columns(line) >= 4 and can_start:
-            code_lines.add(index)
-            active = True
-            active_indent = 4
-            can_start = False
-            pending_blank_lines = []
-            continue
-
-        # Indentation within an open paragraph is continuation text, not an
-        # indented code block; preserve supported indented PGP delimiters there.
-        can_start = follows_block_boundary(line)
-
-    return code_lines
 
 def _pgp_candidate_lines(pattern, value, spans):
     """Map fuzzy delimiter candidates to the physical line where each starts."""
@@ -2869,9 +2710,8 @@ def _redact_pgp_private_key_armor(value):
         return value
 
     lines = [value[start:content_end] for start, content_end, _ in spans]
-    fenced_lines = _pgp_markdown_fenced_lines(value, spans)
-    indented_code_lines = _pgp_markdown_indented_code_lines(
-        value, spans, fenced_lines
+    fenced_lines, indented_code_lines = _pgp_markdown_code_line_sets(
+        value, spans
     )
     markdown_code_lines = fenced_lines | indented_code_lines
     begin_lines = _pgp_candidate_lines(_PGP_ANY_BEGIN_CANDIDATE, value, spans)

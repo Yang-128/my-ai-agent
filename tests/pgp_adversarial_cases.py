@@ -749,12 +749,12 @@ def adversarial_pgp_fixtures():
     h02_after = "PGP_MARKDOWN_H02_PRIVATE_AFTER_FOOTER_SENTINEL"
     h02_footer = "-----END PGP PRIVATE KEY BLOCK-----"
     h02_body = (
-        "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-        + h02_before + "\\n\\n"
-        "1.     first ordered-list item starts with indented code\\n"
-        "       PGP_MARKDOWN_H02_FIRST_ITEM_CODE_SENTINEL\\n"
-        "2.     second ordered-list sibling starts with indented code\\n"
-        "       " + h02_footer + "\\n"
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+        + h02_before + "\n\n"
+        "1.     first ordered-list item starts with indented code\n"
+        "       PGP_MARKDOWN_H02_FIRST_ITEM_CODE_SENTINEL\n"
+        "2.     second ordered-list sibling starts with indented code\n"
+        "       " + h02_footer + "\n"
         "       " + h02_after
     )
     cases.append(_case(
@@ -772,12 +772,12 @@ def adversarial_pgp_fixtures():
     h03_after = "PGP_MARKDOWN_H03_PRIVATE_AFTER_FOOTER_SENTINEL"
     h03_footer = "-----END PGP PRIVATE KEY BLOCK-----"
     h03_body = (
-        "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-        + h03_before + "\\n\\n"
-        "- parent list item\\n"
-        "  - nested child item\\n"
-        "    # nested heading\\n"
-        "        " + h03_footer + "\\n"
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+        + h03_before + "\n\n"
+        "- parent list item\n"
+        "  - nested child item\n"
+        "    # nested heading\n"
+        "        " + h03_footer + "\n"
         "        " + h03_after
     )
     cases.append(_case(
@@ -807,14 +807,14 @@ def adversarial_pgp_fixtures():
         footer = "-----END PGP PRIVATE KEY BLOCK-----"
         first_continuation_indent = " " * (len(first_marker) + 5)
         second_continuation_indent = " " * (len(second_marker) + 5)
-        separator = "\\n\\n" if case_index % 2 else "\\n"
+        separator = "\n\n" if case_index % 2 else "\n"
         body = (
-            "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-            + before + "\\n\\n"
-            + first_marker + "     first item begins with indented code\\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + before + "\n\n"
+            + first_marker + "     first item begins with indented code\n"
             + first_continuation_indent + first_code + separator
-            + second_marker + "     sibling or adjacent ordered list begins with code\\n"
-            + second_continuation_indent + footer + "\\n"
+            + second_marker + "     sibling or adjacent ordered list begins with code\n"
+            + second_continuation_indent + footer + "\n"
             + second_continuation_indent + after
         )
         cases.append(_case(
@@ -831,13 +831,13 @@ def adversarial_pgp_fixtures():
     deep_after = "PGP_MARKDOWN_DEEP_HEADING_PRIVATE_AFTER_FOOTER_SENTINEL"
     deep_footer = "-----END PGP PRIVATE KEY BLOCK-----"
     deep_body = (
-        "-----BEGIN PGP PRIVATE KEY BLOCK-----\\n"
-        + deep_before + "\\n\\n"
-        "- outer item\\n"
-        "  - middle item\\n"
-        "    - deepest item\\n"
-        "      #### nested level-three heading\\n"
-        "          " + deep_footer + "\\n"
+        "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+        + deep_before + "\n\n"
+        "- outer item\n"
+        "  - middle item\n"
+        "    - deepest item\n"
+        "      #### nested level-three heading\n"
+        "          " + deep_footer + "\n"
         "          " + deep_after
     )
     cases.append(_case(

@@ -1241,9 +1241,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 3911 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_end_delimiter_matrix_at_all_retrieval_boundaries` |
 | 3918 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_post_footer_boundary_matrix_at_all_retrieval_boundaries` |
 | 3925 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_line_ending_and_ordering_matrix_at_all_retrieval_boundaries` |
-| 3933 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed` |
-| 3997 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
-| 4046 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
+| 3934 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed` |
+| 3998 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
+| 4047 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
+| 4072 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_code_end_candidates_fail_closed_at_all_boundaries` |
+| 4128 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_classifier_respects_commonmark_boundaries` |
+| 4158 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
 
 ### `tool_loading.py`
 
@@ -1365,11 +1368,14 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2543 | constant | `_PGP_REDACTION` |
 | 2546 | function | `_pgp_line_spans` |
 | 2565 | function | `_pgp_markdown_fenced_lines` |
-| 2611 | function | `_pgp_candidate_lines` |
-| 2623 | function | `_pgp_expected` |
-| 2634 | function | `_pgp_footer_identity` |
-| 2648 | function | `_pgp_parse_independent_armor` |
-| 2676 | function | `_redact_pgp_private_key_armor` |
+| 2611 | function | `_pgp_markdown_indented_code_lines` |
+| 2624 | function | `_pgp_markdown_indented_code_lines.indentation_columns` |
+| 2635 | function | `_pgp_markdown_indented_code_lines.follows_block_boundary` |
+| 2695 | function | `_pgp_candidate_lines` |
+| 2707 | function | `_pgp_expected` |
+| 2718 | function | `_pgp_footer_identity` |
+| 2732 | function | `_pgp_parse_independent_armor` |
+| 2760 | function | `_redact_pgp_private_key_armor` |
 
 ## JavaScript
 

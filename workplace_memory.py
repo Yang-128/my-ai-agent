@@ -2563,30 +2563,48 @@ def _pgp_line_spans(value):
 
 
 def _pgp_markdown_fenced_lines(value, spans):
-    """Mark fenced Markdown example lines so they cannot authorize armor boundaries."""
+    """Mark Markdown fenced-code lines using complete opening/closing grammar.
+
+    CommonMark fences are indented by at most three spaces. A closing fence
+    must use the opening marker character, contain at least as many markers,
+    and have only horizontal whitespace after the delimiter run. Backtick
+    opening info strings cannot themselves contain a backtick.
+    """
     fenced = set()
     active_char = None
     active_length = 0
+    opening_pattern = re.compile(r"^( {0,3})(\x60{3,}|~{3,})(.*)$")
+    closing_pattern = re.compile(r"^ {0,3}(\x60{3,}|~{3,})[ \t]*$")
+
     for index, (start, content_end, _) in enumerate(spans):
         line = value[start:content_end]
-        stripped = line.lstrip(" \t")
-        marker = re.match(r"^[ \t]{0,3}(~{3,})", line)
-        if stripped.startswith(chr(96) * 3):
-            ticks = len(stripped) - len(stripped.lstrip(chr(96)))
-            marker_char, marker_length = chr(96), ticks
-        elif marker:
-            marker_char, marker_length = "~", len(marker.group(1))
-        else:
-            marker_char, marker_length = None, 0
         if active_char is not None:
+            # Every physical line remains inside the active block unless the
+            # entire line is a valid matching closing fence. In particular,
+            # marker prefixes followed by content are not closing delimiters.
             fenced.add(index)
-            if marker_char == active_char and marker_length >= active_length:
-                active_char = None
-                active_length = 0
-        elif marker_char is not None:
-            fenced.add(index)
-            active_char = marker_char
-            active_length = marker_length
+            closing = closing_pattern.fullmatch(line)
+            if closing is not None:
+                marker_run = closing.group(1)
+                if marker_run[0] == active_char and len(marker_run) >= active_length:
+                    active_char = None
+                    active_length = 0
+            continue
+
+        opening = opening_pattern.fullmatch(line)
+        if opening is None:
+            continue
+
+        marker_run = opening.group(2)
+        info_string = opening.group(3)
+        marker_char = marker_run[0]
+        if marker_char == "\x60" and "\x60" in info_string:
+            continue
+
+        fenced.add(index)
+        active_char = marker_char
+        active_length = len(marker_run)
+
     return fenced
 
 

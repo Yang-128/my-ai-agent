@@ -3,7 +3,19 @@ import unittest
 from functools import wraps
 from unittest.mock import patch
 
-from workplace_memory import _redact, _snippet, search_project_memory
+from workplace_memory import (
+    _PGP_ANY_BEGIN_CANDIDATE,
+    _PGP_ANY_END_CANDIDATE,
+    _PGP_PRIVATE_OPEN_LINE,
+    _PGP_PRIVATE_CLOSE_LINE,
+    _pgp_candidate_lines,
+    _pgp_line_spans,
+    _pgp_markdown_fenced_lines,
+    _pgp_parse_independent_armor,
+    _redact,
+    _snippet,
+    search_project_memory,
+)
 from pgp_adversarial_cases import adversarial_pgp_fixtures
 
 
@@ -3916,6 +3928,149 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             if item["name"].startswith("ordering-")
         ]
         self._assert_pgp_fixture_retrieval_boundaries(fixtures)
+
+
+    def test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("post-footer-fence-invalid-")
+        ]
+        self.assertGreaterEqual(len(fixtures), 8)
+
+        for fixture in fixtures:
+            with self.subTest(pgp_fixture=fixture["name"]):
+                source = fixture["content"]
+                spans = _pgp_line_spans(source)
+                lines = [source[start:end] for start, end, _ in spans]
+                opening_index = next(
+                    index for index, line in enumerate(lines)
+                    if _PGP_PRIVATE_OPEN_LINE.fullmatch(line) is not None
+                )
+                fenced_lines = _pgp_markdown_fenced_lines(source, spans)
+                begin_lines = _pgp_candidate_lines(
+                    _PGP_ANY_BEGIN_CANDIDATE, source, spans
+                )
+                end_lines = _pgp_candidate_lines(
+                    _PGP_ANY_END_CANDIDATE, source, spans
+                )
+                private_end_indices = [
+                    index for index in end_lines
+                    if index > opening_index
+                    and _PGP_PRIVATE_CLOSE_LINE.fullmatch(lines[index]) is not None
+                ]
+                self.assertEqual(len(private_end_indices), 1)
+                fenced_end_index = private_end_indices[0]
+                fence_open_index = next(
+                    index for index in range(opening_index + 1, fenced_end_index)
+                    if lines[index].endswith("text")
+                    and (
+                        lines[index].lstrip(" ").startswith(chr(96) * 3)
+                        or lines[index].lstrip(" ").startswith("~~~")
+                    )
+                )
+                self.assertTrue(
+                    all(
+                        index in fenced_lines
+                        for index in range(fence_open_index, fenced_end_index + 1)
+                    ),
+                    "an invalid closer or the PGP END candidate escaped the active fence",
+                )
+                self.assertIn(
+                    fenced_end_index, fenced_lines,
+                    "malformed closer candidate cleared the Markdown fence",
+                )
+                self.assertIsNone(
+                    _pgp_parse_independent_armor(
+                        source, spans, opening_index, begin_lines,
+                        end_lines, fenced_lines,
+                    ),
+                    "a fenced END candidate was accepted as a PGP footer",
+                )
+
+                redacted = _redact(source)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", redacted)
+                for sentinel in fixture["hidden"]:
+                    if sentinel == "-----END PGP PRIVATE KEY BLOCK-----":
+                        continue
+                    self.assertNotIn(sentinel, redacted)
+                for safe in fixture["retained"]:
+                    self.assertIn(safe, redacted)
+
+    def test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"] in {
+                "post-footer-fence-closed-valid-longer",
+                "post-footer-fence-closed-valid-after-invalid-candidates",
+            }
+        ]
+        self.assertEqual(len(fixtures), 2)
+
+        for fixture in fixtures:
+            with self.subTest(pgp_fixture=fixture["name"]):
+                source = fixture["content"]
+                spans = _pgp_line_spans(source)
+                lines = [source[start:end] for start, end, _ in spans]
+                opening_index = next(
+                    index for index, line in enumerate(lines)
+                    if _PGP_PRIVATE_OPEN_LINE.fullmatch(line) is not None
+                )
+                fenced_lines = _pgp_markdown_fenced_lines(source, spans)
+                begin_lines = _pgp_candidate_lines(
+                    _PGP_ANY_BEGIN_CANDIDATE, source, spans
+                )
+                end_lines = _pgp_candidate_lines(
+                    _PGP_ANY_END_CANDIDATE, source, spans
+                )
+                private_end_indices = [
+                    index for index in end_lines
+                    if index > opening_index
+                    and _PGP_PRIVATE_CLOSE_LINE.fullmatch(lines[index]) is not None
+                ]
+                self.assertEqual(len(private_end_indices), 2)
+                self.assertIn(private_end_indices[0], fenced_lines)
+                self.assertNotIn(private_end_indices[1], fenced_lines)
+                self.assertEqual(
+                    _pgp_parse_independent_armor(
+                        source, spans, opening_index, begin_lines,
+                        end_lines, fenced_lines,
+                    ),
+                    private_end_indices[1],
+                )
+                redacted = _redact(source)
+                for sentinel in fixture["hidden"]:
+                    if sentinel == "-----END PGP PRIVATE KEY BLOCK-----":
+                        continue
+                    self.assertNotIn(sentinel, redacted)
+                for safe in fixture["retained"]:
+                    self.assertIn(safe, redacted)
+
+
+
+    def test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation(self):
+        ticks = chr(96) * 3
+        valid = (
+            "   " + ticks + "text\n"
+            "inside-valid-fence\n"
+            "   " + ticks + "\n"
+        )
+        valid_spans = _pgp_line_spans(valid)
+        self.assertEqual(
+            _pgp_markdown_fenced_lines(valid, valid_spans),
+            {0, 1, 2},
+        )
+
+        invalid_openers = (
+            "    " + ticks + "text\ninside-indented-code\n" + ticks + "\n",
+            ticks + "text" + chr(96) + "invalid-info\ninside-invalid-opener\n" + ticks + "\n",
+            "\t" + ticks + "text\ninside-tab-indented-code\n" + ticks + "\n",
+        )
+        for source in invalid_openers:
+            with self.subTest(source=source):
+                spans = _pgp_line_spans(source)
+                fenced = _pgp_markdown_fenced_lines(source, spans)
+                self.assertNotIn(0, fenced)
+
 
 
 if __name__ == "__main__":

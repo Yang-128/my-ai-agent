@@ -331,6 +331,90 @@ def adversarial_pgp_fixtures():
             (safe,),
         ))
 
+
+    # Markdown fence closers must occupy the complete physical line. Invalid
+    # marker prefixes remain inside the active block, so their PGP END
+    # candidates cannot terminate a private-key payload.
+    r5_fence_opening = "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+    r5_fence_footer = "-----END PGP PRIVATE KEY BLOCK-----"
+    ticks3 = chr(96) * 3
+    ticks4 = chr(96) * 4
+    invalid_fence_specs = (
+        ("backtick-suffix", ticks3 + "text", (ticks3 + "not-a-fence-closer",), "\n"),
+        ("tilde-suffix", "~~~text", ("~~~not-a-fence-closer",), "\n"),
+        ("four-space-indentation", ticks3 + "text", ("    " + ticks3,), "\n"),
+        ("mismatched-marker", ticks3 + "text", ("~~~",), "\n"),
+        ("shorter-run", ticks4 + "text", (ticks3,), "\n"),
+        ("line-ending-lf", ticks3 + "text", (ticks3 + "not-a-fence-closer",), "\n"),
+        ("line-ending-crlf", ticks3 + "text", (ticks3 + "not-a-fence-closer",), "\r\n"),
+        ("line-ending-bare-cr", ticks3 + "text", (ticks3 + "not-a-fence-closer",), "\r"),
+    )
+    for name, fence_open, invalid_closers, newline in invalid_fence_specs:
+        tag = name.upper().replace("-", "_")
+        before = f"PGP_FENCE_INVALID_{tag}_PRIVATE_BEFORE_SENTINEL"
+        after = f"PGP_FENCE_INVALID_{tag}_PRIVATE_AFTER_SENTINEL"
+        body = (
+            r5_fence_opening + newline + before + newline
+            + fence_open + newline
+            + newline.join(invalid_closers) + newline
+            + r5_fence_footer + newline + after
+        )
+        cases.append(_case(
+            "post-footer-fence-invalid-" + name,
+            body,
+            (r5_fence_opening, before, fence_open, *invalid_closers,
+             r5_fence_footer, after),
+            include_safe_tail=False,
+        ))
+
+    # A longer same-character delimiter followed only by whitespace is a
+    # legitimate fence closer. The fenced END stays non-structural; a later
+    # non-fenced matching footer is still accepted.
+    valid_long_before = "PGP_FENCE_VALID_LONGER_PRIVATE_BEFORE_SENTINEL"
+    valid_long_after = "PGP_FENCE_VALID_LONGER_PRIVATE_AFTER_SENTINEL"
+    valid_long_safe = "SAFE_AFTER_PGP_FENCE_VALID_LONGER_CLOSER"
+    valid_long_open = " " + ticks3 + "text"
+    valid_long_close = "  " + ticks4 + " \t"
+    valid_long_body = (
+        r5_fence_opening + "\n" + valid_long_before + "\n"
+        + valid_long_open + "\n" + r5_fence_footer + "\n"
+        + valid_long_close + "\n" + valid_long_after + "\n"
+        + r5_fence_footer + "\n" + valid_long_safe + "\n"
+    )
+    cases.append(_case(
+        "post-footer-fence-closed-valid-longer",
+        valid_long_body,
+        (r5_fence_opening, valid_long_before, valid_long_open,
+         r5_fence_footer, valid_long_close, valid_long_after),
+        (valid_long_safe,),
+    ))
+
+    # Several invalid candidates (short, mismatched, over-indented and
+    # suffixed) must not clear the active tilde fence. A longer valid closer
+    # then permits a subsequent, genuinely non-fenced PGP footer.
+    multi_fence_before = "PGP_FENCE_MULTI_INVALID_PRIVATE_BEFORE_SENTINEL"
+    multi_fence_after = "PGP_FENCE_MULTI_INVALID_PRIVATE_AFTER_SENTINEL"
+    multi_fence_safe = "SAFE_AFTER_PGP_FENCE_MULTI_INVALID_CANDIDATES"
+    multi_fence_open = "~~~~text"
+    multi_invalid_closers = ("~~~", ticks3, "    ~~~~", "~~~~not-a-fence-closer")
+    multi_fence_close = "  ~~~~~  "
+    multi_fence_body = (
+        r5_fence_opening + "\n" + multi_fence_before + "\n"
+        + multi_fence_open + "\n"
+        + "\n".join(multi_invalid_closers) + "\n"
+        + r5_fence_footer + "\n"
+        + multi_fence_close + "\n" + multi_fence_after + "\n"
+        + r5_fence_footer + "\n" + multi_fence_safe + "\n"
+    )
+    cases.append(_case(
+        "post-footer-fence-closed-valid-after-invalid-candidates",
+        multi_fence_body,
+        (r5_fence_opening, multi_fence_before, multi_fence_open,
+         *multi_invalid_closers, r5_fence_footer, multi_fence_close,
+         multi_fence_after),
+        (multi_fence_safe,),
+    ))
+
     # Malformed public/private BEGIN lines do not authorize the later END.
     for name, malformed in (
         ("malformed-public-begin", "----BEGIN PGP PUBLIC KEY BLOCK-----MALFORMED_PUBLIC_BEGIN_SENTINEL"),

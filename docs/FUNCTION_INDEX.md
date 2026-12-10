@@ -1249,7 +1249,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 4160 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_list_item_first_indented_code_blocks_use_marker_relative_indent` |
 | 4238 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
 | 4275 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_classification_matches_independent_commonmark_parser` |
-| 4473 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_fixtures_are_code_and_fail_closed_at_retrieval` |
+| 4481 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_and_generated_container_cases_fail_closed` |
 
 ### `tool_loading.py`
 

@@ -4278,79 +4278,79 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         cases = [
             (
                 "H-02 ordered sibling after first-block indented code",
-                "1.     first code block\\n"
-                "       first continuation\\n"
-                "2.     sibling first code block\\n"
-                "       sibling continuation\\n",
+                "1.     first code block\n"
+                "       first continuation\n"
+                "2.     sibling first code block\n"
+                "       sibling continuation\n",
             ),
             (
                 "H-03 nested heading followed by indented code",
-                "- parent\\n"
-                "  - child\\n"
-                "    # nested heading\\n"
-                "        nested code\\n",
+                "- parent\n"
+                "  - child\n"
+                "    # nested heading\n"
+                "        nested code\n",
             ),
             (
                 "root heading followed by indented code and paragraph continuation",
-                "# root heading\\n"
-                "    root code\\n"
-                "ordinary paragraph\\n"
-                "    continuation, not code\\n",
+                "# root heading\n"
+                "    root code\n"
+                "ordinary paragraph\n"
+                "    continuation, not code\n",
             ),
             (
                 "nested list and heading inside blockquote",
-                "> - parent\\n"
-                ">   - child\\n"
-                ">     ### nested heading\\n"
-                ">         nested code\\n",
+                "> - parent\n"
+                ">   - child\n"
+                ">     ### nested heading\n"
+                ">         nested code\n",
             ),
             (
                 "blockquote inside list with heading and code",
-                "- parent\\n"
-                "  > ## nested quote heading\\n"
-                "  >     quote code\\n",
+                "- parent\n"
+                "  > ## nested quote heading\n"
+                "  >     quote code\n",
             ),
             (
                 "nested blockquotes and ordered list",
-                "> > 10.     nested ordered code\\n"
-                "> >          nested continuation\\n",
+                "> > 10.     nested ordered code\n"
+                "> >          nested continuation\n",
             ),
             (
                 "thematic break followed by indented code",
-                "paragraph before break\\n\\n"
-                "---\\n\\n"
-                "    code after thematic break\\n",
+                "paragraph before break\n\n"
+                "---\n\n"
+                "    code after thematic break\n",
             ),
             (
                 "fences and invalid apparent closer",
-                "~~~text\\n"
-                "inside fence\\n"
-                "~~~not-a-closer\\n"
-                "still inside fence\\n"
-                "~~~~~\\n"
-                "    indented code after fence\\n",
+                "~~~text\n"
+                "inside fence\n"
+                "~~~not-a-closer\n"
+                "still inside fence\n"
+                "~~~~~\n"
+                "    indented code after fence\n",
             ),
             (
                 "blank-line-separated indented blocks",
-                "paragraph\\n\\n"
-                "    first code chunk\\n\\n"
-                "      second code chunk\\n\\n"
-                "following paragraph\\n",
+                "paragraph\n\n"
+                "    first code chunk\n\n"
+                "      second code chunk\n\n"
+                "following paragraph\n",
             ),
             (
                 "tab expansion and mixed indentation",
-                "-\\t    first tab-padded block\\n"
-                "\\t  tab continuation\\n"
-                "\\n"
-                "  10.  nested ordered item\\n"
-                "          nested code\\n",
+                "-\t    first tab-padded block\n"
+                "\t  tab continuation\n"
+                "\n"
+                "  10.  nested ordered item\n"
+                "          nested code\n",
             ),
             (
                 "CRLF source mapping",
-                "## heading\\r\\n"
-                "    CRLF code\\r\\n"
-                "paragraph\\r\\n"
-                "    CRLF paragraph continuation\\r\\n",
+                "## heading\\r\n"
+                "    CRLF code\\r\n"
+                "paragraph\\r\n"
+                "    CRLF paragraph continuation\\r\n",
             ),
             (
                 "bare CR source mapping",
@@ -4359,20 +4359,20 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             ),
             (
                 "invalid ten-digit ordered marker",
-                "1234567890. not a list item\\n"
-                "    ordinary paragraph continuation\\n",
+                "1234567890. not a list item\n"
+                "    ordinary paragraph continuation\n",
             ),
             (
                 "setext heading followed by code",
-                "setext heading\\n"
-                "--------------\\n"
-                "    code after setext heading\\n",
+                "setext heading\n"
+                "--------------\n"
+                "    code after setext heading\n",
             ),
             (
                 "HTML block is not indented or fenced code",
-                "<div>\\n"
-                "    HTML content\\n"
-                "</div>\\n",
+                "<div>\n"
+                "    HTML content\n"
+                "</div>\n",
             ),
         ]
 
@@ -4391,13 +4391,13 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         for case_index, (first_marker, second_marker) in enumerate(ordered_pairs):
             first_indent = " " * (len(first_marker) + 5)
             second_indent = " " * (len(second_marker) + 5)
-            separator = "\\n\\n" if case_index % 2 else "\\n"
+            separator = "\n\n" if case_index % 2 else "\n"
             cases.append((
                 "generated marker transition " + str(case_index),
-                first_marker + "     FIRST_CODE_SENTINEL\\n"
+                first_marker + "     FIRST_CODE_SENTINEL\n"
                 + first_indent + "FIRST_CONTINUATION_SENTINEL" + separator
-                + second_marker + "     SECOND_CODE_SENTINEL\\n"
-                + second_indent + "SECOND_CONTINUATION_SENTINEL\\n",
+                + second_marker + "     SECOND_CODE_SENTINEL\n"
+                + second_indent + "SECOND_CONTINUATION_SENTINEL\n",
             ))
 
         # Ordered marker padding and continuation tabs are evaluated at
@@ -4405,21 +4405,21 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         cases.extend([
             (
                 "mixed tab and space list padding",
-                "10.\\t    first code\\n"
-                "\\t\\t        continuation\\n",
+                "10.\t    first code\n"
+                "\t\t        continuation\n",
             ),
             (
                 "blockquote list nested with a different ordered marker",
-                "> 1.     first code\\n"
-                ">        continuation\\n"
-                "> 7.     sibling code\\n"
-                ">        sibling continuation\\n",
+                "> 1.     first code\n"
+                ">        continuation\n"
+                "> 7.     sibling code\n"
+                ">        sibling continuation\n",
             ),
             (
                 "list in blockquote and nested blockquote in list",
-                "> - parent\\n"
-                ">   > 2)     nested code\\n"
-                ">   >        nested continuation\\n",
+                "> - parent\n"
+                ">   > 2)     nested code\n"
+                ">   >        nested continuation\n",
             ),
         ])
 
@@ -4471,7 +4471,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             lines = [source[start:end] for start, end, _ in spans]
             footer_index = next(
                 index for index, line in enumerate(lines)
-                if line.strip(" \\t") == "-----END PGP PRIVATE KEY BLOCK-----"
+                if line.strip(" \t") == "-----END PGP PRIVATE KEY BLOCK-----"
             )
             self.assertIn(footer_index, indented, fixture["name"])
 

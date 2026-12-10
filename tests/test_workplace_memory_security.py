@@ -4423,6 +4423,14 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             ),
         ])
 
+        # Every generated PGP fixture is also compared against the
+        # independent parser, not just the standalone grammar samples.
+        cases.extend(
+            (fixture["name"], fixture["content"])
+            for fixture in adversarial_pgp_fixtures()
+            if fixture["name"].startswith("markdown-generated-container-")
+        )
+
         for name, source in cases:
             with self.subTest(commonmark_case=name):
                 spans = _pgp_line_spans(source)
@@ -4470,15 +4478,18 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     f"CommonMark interpretation for {name}: {source!r}",
                 )
 
-    def test_pgp_markdown_h02_h03_fixtures_are_code_and_fail_closed_at_retrieval(self):
+    def test_pgp_markdown_h02_h03_and_generated_container_cases_fail_closed(self):
+        required = {
+            "markdown-h02-ordered-list-sibling-transition",
+            "markdown-h03-nested-heading-followed-by-code",
+        }
         selected = [
             fixture for fixture in adversarial_pgp_fixtures()
-            if fixture["name"] in {
-                "markdown-h02-ordered-list-sibling-transition",
-                "markdown-h03-nested-heading-followed-by-code",
-            }
+            if fixture["name"] in required
+            or fixture["name"].startswith("markdown-generated-container-")
         ]
-        self.assertEqual(len(selected), 2)
+        self.assertTrue(required.issubset({fixture["name"] for fixture in selected}))
+        self.assertGreater(len(selected), len(required))
 
         for fixture in selected:
             source = fixture["content"]

@@ -11,6 +11,7 @@ from workplace_memory import (
     _pgp_candidate_lines,
     _pgp_line_spans,
     _pgp_markdown_fenced_lines,
+    _pgp_markdown_indented_code_lines,
     _pgp_parse_independent_armor,
     _redact,
     _snippet,
@@ -4066,6 +4067,114 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 spans = _pgp_line_spans(source)
                 fenced = _pgp_markdown_fenced_lines(source, spans)
                 self.assertNotIn(0, fenced)
+
+
+    def test_pgp_markdown_indented_code_end_candidates_fail_closed_at_all_boundaries(self):
+        fixtures = [
+            item for item in adversarial_pgp_fixtures()
+            if item["name"].startswith("post-footer-indented-code-")
+        ]
+        self.assertGreaterEqual(len(fixtures), 6)
+
+        for fixture in fixtures:
+            with self.subTest(pgp_fixture=fixture["name"]):
+                source = fixture["content"]
+                spans = _pgp_line_spans(source)
+                lines = [source[start:end] for start, end, _ in spans]
+                fenced_lines = _pgp_markdown_fenced_lines(source, spans)
+                indented_lines = _pgp_markdown_indented_code_lines(
+                    source, spans, fenced_lines
+                )
+                markdown_code_lines = fenced_lines | indented_lines
+                opening_index = next(
+                    index for index, line in enumerate(lines)
+                    if _PGP_PRIVATE_OPEN_LINE.fullmatch(line) is not None
+                )
+                end_lines = _pgp_candidate_lines(
+                    _PGP_ANY_END_CANDIDATE, source, spans
+                )
+                private_footer_indices = [
+                    index for index in end_lines
+                    if index > opening_index
+                    and _PGP_PRIVATE_CLOSE_LINE.fullmatch(lines[index]) is not None
+                ]
+                self.assertTrue(private_footer_indices)
+                for footer_index in private_footer_indices:
+                    self.assertIn(
+                        footer_index, indented_lines,
+                        "four-column PGP END candidate was not classified as indented code",
+                    )
+                begin_lines = _pgp_candidate_lines(
+                    _PGP_ANY_BEGIN_CANDIDATE, source, spans
+                )
+                self.assertIsNone(
+                    _pgp_parse_independent_armor(
+                        source, spans, opening_index, begin_lines, end_lines,
+                        markdown_code_lines,
+                    ),
+                    "an indented-code PGP END candidate was accepted as a footer",
+                )
+
+                redacted = _redact(source)
+                self.assertIn("[REDACTED_PRIVATE_KEY]", redacted)
+                for sensitive in fixture["hidden"]:
+                    self.assertNotIn(sensitive, redacted)
+                for safe in fixture["retained"]:
+                    self.assertIn(safe, redacted)
+                self.assertIn(fixture["baseline_public_material"], redacted)
+                self.assertIn("-----BEGIN PGP PUBLIC KEY BLOCK-----", redacted)
+                self.assertIn("-----END PGP PUBLIC KEY BLOCK-----", redacted)
+
+    def test_pgp_markdown_indented_classifier_respects_commonmark_boundaries(self):
+        heading_source = (
+            "# A heading\n"
+            "    indented code after heading\n"
+            "    another code line\n"
+            "ordinary paragraph\n"
+            "    paragraph continuation, not code\n"
+        )
+        spans = _pgp_line_spans(heading_source)
+        self.assertEqual(
+            _pgp_markdown_indented_code_lines(
+                heading_source, spans, _pgp_markdown_fenced_lines(heading_source, spans)
+            ),
+            {1, 2},
+        )
+
+        blank_chunk_source = (
+            "paragraph\n\n"
+            "    first chunk\n"
+            "\n"
+            "      second chunk\n"
+            "\n"
+            "following paragraph\n"
+        )
+        spans = _pgp_line_spans(blank_chunk_source)
+        code_lines = _pgp_markdown_indented_code_lines(
+            blank_chunk_source, spans, _pgp_markdown_fenced_lines(blank_chunk_source, spans)
+        )
+        self.assertEqual(code_lines, {2, 3, 4})
+
+    def test_pgp_indentation_inside_open_paragraph_is_not_indented_code(self):
+        source = (
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "PRIVATE_INDENTED_PARAGRAPH_BEFORE_SENTINEL\n"
+            "    -----END PGP PRIVATE KEY BLOCK-----\n"
+            "SAFE_AFTER_INDENTED_PARAGRAPH_FOOTER\n"
+        )
+        spans = _pgp_line_spans(source)
+        fenced = _pgp_markdown_fenced_lines(source, spans)
+        indented = _pgp_markdown_indented_code_lines(source, spans, fenced)
+        lines = [source[start:end] for start, end, _ in spans]
+        footer_index = next(
+            index for index, line in enumerate(lines)
+            if _PGP_PRIVATE_CLOSE_LINE.fullmatch(line) is not None
+        )
+        self.assertNotIn(footer_index, indented)
+        redacted = _redact(source)
+        self.assertNotIn("PRIVATE_INDENTED_PARAGRAPH_BEFORE_SENTINEL", redacted)
+        self.assertIn("SAFE_AFTER_INDENTED_PARAGRAPH_FOOTER", redacted)
+
 
 
 

@@ -2608,6 +2608,89 @@ def _pgp_markdown_fenced_lines(value, spans):
     return fenced
 
 
+def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
+    """Mark physical lines in CommonMark-style indented code blocks.
+
+    Indented chunks need at least four columns of leading indentation and
+    begin at document start, after a blank line, or after a standalone block
+    boundary. Blank lines between indented chunks are part of the same code
+    block. Tabs advance to the next four-column tab stop.
+    """
+    code_lines = set()
+    active = False
+    can_start = True
+    pending_blank_lines = []
+
+    def indentation_columns(line):
+        columns = 0
+        for character in line:
+            if character == " ":
+                columns += 1
+            elif character == "\t":
+                columns += 4 - (columns % 4)
+            else:
+                break
+        return columns
+
+    def follows_block_boundary(line):
+        if re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", line):
+            return True
+        if re.fullmatch(r" {0,3}(?:[-_]{3,}|={1,})[ \t]*", line):
+            return True
+        if re.fullmatch(r" {0,3}(?:\*[ \t]*){3,}", line):
+            return True
+        if re.match(r"^ {0,3}>", line):
+            return True
+        return bool(re.match(
+            r"^ {0,3}(?:<!--|<\?|<![A-Z]|</?(?:address|article|aside|base|blockquote|body|caption|center|col|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|html|iframe|li|main|menu|nav|ol|p|pre|script|section|table|tbody|td|tfoot|th|thead|tr|ul)(?:[ \t/>]|$)",
+            line,
+            re.IGNORECASE,
+        ))
+
+    for index, (start, content_end, _) in enumerate(spans):
+        if index in fenced_lines:
+            # Fenced blocks are already classified by the fence tracker and
+            # also form block boundaries for a subsequent indented chunk.
+            active = False
+            pending_blank_lines = []
+            can_start = True
+            continue
+
+        line = value[start:content_end]
+        if not line.strip(" \t"):
+            if active:
+                pending_blank_lines.append(index)
+            else:
+                can_start = True
+            continue
+
+        if active:
+            if indentation_columns(line) >= 4:
+                code_lines.update(pending_blank_lines)
+                pending_blank_lines = []
+                code_lines.add(index)
+                continue
+            # Any non-blank line with fewer than four columns terminates the
+            # current indented block. Re-evaluate it only as a block opener.
+            active = False
+            pending_blank_lines = []
+            can_start = follows_block_boundary(line)
+            continue
+
+        if indentation_columns(line) >= 4 and can_start:
+            code_lines.add(index)
+            active = True
+            can_start = False
+            pending_blank_lines = []
+            continue
+
+        # Indentation within an open paragraph is continuation text, not an
+        # indented code block; preserve supported PGP delimiters there.
+        can_start = follows_block_boundary(line)
+
+    return code_lines
+
+
 def _pgp_candidate_lines(pattern, value, spans):
     """Map fuzzy delimiter candidates to the physical line where each starts."""
     starts = [span[0] for span in spans]
@@ -2646,10 +2729,10 @@ def _pgp_footer_identity(line):
 
 
 def _pgp_parse_independent_armor(
-    value, spans, index, begin_lines, end_lines, fenced_lines
+    value, spans, index, begin_lines, end_lines, markdown_code_lines
 ):
-    """Validate one complete, non-nested standalone PGP armor block."""
-    if index in fenced_lines:
+    """Validate one complete PGP armor block outside Markdown code."""
+    if index in markdown_code_lines:
         return None
     start, content_end, _ = spans[index]
     line = value[start:content_end]
@@ -2666,7 +2749,7 @@ def _pgp_parse_independent_armor(
         # A nested BEGIN, even for public armor, invalidates this structure.
         if body_index in begin_lines:
             return None
-        if body_index in end_lines and body_index not in fenced_lines:
+        if body_index in end_lines and body_index not in markdown_code_lines:
             if _pgp_footer_identity(body_line) != expected:
                 return None
             return body_index
@@ -2692,6 +2775,10 @@ def _redact_pgp_private_key_armor(value):
 
     lines = [value[start:content_end] for start, content_end, _ in spans]
     fenced_lines = _pgp_markdown_fenced_lines(value, spans)
+    indented_code_lines = _pgp_markdown_indented_code_lines(
+        value, spans, fenced_lines
+    )
+    markdown_code_lines = fenced_lines | indented_code_lines
     begin_lines = _pgp_candidate_lines(_PGP_ANY_BEGIN_CANDIDATE, value, spans)
     end_lines = _pgp_candidate_lines(_PGP_ANY_END_CANDIDATE, value, spans)
     private_candidates = _pgp_candidate_lines(
@@ -2720,7 +2807,7 @@ def _redact_pgp_private_key_armor(value):
         private_opening = _PGP_PRIVATE_OPEN_LINE.fullmatch(line)
         if private_opening is not None:
             parsed_close = _pgp_parse_independent_armor(
-                value, spans, index, begin_lines, end_lines, fenced_lines
+                value, spans, index, begin_lines, end_lines, markdown_code_lines
             )
             if parsed_close is None or _pgp_expected(private_opening)[0] != "private":
                 output.append(value[cursor:line_start])
@@ -2732,7 +2819,7 @@ def _redact_pgp_private_key_armor(value):
             # fenced examples is not a structural boundary.
             ambiguous_footer = False
             for later_index in range(parsed_close + 1, len(spans)):
-                if later_index in fenced_lines:
+                if later_index in markdown_code_lines:
                     continue
                 if later_index in end_lines:
                     ambiguous_footer = True
@@ -2744,7 +2831,7 @@ def _redact_pgp_private_key_armor(value):
                     or _PGP_PUBLIC_OPEN_LINE.fullmatch(later_line) is not None
                 ):
                     if _pgp_parse_independent_armor(
-                        value, spans, later_index, begin_lines, end_lines, fenced_lines
+                        value, spans, later_index, begin_lines, end_lines, markdown_code_lines
                     ) is not None:
                         break
 
@@ -2764,11 +2851,11 @@ def _redact_pgp_private_key_armor(value):
         # Preserve only complete standalone public armor. An incomplete or
         # quoted public marker cannot authorize a later private END.
         if (
-            index not in fenced_lines
+            index not in markdown_code_lines
             and _PGP_PUBLIC_OPEN_LINE.fullmatch(line) is not None
         ):
             parsed_public_close = _pgp_parse_independent_armor(
-                value, spans, index, begin_lines, end_lines, fenced_lines
+                value, spans, index, begin_lines, end_lines, markdown_code_lines
             )
             if parsed_public_close is not None:
                 index = parsed_public_close + 1
@@ -2777,7 +2864,7 @@ def _redact_pgp_private_key_armor(value):
         # An END outside a validated private block is an orphan or malformed
         # footer. Start redaction on its physical line, retaining earlier
         # independently completed and already-redacted structures.
-        if index not in fenced_lines and index in end_lines:
+        if index not in markdown_code_lines and index in end_lines:
             output.append(value[cursor:line_start])
             output.append(_PGP_REDACTION)
             return "".join(output)

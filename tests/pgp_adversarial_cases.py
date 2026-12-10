@@ -1,21 +1,24 @@
 """Shared adversarial PGP fixtures for retrieval and provider-boundary tests."""
 
 
-def _case(name, body, hidden=(), retained=(), public_material=None, include_safe_tail=True):
+def _case(
+    name, body, hidden=(), retained=(), public_material=None,
+    include_safe_tail=True, newline="\n",
+):
     tag = name.upper().replace("-", "_")
     baseline_public_material = f"PGP_BASELINE_PUBLIC_MATERIAL_{tag}_PRESERVE_SENTINEL"
     public_block = (
-        "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
-        + baseline_public_material + "\n"
-        + "-----END PGP PUBLIC KEY BLOCK-----\n"
+        "-----BEGIN PGP PUBLIC KEY BLOCK-----" + newline
+        + baseline_public_material + newline
+        + "-----END PGP PUBLIC KEY BLOCK-----" + newline
     )
     prefix = (
-        f"SAFE_PRE_{tag}\n"
-        "adversarial architecture project-memory fixture\n"
-        f"SAFE_UNRELATED_CONTEXT_{tag}\n"
+        f"SAFE_PRE_{tag}" + newline
+        + "adversarial architecture project-memory fixture" + newline
+        + f"SAFE_UNRELATED_CONTEXT_{tag}" + newline
         + public_block
     )
-    tail = f"\nSAFE_TAIL_{tag}\n" if include_safe_tail else ""
+    tail = newline + f"SAFE_TAIL_{tag}" + newline if include_safe_tail else ""
     return {
         "name": name,
         "content": prefix + body + tail,
@@ -414,6 +417,92 @@ def adversarial_pgp_fixtures():
          multi_fence_after),
         (multi_fence_safe,),
     ))
+
+    # CommonMark indented code blocks: four columns of indentation after a
+    # blank line begin literal code chunks; PGP END text inside them is not
+    # an armor boundary. The ordinary public-key block in the fixture prefix
+    # remains outside the indented block and must remain preserved.
+    indented_opening = "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+    indented_footer = "-----END PGP PRIVATE KEY BLOCK-----"
+    indented_exact_before = "PGP_INDENTED_CODE_EXACT_PRIVATE_BEFORE_SENTINEL"
+    indented_exact_after = "PGP_INDENTED_CODE_EXACT_PRIVATE_AFTER_SENTINEL"
+    indented_exact_body = (
+        "deployment architecture\n" + indented_opening + "\n"
+        + indented_exact_before + "\n\n"
+        + "    " + chr(96) * 3 + "text\n"
+        + "    " + indented_footer + "\n"
+        + "    " + indented_exact_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-exact-reproducer",
+        indented_exact_body,
+        (indented_opening, indented_exact_before,
+         "    " + chr(96) * 3 + "text",
+         "    " + indented_footer, "    " + indented_exact_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
+    multi_before = "PGP_INDENTED_CODE_MULTIPLE_PRIVATE_BEFORE_SENTINEL"
+    multi_after_one = "PGP_INDENTED_CODE_MULTIPLE_PRIVATE_AFTER_FIRST_SENTINEL"
+    multi_after_two = "PGP_INDENTED_CODE_MULTIPLE_PRIVATE_AFTER_SECOND_SENTINEL"
+    multi_safe_between = "SAFE_BETWEEN_INDENTED_CODE_BLOCKS"
+    multi_body = (
+        indented_opening + "\n" + multi_before + "\n\n"
+        + "    FIRST_CODE_CHUNK\n"
+        + "    " + indented_footer + "\n"
+        + "    " + multi_after_one + "\n\n"
+        + multi_safe_between + "\n\n"
+        + "        SECOND_CODE_CHUNK\n"
+        + "        " + indented_footer + "\n"
+        + "        " + multi_after_two
+    )
+    cases.append(_case(
+        "post-footer-indented-code-multiple-blocks",
+        multi_body,
+        (indented_opening, multi_before, "    FIRST_CODE_CHUNK",
+         "    " + indented_footer, "    " + multi_after_one,
+         multi_safe_between, "        SECOND_CODE_CHUNK",
+         "        " + indented_footer, "        " + multi_after_two,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
+    # A leading tab advances to the next four-column tab stop.
+    tab_before = "PGP_INDENTED_CODE_TAB_PRIVATE_BEFORE_SENTINEL"
+    tab_after = "PGP_INDENTED_CODE_TAB_PRIVATE_AFTER_SENTINEL"
+    tab_body = (
+        indented_opening + "\n" + tab_before + "\n\n"
+        + "\t" + indented_footer + "\n"
+        + "\t" + tab_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-tab-indentation",
+        tab_body,
+        (indented_opening, tab_before, "\t" + indented_footer,
+         "\t" + tab_after, indented_footer),
+        include_safe_tail=False,
+    ))
+
+    # Confirm the same parsing with all supported physical line endings and
+    # retain the standalone public-key material before the private opener.
+    for line_name, newline in (("lf", "\n"), ("crlf", "\r\n"), ("bare-cr", "\r")):
+        before = f"PGP_INDENTED_CODE_{line_name.upper()}_PRIVATE_BEFORE_SENTINEL"
+        after = f"PGP_INDENTED_CODE_{line_name.upper()}_PRIVATE_AFTER_SENTINEL"
+        body = (
+            "deployment architecture" + newline + indented_opening + newline
+            + before + newline + newline
+            + "    " + indented_footer + newline
+            + "    " + after
+        )
+        cases.append(_case(
+            "post-footer-indented-code-line-ending-" + line_name,
+            body,
+            (indented_opening, before, "    " + indented_footer,
+             "    " + after, indented_footer),
+            include_safe_tail=False,
+            newline=newline,
+        ))
 
     # Malformed public/private BEGIN lines do not authorize the later END.
     for name, malformed in (

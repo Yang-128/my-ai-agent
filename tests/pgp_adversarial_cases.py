@@ -907,14 +907,13 @@ def adversarial_pgp_fixtures():
                         include_safe_tail=False,
                     ))
 
-    # Tab-stop variants inside a nested blockquote/list combination exercise
-    # marker-relative code indentation after the tab expands at different
-    # columns. Every case keeps the footer and private tail in the code block.
-    for tab_prefix, tab_continuation, name in (
-        ("\t", "\t\t", "tab-stop-zero"),
-        ("  \t", "  \t ", "tab-stop-two"),
-        ("    \t", "    \t ", "tab-stop-four"),
-        ("\t  ", "\t\t  ", "mixed-tabs-spaces"),
+    # Tab-stop variants in nested ordered-list content use physical tabs
+    # whose expanded columns align the heading and indented PGP footer.
+    for heading_indent, code_indent, name in (
+        ("\t\t", "\t\t\t", "tab-stop-zero"),
+        ("    \t", "        \t", "tab-stop-four"),
+        ("  \t\t", "  \t\t\t", "tab-stop-two-mixed"),
+        (" \t\t", " \t\t\t", "tab-stop-one-mixed"),
     ):
         before = f"PGP_MARKDOWN_{name.upper().replace('-', '_')}_PRIVATE_BEFORE_SENTINEL"
         after = f"PGP_MARKDOWN_{name.upper().replace('-', '_')}_PRIVATE_AFTER_SENTINEL"
@@ -922,12 +921,11 @@ def adversarial_pgp_fixtures():
         body = (
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
             + before + "\n\n"
-            + "> - parent blockquote item\n"
-            + ">   10.\tparagraph in nested ordered item\n"
-            + ">   \n"
-            + ">   " + tab_prefix + "## tab-relative heading\n"
-            + ">   " + tab_continuation + footer + "\n"
-            + ">   " + tab_continuation + after
+            + "- parent list item\n\n"
+            + "  10.\tparagraph in nested ordered item\n"
+            + heading_indent + "## tab-relative heading\n"
+            + code_indent + footer + "\n"
+            + code_indent + after
         )
         cases.append(_case(
             "markdown-generated-container-" + name,

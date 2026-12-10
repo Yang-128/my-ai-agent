@@ -4226,6 +4226,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 expected_footer = {
                     "ordered": "        -----END PGP PRIVATE KEY BLOCK-----",
                     "nested-list": "        -----END PGP PRIVATE KEY BLOCK-----",
+                    "deeply-nested-list": "            -----END PGP PRIVATE KEY BLOCK-----",
                     "tab-padding-and-continuation": "\t  -----END PGP PRIVATE KEY BLOCK-----",
                     "bullet": "      -----END PGP PRIVATE KEY BLOCK-----",
                     "extra-marker-padding": "      -----END PGP PRIVATE KEY BLOCK-----",

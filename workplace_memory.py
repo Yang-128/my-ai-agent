@@ -2658,7 +2658,7 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
             ):
                 return True
         return bool(re.match(
-            r"^ {0,3}(?:<!--|<\?|<![A-Z]|</?(?:address|article|aside|base|blockquote|body|caption|center|col|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|html|iframe|li|main|menu|nav|ol|p|pre|script|section|table|tbody|td|tfoot|th|thead|tr|ul)(?:[ \t/>]|$)",
+            r"^ {0,3}(?:<!--|<\?|<![A-Z]|</?(?:address|article|aside|base|blockquote|body|caption|center|col|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|html|iframe|li|main|menu|nav|ol|p|pre|script|section|table|tbody|td|tfoot|th|thead|tr|ul)(?:[ \t/>]|$))",
             line,
             re.IGNORECASE,
         ))

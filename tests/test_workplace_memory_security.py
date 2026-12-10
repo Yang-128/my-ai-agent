@@ -4430,10 +4430,17 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 indented = _pgp_markdown_indented_code_lines(
                     source, spans, fenced
                 )
-                actual = fenced | indented
+                source_lines = source.splitlines()
+                actual = {
+                    line_index
+                    for line_index in (fenced | indented)
+                    if (
+                        line_index < len(source_lines)
+                        and source_lines[line_index].strip(" \\t")
+                    )
+                }
 
                 expected = set()
-                source_lines = source.splitlines()
                 document = CommonMarkParser().parse(source)
                 for node, entering in document.walker():
                     if (

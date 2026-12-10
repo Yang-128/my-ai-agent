@@ -123,6 +123,7 @@ def file_purpose(name):
         "package-lock.json": "Locked Node dependency tree.",
         "package.json": "Node package metadata and Tauri CLI dependency.",
         "requirements.txt": "Python runtime dependencies.",
+        "requirements-test.txt": "Pinned test dependencies and independent parser oracles.",
     }
     if name in purposes:
         return purposes[name]
@@ -184,7 +185,7 @@ def inventory():
             "Rust" if path.suffix == ".rs" else
             "Configuration" if path.name in {
                 "package.json", "Cargo.toml", "tauri.conf.json",
-                "requirements.txt", "backend.spec",
+                "requirements.txt", "requirements-test.txt", "backend.spec",
             } or path.suffix in {".toml", ".json", ".yaml", ".yml"} else
             "Documentation" if path.suffix == ".md" else
             "Other"
@@ -344,12 +345,15 @@ def frontend_external_assets():
 def declared_dependencies():
     result = {"Python": [], "JavaScript": [], "Rust": []}
 
-    requirements = ROOT / "requirements.txt"
-    if requirements.exists():
-        for line in requirements.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line and not line.startswith("#"):
-                result["Python"].append(line)
+    for requirements in (
+        ROOT / "requirements.txt",
+        ROOT / "requirements-test.txt",
+    ):
+        if requirements.exists():
+            for line in requirements.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and not line.startswith("-r "):
+                    result["Python"].append(line)
 
     package = ROOT / "package.json"
     if package.exists():

@@ -487,6 +487,102 @@ def adversarial_pgp_fixtures():
         include_safe_tail=False,
     ))
 
+    # CommonMark rule 2: a list item's first block can itself be indented code
+    # beginning after the marker on the same physical line. Only one column
+    # after the marker is list padding; the continuation code indent is based
+    # on marker width, including ordered and nested list containers.
+    list_first_before = "PRIVATE_BEFORE_LIST_CODE_SENTINEL"
+    list_first_after = "PRIVATE_AFTER_LIST_CODE_SENTINEL"
+    list_first_body = (
+        "deployment architecture\n" + indented_opening + "\n"
+        + list_first_before + "\n\n"
+        + "-     first block is indented code\n"
+        + "      " + indented_footer + "\n"
+        + "      " + list_first_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-first-block-exact-reproducer",
+        list_first_body,
+        (indented_opening, list_first_before,
+         "-     first block is indented code",
+         "      " + indented_footer, "      " + list_first_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
+    ordered_before = "PGP_LIST_ORDERED_FIRST_BLOCK_PRIVATE_BEFORE_SENTINEL"
+    ordered_after = "PGP_LIST_ORDERED_FIRST_BLOCK_PRIVATE_AFTER_SENTINEL"
+    ordered_body = (
+        indented_opening + "\n" + ordered_before + "\n\n"
+        + "10.     first ordered-list block is code\n"
+        + "        " + indented_footer + "\n"
+        + "        " + ordered_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-first-block-ordered",
+        ordered_body,
+        (indented_opening, ordered_before,
+         "10.     first ordered-list block is code",
+         "        " + indented_footer, "        " + ordered_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
+    nested_before = "PGP_LIST_NESTED_FIRST_BLOCK_PRIVATE_BEFORE_SENTINEL"
+    nested_after = "PGP_LIST_NESTED_FIRST_BLOCK_PRIVATE_AFTER_SENTINEL"
+    nested_body = (
+        indented_opening + "\n" + nested_before + "\n\n"
+        + "- parent list item\n"
+        + "  -     first nested-list block is code\n"
+        + "        " + indented_footer + "\n"
+        + "        " + nested_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-first-block-nested",
+        nested_body,
+        (indented_opening, nested_before, "- parent list item",
+         "  -     first nested-list block is code",
+         "        " + indented_footer, "        " + nested_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
+    tab_before = "PGP_LIST_TAB_FIRST_BLOCK_PRIVATE_BEFORE_SENTINEL"
+    tab_after = "PGP_LIST_TAB_FIRST_BLOCK_PRIVATE_AFTER_SENTINEL"
+    tab_list_body = (
+        indented_opening + "\n" + tab_before + "\n\n"
+        + "-\t    first tab-padded list block is code\n"
+        + "\t  " + indented_footer + "\n"
+        + "\t  " + tab_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-first-block-tab-padding",
+        tab_list_body,
+        (indented_opening, tab_before,
+         "-\t    first tab-padded list block is code",
+         "\t  " + indented_footer, "\t  " + tab_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
+    extra_padding_before = "PGP_LIST_EXTRA_PADDING_PRIVATE_BEFORE_SENTINEL"
+    extra_padding_after = "PGP_LIST_EXTRA_PADDING_PRIVATE_AFTER_SENTINEL"
+    extra_padding_body = (
+        indented_opening + "\n" + extra_padding_before + "\n\n"
+        + "-      extra marker padding remains code content\n"
+        + "      " + indented_footer + "\n"
+        + "      " + extra_padding_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-first-block-extra-padding",
+        extra_padding_body,
+        (indented_opening, extra_padding_before,
+         "-      extra marker padding remains code content",
+         "      " + indented_footer, "      " + extra_padding_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
     # A leading tab advances to the next four-column tab stop.
     tab_before = "PGP_INDENTED_CODE_TAB_PRIVATE_BEFORE_SENTINEL"
     tab_after = "PGP_INDENTED_CODE_TAB_PRIVATE_AFTER_SENTINEL"

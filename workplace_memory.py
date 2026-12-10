@@ -2611,18 +2611,23 @@ def _pgp_markdown_fenced_lines(value, spans):
 def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
     """Mark physical lines in CommonMark-style indented code blocks.
 
-    Indented chunks need at least four columns of leading indentation and
-    begin at document start, after a blank line, or after a standalone block
-    boundary. Blank lines between indented chunks are part of the same code
-    block. Tabs advance to the next four-column tab stop.
+    Top-level chunks need four columns of leading indentation and begin at
+    document start, after a blank line, or after a standalone block boundary.
+    A list item's first block can also be indented code on the marker line:
+    CommonMark uses one column after the marker as list padding, with any
+    additional marker-to-content indentation belonging to that code block.
+    Continuation lines are measured against that list-relative code indent.
+    Blank lines between indented chunks are part of the same code block.
+    Tabs advance to the next four-column tab stop.
     """
     code_lines = set()
     active = False
+    active_indent = 4
     can_start = True
     pending_blank_lines = []
 
-    def indentation_columns(line):
-        columns = 0
+    def indentation_columns(line, initial=0):
+        columns = initial
         for character in line:
             if character == " ":
                 columns += 1
@@ -2636,7 +2641,7 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
         if re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", line):
             return True
         if re.fullmatch(
-            r" {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,}|={1,})[ \t]*",
+            r"^ {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,}|={1,})[ \t]*$",
             line,
         ):
             return True
@@ -2668,6 +2673,7 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
             # Fenced blocks are already classified by the fence tracker and
             # also form block boundaries for a subsequent indented chunk.
             active = False
+            active_indent = 4
             pending_blank_lines = []
             can_start = True
             continue
@@ -2680,22 +2686,61 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
                 can_start = True
             continue
 
+        # CommonMark list-item rule 2: when the first child block is code,
+        # only one column after the marker is list padding. Any additional
+        # padding is code indentation, and later lines need marker width + 5
+        # columns. This also works for nested markers and tab-stop expansion.
+        list_code_indent = None
+        list_code_interrupts = False
+        list_code = re.match(
+            r"^( {0,3})([*+-]|(\d{1,9})[.)])([ \t]+)(\S.*)$",
+            line,
+        )
+        if list_code is not None:
+            marker_start = len(list_code.group(1))
+            marker = list_code.group(2)
+            marker_end = marker_start + len(marker)
+            padding_columns = (
+                indentation_columns(list_code.group(4), marker_end) - marker_end
+            )
+            if padding_columns > 4:
+                list_code_indent = marker_end + 5
+                ordered_number = list_code.group(3)
+                list_code_interrupts = (
+                    marker in {"*", "+", "-"}
+                    or (ordered_number is not None and int(ordered_number) == 1)
+                )
+
         if active:
-            if indentation_columns(line) >= 4:
+            if indentation_columns(line) >= active_indent:
                 code_lines.update(pending_blank_lines)
                 pending_blank_lines = []
                 code_lines.add(index)
                 continue
-            # Any non-blank line with fewer than four columns terminates the
-            # current indented block. Re-evaluate it only as a block opener.
+            # A nonblank line below the active code indentation ends the
+            # current block. Re-evaluate a block opener on the same line.
             active = False
+            active_indent = 4
             pending_blank_lines = []
             can_start = follows_block_boundary(line)
+            if not can_start and not list_code_interrupts:
+                continue
+
+        if (
+            list_code_indent is not None
+            and (can_start or list_code_interrupts)
+        ):
+            code_lines.add(index)
+            active = True
+            active_indent = list_code_indent
+            can_start = False
+            pending_blank_lines = []
             continue
 
         if indentation_columns(line) >= 4 and can_start:
             code_lines.add(index)
             active = True
+            active_indent = 4
             can_start = False
             pending_blank_lines = []
             continue
@@ -2705,7 +2750,6 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
         can_start = follows_block_boundary(line)
 
     return code_lines
-
 
 def _pgp_candidate_lines(pattern, value, spans):
     """Map fuzzy delimiter candidates to the physical line where each starts."""

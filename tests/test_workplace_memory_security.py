@@ -4155,6 +4155,73 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         )
         self.assertEqual(code_lines, {2, 3, 4})
 
+    def test_pgp_markdown_list_item_first_indented_code_blocks_use_marker_relative_indent(self):
+        samples = (
+            (
+                "bullet",
+                "-     first block is indented code\n"
+                "      -----END PGP PRIVATE KEY BLOCK-----\n"
+                "      PRIVATE_AFTER_BULLET_LIST_CODE_SENTINEL\n",
+                0,
+                1,
+            ),
+            (
+                "ordered",
+                "10.     first ordered block is code\n"
+                "        -----END PGP PRIVATE KEY BLOCK-----\n"
+                "        PRIVATE_AFTER_ORDERED_LIST_CODE_SENTINEL\n",
+                0,
+                1,
+            ),
+            (
+                "nested-list",
+                "- parent list item\n"
+                "  -     first nested-list block is code\n"
+                "        -----END PGP PRIVATE KEY BLOCK-----\n"
+                "        PRIVATE_AFTER_NESTED_LIST_CODE_SENTINEL\n",
+                1,
+                2,
+            ),
+            (
+                "tab-padding-and-continuation",
+                "-\t    first tab-padded list block is code\n"
+                "\t  -----END PGP PRIVATE KEY BLOCK-----\n"
+                "\t  PRIVATE_AFTER_TAB_LIST_CODE_SENTINEL\n",
+                0,
+                1,
+            ),
+            (
+                "extra-marker-padding",
+                "-      extra marker padding remains code content\n"
+                "      -----END PGP PRIVATE KEY BLOCK-----\n"
+                "      PRIVATE_AFTER_EXTRA_PADDING_SENTINEL\n",
+                0,
+                1,
+            ),
+        )
+        for name, source, opener_index, footer_index in samples:
+            with self.subTest(list_case=name):
+                spans = _pgp_line_spans(source)
+                lines = [source[start:end] for start, end, _ in spans]
+                code_lines = _pgp_markdown_indented_code_lines(
+                    source, spans, _pgp_markdown_fenced_lines(source, spans)
+                )
+                self.assertIn(opener_index, code_lines)
+                self.assertIn(footer_index, code_lines)
+                self.assertIn(footer_index + 1, code_lines)
+                end_candidates = _pgp_candidate_lines(
+                    _PGP_ANY_END_CANDIDATE, source, spans
+                )
+                self.assertIn(footer_index, end_candidates)
+                expected_footer = {
+                    "ordered": "        -----END PGP PRIVATE KEY BLOCK-----",
+                    "nested-list": "        -----END PGP PRIVATE KEY BLOCK-----",
+                    "tab-padding-and-continuation": "\t  -----END PGP PRIVATE KEY BLOCK-----",
+                    "bullet": "      -----END PGP PRIVATE KEY BLOCK-----",
+                    "extra-marker-padding": "      -----END PGP PRIVATE KEY BLOCK-----",
+                }[name]
+                self.assertEqual(lines[footer_index], expected_footer)
+
     def test_pgp_indentation_inside_open_paragraph_is_not_indented_code(self):
         source = (
             "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"

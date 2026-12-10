@@ -1242,8 +1242,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 3918 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_post_footer_boundary_matrix_at_all_retrieval_boundaries` |
 | 3925 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_line_ending_and_ordering_matrix_at_all_retrieval_boundaries` |
 | 3933 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed` |
-| 3999 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
-| 4050 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
+| 3997 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
+| 4046 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
 
 ### `tool_loading.py`
 

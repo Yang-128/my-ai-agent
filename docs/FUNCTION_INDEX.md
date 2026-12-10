@@ -1247,7 +1247,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 4072 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_code_end_candidates_fail_closed_at_all_boundaries` |
 | 4128 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_classifier_respects_commonmark_boundaries` |
 | 4158 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_list_item_first_indented_code_blocks_use_marker_relative_indent` |
-| 4225 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
+| 4236 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
 
 ### `tool_loading.py`
 
@@ -1370,13 +1370,15 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2546 | function | `_pgp_line_spans` |
 | 2565 | function | `_pgp_markdown_fenced_lines` |
 | 2611 | function | `_pgp_markdown_indented_code_lines` |
-| 2629 | function | `_pgp_markdown_indented_code_lines.indentation_columns` |
-| 2640 | function | `_pgp_markdown_indented_code_lines.follows_block_boundary` |
-| 2754 | function | `_pgp_candidate_lines` |
-| 2766 | function | `_pgp_expected` |
-| 2777 | function | `_pgp_footer_identity` |
-| 2791 | function | `_pgp_parse_independent_armor` |
-| 2819 | function | `_redact_pgp_private_key_armor` |
+| 2630 | function | `_pgp_markdown_indented_code_lines.indentation_columns` |
+| 2641 | function | `_pgp_markdown_indented_code_lines.list_marker_details` |
+| 2656 | function | `_pgp_markdown_indented_code_lines.list_context_level` |
+| 2675 | function | `_pgp_markdown_indented_code_lines.follows_block_boundary` |
+| 2789 | function | `_pgp_candidate_lines` |
+| 2801 | function | `_pgp_expected` |
+| 2812 | function | `_pgp_footer_identity` |
+| 2826 | function | `_pgp_parse_independent_armor` |
+| 2854 | function | `_redact_pgp_private_key_armor` |
 
 ## JavaScript
 

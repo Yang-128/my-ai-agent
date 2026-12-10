@@ -865,10 +865,14 @@ def adversarial_pgp_fixtures():
                     footer = "-----END PGP PRIVATE KEY BLOCK-----"
                     marker_indent = 2 * (depth - 1)
                     content_indent = marker_indent + len(marker) + marker_padding
-                    block_lines = [
-                        "  " * level + "- parent list item"
-                        for level in range(depth - 1)
-                    ]
+                    block_lines = []
+                    for level in range(depth - 1):
+                        block_lines.append(
+                            "  " * level + "- parent list item"
+                        )
+                        # Blank-separated nested list items are valid
+                        # containers for ordered markers other than 1.
+                        block_lines.append("")
                     block_lines.append(
                         " " * marker_indent + marker
                         + " " * marker_padding + "list item paragraph"

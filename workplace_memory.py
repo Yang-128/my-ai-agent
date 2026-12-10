@@ -2761,6 +2761,11 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
                     pending_blank_lines = []
                     continue
 
+                # This marker established a new or sibling list item. Do not
+                # treat its marker column as outdent relative to its own content.
+                can_start = follows_block_boundary(line)
+                continue
+
         # Outdented ordinary content leaves the deepest list item (and may
         # leave several nested containers) before top-level block handling.
         line_indent = indentation_columns(line)

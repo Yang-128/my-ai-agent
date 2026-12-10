@@ -1,5 +1,7 @@
 import json
 import unittest
+
+from commonmark import Parser as CommonMarkParser
 from functools import wraps
 from unittest.mock import patch
 
@@ -4268,6 +4270,212 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertEqual(_redact(public_source), public_source)
 
 
+
+
+    def test_pgp_markdown_classification_matches_independent_commonmark_parser(self):
+        # The production parser and this independent reference parser must
+        # agree on the physical source lines occupied by every code block.
+        cases = [
+            (
+                "H-02 ordered sibling after first-block indented code",
+                "1.     first code block\\n"
+                "       first continuation\\n"
+                "2.     sibling first code block\\n"
+                "       sibling continuation\\n",
+            ),
+            (
+                "H-03 nested heading followed by indented code",
+                "- parent\\n"
+                "  - child\\n"
+                "    # nested heading\\n"
+                "        nested code\\n",
+            ),
+            (
+                "root heading followed by indented code and paragraph continuation",
+                "# root heading\\n"
+                "    root code\\n"
+                "ordinary paragraph\\n"
+                "    continuation, not code\\n",
+            ),
+            (
+                "nested list and heading inside blockquote",
+                "> - parent\\n"
+                ">   - child\\n"
+                ">     ### nested heading\\n"
+                ">         nested code\\n",
+            ),
+            (
+                "blockquote inside list with heading and code",
+                "- parent\\n"
+                "  > ## nested quote heading\\n"
+                "  >     quote code\\n",
+            ),
+            (
+                "nested blockquotes and ordered list",
+                "> > 10.     nested ordered code\\n"
+                "> >          nested continuation\\n",
+            ),
+            (
+                "thematic break followed by indented code",
+                "paragraph before break\\n\\n"
+                "---\\n\\n"
+                "    code after thematic break\\n",
+            ),
+            (
+                "fences and invalid apparent closer",
+                "~~~text\\n"
+                "inside fence\\n"
+                "~~~not-a-closer\\n"
+                "still inside fence\\n"
+                "~~~~~\\n"
+                "    indented code after fence\\n",
+            ),
+            (
+                "blank-line-separated indented blocks",
+                "paragraph\\n\\n"
+                "    first code chunk\\n\\n"
+                "      second code chunk\\n\\n"
+                "following paragraph\\n",
+            ),
+            (
+                "tab expansion and mixed indentation",
+                "-\\t    first tab-padded block\\n"
+                "\\t  tab continuation\\n"
+                "\\n"
+                "  10.  nested ordered item\\n"
+                "          nested code\\n",
+            ),
+            (
+                "CRLF source mapping",
+                "## heading\\r\\n"
+                "    CRLF code\\r\\n"
+                "paragraph\\r\\n"
+                "    CRLF paragraph continuation\\r\\n",
+            ),
+            (
+                "bare CR source mapping",
+                "> heading\\r"
+                ">     bare CR code\\r",
+            ),
+            (
+                "invalid ten-digit ordered marker",
+                "1234567890. not a list item\\n"
+                "    ordinary paragraph continuation\\n",
+            ),
+            (
+                "setext heading followed by code",
+                "setext heading\\n"
+                "--------------\\n"
+                "    code after setext heading\\n",
+            ),
+            (
+                "HTML block is not indented or fenced code",
+                "<div>\\n"
+                "    HTML content\\n"
+                "</div>\\n",
+            ),
+        ]
+
+        # Deterministic bounded combinations of marker kinds, widths,
+        # numbers, delimiters, and loose/tight sibling transitions.
+        ordered_pairs = (
+            ("-", "-"),
+            ("+", "+"),
+            ("*", "*"),
+            ("1.", "9."),
+            ("10.", "2."),
+            ("123456789.", "1."),
+            ("0)", "8)"),
+            ("1.", "2)"),
+        )
+        for case_index, (first_marker, second_marker) in enumerate(ordered_pairs):
+            first_indent = " " * (len(first_marker) + 5)
+            second_indent = " " * (len(second_marker) + 5)
+            separator = "\\n\\n" if case_index % 2 else "\\n"
+            cases.append((
+                "generated marker transition " + str(case_index),
+                first_marker + "     FIRST_CODE_SENTINEL\\n"
+                + first_indent + "FIRST_CONTINUATION_SENTINEL" + separator
+                + second_marker + "     SECOND_CODE_SENTINEL\\n"
+                + second_indent + "SECOND_CONTINUATION_SENTINEL\\n",
+            ))
+
+        # Ordered marker padding and continuation tabs are evaluated at
+        # physical tab stops, including when the list is nested in a quote.
+        cases.extend([
+            (
+                "mixed tab and space list padding",
+                "10.\\t    first code\\n"
+                "\\t\\t        continuation\\n",
+            ),
+            (
+                "blockquote list nested with a different ordered marker",
+                "> 1.     first code\\n"
+                ">        continuation\\n"
+                "> 7.     sibling code\\n"
+                ">        sibling continuation\\n",
+            ),
+            (
+                "list in blockquote and nested blockquote in list",
+                "> - parent\\n"
+                ">   > 2)     nested code\\n"
+                ">   >        nested continuation\\n",
+            ),
+        ])
+
+        for name, source in cases:
+            with self.subTest(commonmark_case=name):
+                spans = _pgp_line_spans(source)
+                fenced = _pgp_markdown_fenced_lines(source, spans)
+                indented = _pgp_markdown_indented_code_lines(
+                    source, spans, fenced
+                )
+                actual = fenced | indented
+
+                expected = set()
+                document = CommonMarkParser().parse(source)
+                for node, entering in document.walker():
+                    if (
+                        entering
+                        and node.t == "code_block"
+                        and node.sourcepos is not None
+                    ):
+                        first_line = node.sourcepos[0][0]
+                        last_line = node.sourcepos[1][0]
+                        expected.update(range(first_line - 1, last_line))
+
+                self.assertEqual(
+                    actual,
+                    expected,
+                    "Markdown source-line map differs from independent "
+                    f"CommonMark interpretation for {name}: {source!r}",
+                )
+
+    def test_pgp_markdown_h02_h03_fixtures_are_code_and_fail_closed_at_retrieval(self):
+        selected = [
+            fixture for fixture in adversarial_pgp_fixtures()
+            if fixture["name"] in {
+                "markdown-h02-ordered-list-sibling-transition",
+                "markdown-h03-nested-heading-followed-by-code",
+            }
+        ]
+        self.assertEqual(len(selected), 2)
+
+        for fixture in selected:
+            source = fixture["content"]
+            spans = _pgp_line_spans(source)
+            fenced = _pgp_markdown_fenced_lines(source, spans)
+            indented = _pgp_markdown_indented_code_lines(
+                source, spans, fenced
+            )
+            lines = [source[start:end] for start, end, _ in spans]
+            footer_index = next(
+                index for index, line in enumerate(lines)
+                if line.strip(" \\t") == "-----END PGP PRIVATE KEY BLOCK-----"
+            )
+            self.assertIn(footer_index, indented, fixture["name"])
+
+        self._assert_pgp_fixture_retrieval_boundaries(selected)
 
 
 if __name__ == "__main__":

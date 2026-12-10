@@ -124,8 +124,9 @@ See [the coding mode guide](docs/CODING_MODE.md). The first version uses the con
 
 ## Testing
 
-After installing the project requirements, run the checks with Node.js 22 on your PATH.
+Install the pinned test requirements (which include the runtime requirements and the independent CommonMark parser used as a test oracle), then run the checks with Node.js 22 on your PATH.
 
+    .venv/bin/python -m pip install -r requirements-test.txt
     .venv/bin/python scripts/check.py
 
 GitHub Actions runs the same command on pushes and pull requests. It checks Python and browser JavaScript syntax and runs the unit tests in `tests/` with a temporary application data directory. Add new unit tests in files named `test_*.py`. An empty suite fails the check.

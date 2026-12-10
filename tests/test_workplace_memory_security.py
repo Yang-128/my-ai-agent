@@ -4175,6 +4175,20 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertNotIn("PRIVATE_INDENTED_PARAGRAPH_BEFORE_SENTINEL", redacted)
         self.assertIn("SAFE_AFTER_INDENTED_PARAGRAPH_FOOTER", redacted)
 
+        public_source = (
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\\n"
+            "PUBLIC_INDENTED_PARAGRAPH_MATERIAL_PRESERVE_SENTINEL\\n"
+            "    -----END PGP PUBLIC KEY BLOCK-----\\n"
+            "SAFE_AFTER_PUBLIC_INDENTED_PARAGRAPH_FOOTER\\n"
+        )
+        public_spans = _pgp_line_spans(public_source)
+        public_fenced = _pgp_markdown_fenced_lines(public_source, public_spans)
+        public_indented = _pgp_markdown_indented_code_lines(
+            public_source, public_spans, public_fenced
+        )
+        self.assertEqual(public_indented, set())
+        self.assertEqual(_redact(public_source), public_source)
+
 
 
 

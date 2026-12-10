@@ -2635,9 +2635,10 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
     def follows_block_boundary(line):
         if re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", line):
             return True
-        if re.fullmatch(r" {0,3}(?:[-_]{3,}|={1,})[ \t]*", line):
-            return True
-        if re.fullmatch(r" {0,3}(?:\*[ \t]*){3,}", line):
+        if re.fullmatch(
+            r" {0,3}(?:(?:-[ \t]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,}|={1,})[ \t]*",
+            line,
+        ):
             return True
         if re.match(r"^ {0,3}>", line):
             return True
@@ -2815,8 +2816,8 @@ def _redact_pgp_private_key_armor(value):
                 return "".join(output)
 
             # Do not finalize this footer while a second END appears before a
-            # separately validated armor block. BEGIN PGP in prose, quotes or
-            # fenced examples is not a structural boundary.
+            # separately validated armor block. BEGIN PGP in prose, quotes,
+            # fenced examples, or indented code is not a structural boundary.
             ambiguous_footer = False
             for later_index in range(parsed_close + 1, len(spans)):
                 if later_index in markdown_code_lines:

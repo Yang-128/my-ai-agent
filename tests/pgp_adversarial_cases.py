@@ -848,4 +848,88 @@ def adversarial_pgp_fixtures():
         include_safe_tail=False,
     ))
 
+    # Deterministic cross-product: list depth, marker syntax, permitted
+    # marker padding, and block-start kind. The PGP footer is always the
+    # first substantive line of an indented code block; the outdented sibling
+    # transitions ensure the block parser also exits nested containers.
+    for depth in (1, 2, 3):
+        for marker in ("-", "+", "*", "10.", "1)"):
+            for marker_padding in (2, 4):
+                for boundary in ("nested-heading", "paragraph-then-code"):
+                    tag = (
+                        f"D{depth}_{marker.replace('.', 'DOT').replace(')', 'PAREN')}"
+                        f"_PAD{marker_padding}_{boundary.upper().replace('-', '_')}"
+                    )
+                    before = f"PGP_MARKDOWN_{tag}_PRIVATE_BEFORE_SENTINEL"
+                    after = f"PGP_MARKDOWN_{tag}_PRIVATE_AFTER_FOOTER_SENTINEL"
+                    footer = "-----END PGP PRIVATE KEY BLOCK-----"
+                    marker_indent = 2 * (depth - 1)
+                    content_indent = marker_indent + len(marker) + marker_padding
+                    block_lines = [
+                        "  " * level + "- parent list item"
+                        for level in range(depth - 1)
+                    ]
+                    block_lines.append(
+                        " " * marker_indent + marker
+                        + " " * marker_padding + "list item paragraph"
+                    )
+                    if boundary == "nested-heading":
+                        block_lines.append(
+                            " " * content_indent + "## nested heading boundary"
+                        )
+                    else:
+                        block_lines.append("")
+                    code_indent = " " * (content_indent + 4)
+                    block_lines.extend((code_indent + footer, code_indent + after))
+                    if depth > 1:
+                        block_lines.append(
+                            " " * (marker_indent - 2) + "- parent-level sibling"
+                        )
+                    sibling_marker = (
+                        {"-": "+", "+": "*", "*": "-", "10.": "1.", "1)": "9)"}[marker]
+                    )
+                    block_lines.append(
+                        " " * marker_indent + sibling_marker + " sibling item transition"
+                    )
+                    body = (
+                        "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+                        + before + "\n\n"
+                        + "\n".join(block_lines)
+                    )
+                    cases.append(_case(
+                        "markdown-generated-container-" + tag.lower(),
+                        body,
+                        ("-----BEGIN PGP PRIVATE KEY BLOCK-----", before, footer, after),
+                        include_safe_tail=False,
+                    ))
+
+    # Tab-stop variants inside a nested blockquote/list combination exercise
+    # marker-relative code indentation after the tab expands at different
+    # columns. Every case keeps the footer and private tail in the code block.
+    for tab_prefix, tab_continuation, name in (
+        ("\t", "\t\t", "tab-stop-zero"),
+        ("  \t", "  \t ", "tab-stop-two"),
+        ("    \t", "    \t ", "tab-stop-four"),
+        ("\t  ", "\t\t  ", "mixed-tabs-spaces"),
+    ):
+        before = f"PGP_MARKDOWN_{name.upper().replace('-', '_')}_PRIVATE_BEFORE_SENTINEL"
+        after = f"PGP_MARKDOWN_{name.upper().replace('-', '_')}_PRIVATE_AFTER_SENTINEL"
+        footer = "-----END PGP PRIVATE KEY BLOCK-----"
+        body = (
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            + before + "\n\n"
+            + "> - parent blockquote item\n"
+            + ">   10.\tparagraph in nested ordered item\n"
+            + ">   \n"
+            + ">   " + tab_prefix + "## tab-relative heading\n"
+            + ">   " + tab_continuation + footer + "\n"
+            + ">   " + tab_continuation + after
+        )
+        cases.append(_case(
+            "markdown-generated-container-" + name,
+            body,
+            ("-----BEGIN PGP PRIVATE KEY BLOCK-----", before, footer, after),
+            include_safe_tail=False,
+        ))
+
     return cases

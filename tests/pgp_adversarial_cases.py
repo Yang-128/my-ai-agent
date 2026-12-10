@@ -468,6 +468,25 @@ def adversarial_pgp_fixtures():
         include_safe_tail=False,
     ))
 
+    # A list item can contain a non-paragraph block (such as a heading)
+    # followed by an indented code block nested at the list content indent.
+    list_before = "PGP_INDENTED_CODE_LIST_PRIVATE_BEFORE_SENTINEL"
+    list_after = "PGP_INDENTED_CODE_LIST_PRIVATE_AFTER_SENTINEL"
+    list_body = (
+        indented_opening + "\n" + list_before + "\n\n"
+        + "- # Nested code example\n"
+        + "      " + indented_footer + "\n"
+        + "      " + list_after
+    )
+    cases.append(_case(
+        "post-footer-indented-code-list-item-heading",
+        list_body,
+        (indented_opening, list_before, "- # Nested code example",
+         "      " + indented_footer, "      " + list_after,
+         indented_footer),
+        include_safe_tail=False,
+    ))
+
     # A leading tab advances to the next four-column tab stop.
     tab_before = "PGP_INDENTED_CODE_TAB_PRIVATE_BEFORE_SENTINEL"
     tab_after = "PGP_INDENTED_CODE_TAB_PRIVATE_AFTER_SENTINEL"

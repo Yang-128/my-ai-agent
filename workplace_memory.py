@@ -2642,6 +2642,21 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
             return True
         if re.match(r"^ {0,3}>", line):
             return True
+        list_item = re.match(
+            r"^ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]+(.*)|[ \t]*)$",
+            line,
+        )
+        if list_item is not None:
+            item_content = list_item.group(1) or ""
+            if not item_content:
+                return True
+            if (
+                re.match(r"^(?:[*+-]|\d{1,9}[.)])(?:[ \t]+|$)", item_content)
+                or re.match(r"^ {0,3}#{1,6}(?:[ \t]+|$)", item_content)
+                or re.match(r"^ {0,3}>", item_content)
+                or re.match(r"^<(?:!--|\?|![A-Z]|/?[A-Za-z])", item_content)
+            ):
+                return True
         return bool(re.match(
             r"^ {0,3}(?:<!--|<\?|<![A-Z]|</?(?:address|article|aside|base|blockquote|body|caption|center|col|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|html|iframe|li|main|menu|nav|ol|p|pre|script|section|table|tbody|td|tfoot|th|thead|tr|ul)(?:[ \t/>]|$)",
             line,

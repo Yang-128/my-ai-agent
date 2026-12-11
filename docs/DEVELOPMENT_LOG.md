@@ -1,15 +1,83 @@
 # Development Log
 
-## Development priorities
+## Development priorities (reviewed 2026-12-07)
 
-1. Provider setup and configuration (#71, #75).
-2. Provider compatibility and core regressions (#103, #101), alongside provider setup.
-3. Verify Google Tasks and generated documents (#115, #117).
-4. Improve quota accuracy before adding model fallback (#66, #68).
-5. Verify phone usability and document phone development (#113, #118).
+1. Finish provider/model compatibility evidence and core regression coverage (#5, #101, #103). Account-specific catalog discovery is now substantially implemented, but the optional live model census and broader end-to-end regression work remain.
+2. Complete model selection, capability and quota contracts (#1, #64–#70, #73). Provider setup/configuration (#71, #72, #75) and free-model catalog expansion (#67) are completed; quota provenance and live catalogs have advanced, while tier enforcement, normalized shared-quota accounting and fallback remain.
+3. Finish document and artifact acceptance (#33–#39, #117). Office parser dependencies, creation paths, PDF staging/verification and structured previews have landed in part; bounded cross-format reading, existing-document editing and chat-level artifact failure/reopen verification remain.
+4. Verify phone usability and document phone-based development (#113, #118).
 
-Prioritize reliable everyday workflows before native distribution, the extension marketplace, and multi-agent features.
+Prioritize reliable everyday workflows before native distribution, the extension marketplace, and in-product multi-agent features.
 
+
+## 2026-12-07 — Agent A issue and PR maintenance audit (#130–#158)
+
+- Reviewed every numbered record #130–#158, fetched actual pull-request state and changed-file lists, checked the current `main` head, compared open documentation/coding branches with that head, and cross-checked the relevant parent roadmaps (#20, #22 and #25), related issue records and current feature documentation.
+- Provider work: #130 is merged and explicitly supersedes closed #128; #132 separately completes provider-manager/configuration persistence and closes #75. #71, #72 and #75 are closed as completed. This is not duplicate work with #19: the normalized adapter registry, provider-independent routing and fixture-adapter proof remain outstanding, so #19 and Phase 3 stay open.
+- Other provider/model work: #137 adds mocked-transport provider streaming coverage and advances #101/#103; #140 adds quota provenance and advances #66; #157 merges account-specific model catalogs and capability filtering. The related model-tier, normalized capability and quota-accounting issues remain correctly open. #133 remains open and depends on the controlled execution foundation in #135.
+- Coding workflow: #135 remains open, but its first implementation PR #136 merged on December 7. The real Docker isolation/cleanup run, real Flash-Lite issue run and broader multi-project/provider, persistence and review/apply acceptance are still outstanding. Corrected the stale #135 statement that PR #136 had not merged.
+- Document/artifact work: #138–#146 deliver PDF verification, Google Tasks approval regressions, document downloads/previews, calculations and document attachment/Office generation increments. Their parent scopes remain partial where the issues specify remaining shared-reader, live/chat invocation, editing, sorting or end-to-end file acceptance. #147 delivers durable execution progress and recovery; #30 is closed as completed and #20 checks it. #148 remains an unmerged documentation PR for the architecture/data-flow description and issue-completion gate; it is not the same deliverable as the broader two-agent pilot in #151, though their documentation-gate guidance should be reconciled.
+- Clarification work: #149 is closed as completed through merged PR #156; exact-head GitHub Actions validation passed 171 tests. This does not itself prove the separate two-session maintainer handoff pilot required by #151.
+- Documentation PR overlap: #150 was closed without merging and is superseded by the consolidated documentation proposal #153. #134 (portable project context) and #152 (two-agent workflow) remain open source proposals; #153 combines their distinct deliverables with a concise Copilot entry point. These source PRs should not be merged independently while #153 is the intended integration candidate. #153 is still draft/unmerged and its branch is 149 commits behind current `main` (3 commits ahead); #148 is also unmerged and 151 commits behind (4 ahead). #151 remains open because the consolidated docs have not merged and the real two-session recovery pilot and maintainer acceptance are incomplete. Updated #151's integration status and sequence accordingly.
+- GitHub/workplace-memory coding: #154 remains open, with implementation proposed in draft PR #155. The PR records a passing 274-test CI run on commit `32133c4`; the exact current head `5883033` is a documentation-only follow-up. Independent Agent B review, local macOS Keychain/GitHub-token checks, Docker smoke testing and live Hydrogen verification remain outstanding. The PR branch is 78 commits behind current `main` (209 ahead) and must be synchronized before final integration. Updated #154 with this evidence and remaining work; no PR #155 source changes or review state were altered.
+- Stale status corrected: merged PR #157's description still said it was a draft and unmerged. Appended a dated merge-status correction without changing its historical implementation/validation record.
+- Roadmap check: #20 correctly leaves #135 open and marks #30 complete; #22 correctly leaves #19 and #133 plus the remaining provider tier/capability/quota tasks open while #71/#72/#75/#67 are complete; #25 correctly leaves #151 open. The partial issues updated in #158 (#33–#39, #51, #64–#70, #87 and #117) were spot-checked; their status notes correctly retain unfinished acceptance criteria. No parent checkbox was changed on the strength of partial work.
+- No additional duplicate issue was found in this range. Confirmed distinct scopes include #133 model recommendations versus #135 execution runtime, #109 in-product delegation versus #151 maintainer-operated collaboration, and #151 pilot/workflow versus #148 execution architecture documentation. Historical per-PR test counts remain snapshots; no new runtime tests were run in this GitHub-only audit.
+
+## 2026-12-07 — Agent A follow-up: documentation PR freshness and #151 pilot
+
+- Rechecked PRs #148 and #153 and issue #151 against current `main` at `1c0aeb930c796a217706c98869a11a6488f2a238`.
+- PR #153 received Agent B's independent re-review at `e7faff16845203fc005f26069ea1aa3fed56239d`; the five findings were reported resolved, all inline threads are resolved, and Actions run 47724839753 passed. The review is a COMMENT, not an APPROVE. Current comparison is 3 commits ahead / 150 behind and GitHub reports `mergeable=false`; the old review does not cover current `main`.
+- PR #148 compares as 4 commits ahead / 152 behind and is not mergeable against current `main`. Its distinct remaining content is absent from main: #30 execution lifecycle/recovery updates in architecture and data-flow docs, the #30 dated log entry, and the general issue-completion gate in the docs index. Reconcile this scope on current main rather than merging the stale branch.
+- Agent B has posted a kickoff for the #149 two-session recovery pilot under #151, but no later completion checkpoint is recorded. The kickoff's local-worktree path/branch/commit are historical evidence only and must be revalidated by the maintainer. Keep #151 open until the actual handoff/recovery pilot and local acceptance are demonstrated.
+- #19 remains a distinct open provider-adapter architecture objective; provider credentials/onboarding from #130 are only groundwork.
+- No branch was rebased or rewritten, no PR was merged, and no application source code or runtime tests were changed/run in this GitHub-only status refresh.
+
+## 2026-12-07 — Issue #130 provider setup and credential audit
+
+- Audited merged PR #130, its changed files, the related issues #19, #71, #72, #75 and #128, Phase 3 parent #22, and the current provider implementation and documentation on `main`.
+- Duplicate triage: #130 explicitly supersedes #128, which is closed. No separate open duplicate for provider discovery or API-key management was found. #19 is a broader adapter-architecture objective, not a duplicate of #130.
+- Completion check: #130 is already merged (November 26, 2026). Its setup/validation, onboarding and configuration-management scopes correspond to completed #71, #72 and #75. Parent #22 already checks all three as complete; #19 correctly remains unchecked/open.
+- Current implementation: provider credentials are validated against fixed provider endpoints with local same-origin restrictions; provider configuration supports validated import/export without secrets; session credentials remain the default; opt-in native macOS Keychain persistence is now implemented with session → Keychain → environment credential precedence. The relevant configuration, credential and keychain test modules are present.
+- Remaining roadmap scope: #19 still requires a normalized provider-adapter registry. `providers.py` continues to keep provider-specific descriptors and route client/catalog behavior through provider IDs; the accepted adapter contract for identity, credential validation, catalog discovery, capabilities, quota scope and client creation is not yet complete. #19 was updated to record completed groundwork and this remaining scope.
+- Documentation drift corrected: `docs/PROVIDER_CREDENTIALS.md` no longer claims that persistent OS-backed storage is wholly unimplemented; it now distinguishes temporary session credentials from opt-in macOS Keychain storage and its platform limitation. README setup guidance now documents both the in-app flow and the optional `.env` route.
+- No Phase 3 checklist change was needed. The historical PR #130 description was left intact as a record of the limitations and validation state at its November 26 merge; the later Keychain implementation is recorded in current documentation instead. This was a documentation/roadmap audit; no runtime test suite was run.
+
+## 2026-12-07 — Agent B issue and roadmap maintenance audit (#1–#130)
+
+- Reviewed the live issue records in #1–#118 and cross-checked the numbered pull requests #119–#130, the six parent roadmap issues (#20–#25), README, feature guide, data-flow guide and current development log against the repository's `main` branch.
+- Duplicate triage: #62 duplicates the Phase 2 parent #21 and is already closed with reason `duplicate`; #83 duplicates #82 and is likewise already closed. Similar-looking scopes were retained where they are intentionally distinct, including in-product delegation (#109) versus maintainer-operated agent handoff (#151), using the app on phones (#113) versus developing from phones (#118), and reminder behavior (#50) versus scheduler infrastructure (#110).
+- Completion/status drift: #30 remains open although PR #147 merged its durable run/event, progress UI, approval correlation and recovery implementation; the #20 checklist also still marks #30 incomplete. The #20 checklist leaves closed issues #3, #4 and #115 unchecked; #114 was already checked. The #25 checklist leaves closed issue #105 unchecked. Conversely, #23 marks #86 complete even though #86 remains open and its full application-level settings/layout/workflow export and import scope is not complete.
+- Partial work requiring issue-description reconciliation: #33–#36 have existing readers/parsers and Office preview work (including PRs #141, #145 and #146), but the shared bounded reader and the remaining format-specific behavior are unfinished. #37–#39 already have document/spreadsheet/presentation creation paths; their existing-file editing requirements remain. #117 has PDF staging/verification and native preview work (#138, #141, #145, #146), while chat-level write-failure handling and end-to-end artifact confirmation remain. #51 has Decimal calculations, grouped totals and bounded unit conversions from PR #143; live chat invocation and tabular sorting remain. #66 has quota-source/provenance display work from PR #140, but the normalized quota contract remains. #64–#70 have provider catalog/capability improvements, including PR #157, but explicit tier enforcement and the shared capability-registry requirements remain. #87 can build on the persisted execution-event foundation from PR #147; searchable/paginated activity history remains.
+- Testing/documentation drift: current CI and the development log record 231 passing tests, but the Tests section of `docs/FEATURE_GUIDE.md` still describes the repository as lacking a comprehensive automated suite. `docs/DATA_FLOW.md` still describes Google Tasks as read-only although the approved create/update/delete workflow is implemented and issue #115 is closed. Issue #99's portable-context checklist references PR #134, which remains unmerged; consolidated PR #153 is also still open, so those proposed files are not yet part of `main`.
+- Issues #5, #101 and #103 remain open appropriately: the growing offline suite and catalog fixtures do not establish a successful live inference probe for every listed model or complete all cross-layer regressions. #86 also remains open appropriately; the parent roadmap's completion mark is the inconsistency.
+- #119–#130 are pull requests rather than issue records (GitHub shares the issue/PR number space); all were inspected as implementation evidence. No issue was closed/reopened, and no issue body or parent-roadmap checkbox was edited during this audit. This entry and the priority refresh are the only intended repository changes.
+
+## 2026-12-07 — Apply Agent B issue-audit corrections
+
+- Closed #30 as completed after confirming merged PR #147 delivered durable run/event persistence, progress reporting, approval correlation and recovery. Added the implementation evidence to the issue and checked its item in parent #20.
+- Corrected parent roadmap checklists: checked completed #3, #4 and #115 in #20 (the #114 item was already checked); checked completed #105 in #25; removed the incorrect completed mark from still-open #86 in #23.
+- Updated the open, partially implemented issues #33–#39, #51, #64–#70, #87 and #117 with dated implementation evidence and explicit remaining acceptance scope. None of these broader issues was closed on the strength of partial work.
+- Reconciled `docs/FEATURE_GUIDE.md` with the automated `scripts/check.py` / GitHub Actions regression workflow and the latest recorded 231-test run. Reconciled `docs/DATA_FLOW.md` with the approved Google Tasks create/update/delete path.
+- Re-fetched the updated issue and documentation records after writing. The only repository files in PR #158 remain documentation files; issue and roadmap metadata updates were applied directly through GitHub.
+
+
+## 2026-12-07 — Restore dynamically available agent-capable models
+
+- Replaced the six-ID Gemini allowlist with account-specific Gemini API discovery: include general-purpose Gemini models and hosted Gemma 4 models when ListModels advertises generateContent, using baseModelId for the generation request. Retained the explicit account exclusions for Gemini 3.8 Flash and 3.7 Flash; filter specialist image-generation, live/audio, TTS, transcription, embedding, and other non-chat endpoints.
+- Replaced Groq's short model allowlist with the active IDs returned by the authenticated Models API. Groq chat models are treated as tool-capable; specialized audio, transcription, guard, and Orpheus endpoints and explicitly inactive entries stay hidden. Expanded recognized vision support to Qwen 3.8 27B and Muse Spark Open alongside the already supported Meta vision models.
+- Query OpenRouter's own catalog for text-output models advertising the tools parameter. Retain zero-cost text chat models even when image input is separately priced, and mark that image capability unavailable instead of dropping the whole model.
+- Applied the same provider eligibility rules to free-model discovery and provider recommendations. Added regression cases for Gemini 4, Gemma 4, Groq MiniMax/Qwen/Muse Spark, OpenRouter vision pricing, and the explicit unavailable/specialist exclusions.
+- GitHub Actions Project checks #648 passed on implementation commit `1d389757a3dfe5145044b6f8aaebf1ef44ecf468` (230 tests). Documentation/index regeneration is part of this follow-up.
+
+## 2026-12-07 — Complete provider catalog compatibility audit
+
+- Replaced static provider model allowlists with authenticated account catalogs: active Groq Models API IDs, the OpenRouter text-output/tool-capable catalog, and Gemini's paginated native ListModels response intersected with the paginated OpenAI-compatible model list actually used by this app.
+- Preserve all OpenRouter paid and free compatible chat models in the main provider picker. Keep zero-priced text models in the separate free-model discovery view; image/file-specific pricing changes the capability flag rather than hiding otherwise usable text chat.
+- Respect OpenRouter's actual retirement date: expired or explicitly deprecated models are hidden, while models with future announced retirement dates remain selectable until retirement.
+- Gemini excludes only the exact account-reported failing IDs `gemini-3.8-flash` and `gemini-3.7-flash`; distinct models such as a live-listed Flash-Lite variant are not dropped by a broad prefix rule. Canonical `baseModelId` is matched against the app-compatible endpoint's paginated list.
+- Retain Groq models according to the authenticated active-model list and documented tool support; add image capability for Qwen 3.6/3.8 and Muse Spark Open when those IDs remain active for the account.
+- Added regression coverage for paid OpenRouter models, image-priced text chat, expired versus future retirement, Gemini compatibility-list pagination, and active Groq model capability variations. GitHub Actions Project checks #725 passed on implementation commit `1fbd28484c713fcdf128f15c3d6fee5f2be2946a` (231 tests).
 
 ## 2026-11-18 — Day 6 documentation system
 
@@ -74,6 +142,14 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Added regression tests for the reported new-task variants, unrelated memo/report case, cancellation, model-confirmed clarification answers, and aggregate options length.
 - Remote CI pending; no local Mac tests or filesystem operations performed.
 
+
+## 2026-12-06 — Chat history and provider picker usability
+
+- New chats are client-side drafts until the first message is sent; history refresh no longer creates a persisted empty conversation. History listing removes legacy empty placeholders only when they have neither messages nor execution records.
+- Conversation summaries are generated as metadata in the existing intent-assessment request, persisted with user turns, and refreshed as the discussion evolves. A one-time storage migration shortens legacy titles that copied the opening prompt.
+- Simplified chat and developer workspace copy, removed long tool descriptions and raw parameter schemas from the tool explorer, and retained explicit external-sharing and isolated-execution approvals.
+- Set Google Gemini as the primary provider and Gemini 3.5 Flash-Lite as its fixed default. Applied a reviewed allowlist and live API availability check to Gemini/Groq chat pickers and free-model discovery; excluded the reported-unavailable Gemini 3.8/3.7 IDs and non-chat endpoints.
+- Added regression tests for summary persistence, legacy title migration, empty-history cleanup, and Gemini model-catalog eligibility. GitHub Actions Project checks #634 passed on code commit `b65392a9247cd726f80fd62d034f53afb00f68eb` (228 tests).
 
 ## 2026-12-07 — Issue #149 clarification recovery revision 4
 
@@ -365,3 +441,12 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Residual scope remains explicit: the sanitizer is a bounded YAML-aware scanner, not a complete YAML parser or comprehensive free-form secret detector. Retrieval regression fixtures do not individually duplicate every direct-redaction fixture, although both use the shared sanitizer.
 - Security disposition: **B2-01 security-remediated on the reviewed head**. This does not clear branch integration. The live comparison still reports 271 commits ahead and 80 behind current `main`; PR #155 remains open and draft with `mergeable: false`.
 - No branch synchronization, rebase, approval or merge was performed as part of recording this independent review.
+
+## 2026-12-06 — Premium interface and layout refresh
+
+- Reworked the primary browser workspace into a cohesive premium dark visual system spanning navigation, chat welcome state, composer, conversation messages, usage cards, tools inventory, document browser, dialogs, provider controls, and approval surfaces.
+- Replaced emoji-led primary and mobile navigation with consistent inline vector icons; aligned welcome suggestions with the intent-first product direction for everyday tasks.
+- Rebuilt the experimental coding page as a responsive developer workspace with a session rail, structured workflow sections, refined forms, clear approval boundaries, and a dedicated proposed-patch review panel.
+- Preserved the vanilla JavaScript frontend, all existing coding-page DOM IDs, backend routes, provider configuration, chat orchestration, persistence, and approval behavior. No new runtime dependencies or static assets were introduced.
+- Kept the main page at 340 lines and appended the visual layer to the existing stylesheet so existing generated feature-map line references remain stable; no generated repository indexes were changed.
+- Validation performed: verified all 49 existing coding-page DOM IDs remain present, and verified the main HTML line count is unchanged. A browser-based visual check and the repository test suite were not available in this remote editing environment; CI verification is pending.

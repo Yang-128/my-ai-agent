@@ -1,5 +1,6 @@
 import os
 import re
+from datetime import date, datetime, timezone
 
 
 def model_display_name(model_id, official_name=None):
@@ -8,7 +9,7 @@ def model_display_name(model_id, official_name=None):
         "openai/gpt-oss-120b": "GPT OSS 120B",
         "openai/gpt-oss-20b": "GPT OSS 20B",
         "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL (Free)",
-        "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite",
+        "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
         "gemini-4-hydrogen": "Gemini 4 Hydrogen",
         "gemma-4-26b-a4b-it": "Gemma 4 26B A4B IT",
     }
@@ -59,6 +60,60 @@ def is_paid_coding_only_model(model_id):
     """Return whether an arbitrary provider/model alias names a coding-only model."""
     return canonical_model_identity(model_id) in PAID_CODING_ONLY_MODEL_IDS
 
+# These catalog IDs have been reported unusable for this application account.
+UNAVAILABLE_GEMINI_CHAT_MODELS = {"gemini-3.8-flash", "gemini-3.7-flash"}
+
+# Purpose-built non-chat endpoint markers. Match whole normalized tokens or
+# compound endpoint names so incidental substrings do not hide general chat.
+NON_CHAT_MODEL_TERMS = (
+    "embedding", "whisper", "transcribe", "transcription", "tts",
+    "rerank", "moderation", "guard", "safeguard", "lyria", "robotics",
+    "live", "antigravity", "orpheus", "speech-generation",
+    "text-to-speech", "audio-generation", "imagen", "veo",
+    "computer-use", "deep-research", "customtools", "image-generation",
+)
+
+
+GROQ_VISION_MODELS = {
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "meta-llama/llama-3.2-11b-vision-preview",
+    "meta-llama/llama-3.2-90b-vision-preview",
+    "qwen/qwen3.6-27b",
+    "qwen/qwen3.8-27b",
+    "meta-models/muse-spark-open",
+}
+
+
+def is_non_chat_model(model_id, provider=None):
+    normalized = re.sub(r"[^a-z0-9]+", "-", str(model_id or "").lower()).strip("-")
+    if any(
+        normalized == term or normalized.startswith(term + "-")
+        or ("-" + term + "-") in ("-" + normalized + "-")
+        for term in NON_CHAT_MODEL_TERMS
+    ):
+        return True
+    # Gemini image-generation names are not text-first chat models. This exact
+    # token check intentionally preserves general vision-chat models.
+    return provider == "gemini" and (
+        normalized.startswith("nano-banana-")
+        or "-image-" in ("-" + normalized + "-")
+        or normalized.endswith("-image")
+    )
+
+
+def is_expired_model(model):
+    """Exclude models whose published retirement date has already passed."""
+    expiration = model.get("expiration_date")
+    if not expiration:
+        return False
+    try:
+        expiration_day = date.fromisoformat(str(expiration)[:10])
+    except ValueError:
+        return False
+    return expiration_day <= datetime.now(timezone.utc).date()
+
+
 PROVIDERS = {
     "groq": {
         "name": "Groq",
@@ -90,15 +145,13 @@ PROVIDERS = {
         "name": "Google Gemini",
         "api_key": "GEMINI_API_KEY",
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "default_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-        "display_model": "Gemini 3.5 Flash Lite",
+        "default_model": "gemini-3.5-flash-lite",
+        "display_model": "Gemini 3.5 Flash-Lite",
         "recommended": [
-            "gemini-3.8-flash",
-            "gemini-3.7-flash",
+            "gemini-3.5-flash-lite",
             "gemini-3.6-flash",
             "gemini-3.5-flash",
             "gemini-3.1-pro-preview",
-            "gemini-3.5-flash-lite",
             "gemini-2.5-pro",
             "gemini-2.5-flash",
         ],
@@ -204,7 +257,10 @@ def is_listed_free_chat(model):
     return (bool(re.search(r"(?:^|[-:/ ])free(?:$|[-:/ )])", model.get("id", "").lower()))
             and cost.get("input") == cost.get("output") == 0
             and "text" in modalities.get("input", []) and "text" in modalities.get("output", [])
-            and model.get("status") != "deprecated")
+            and model.get("status") != "deprecated"
+            and not is_expired_model(model)
+            and bool(model.get("tool_call"))
+            and not is_non_chat_model(model.get("id")))
 
 
 def external_free_models(provider):
@@ -270,31 +326,67 @@ def get_provider_model(provider_name):
     return model
 
 
-def free_chat_models(catalog):
-    """Read public chat capabilities and explicitly zero-priced models."""
+def openrouter_chat_models(catalog, *, free_only=False):
+    """Return every text-chat model with tools support from the OpenRouter catalog.
+
+    Paid text models remain in the main provider picker. The optional free_only
+    mode powers the separate free-model discovery view.
+    """
     models = []
+    zero_prices = {"0", "0.0", "0.00"}
     for model in catalog:
         architecture = model.get("architecture") or {}
         inputs = architecture.get("input_modalities") or []
         outputs = architecture.get("output_modalities") or []
         pricing = model.get("pricing") or {}
-        if (not model.get("id") or "text" not in inputs or outputs != ["text"]
-                or not {"prompt", "completion"} <= pricing.keys()
-                or any(str(price) not in {"0", "0.0", "0.00"} for price in pricing.values())):
+        is_free = (
+            all(key in pricing and str(pricing[key]) in zero_prices
+                for key in ("prompt", "completion"))
+            and ("request" not in pricing or str(pricing["request"]) in zero_prices)
+        )
+        if (
+            not model.get("id")
+            or "text" not in inputs
+            or "text" not in outputs
+            or "tools" not in (model.get("supported_parameters") or [])
+            or is_non_chat_model(model.get("id"), "openrouter")
+            or model.get("status") == "deprecated"
+            or is_expired_model(model)
+            or (free_only and not is_free)
+        ):
             continue
+
+        # A zero-priced text model may still charge separately for image/file
+        # input. Keep it as a free text model but do not advertise that modality
+        # as included in the free tier.
+        supports_image = (
+            "image" in inputs
+            and (not is_free or str(pricing.get("image", "0")) in zero_prices)
+        )
+        supports_document = (
+            ("file" in inputs or "pdf" in inputs)
+            and (not is_free or str(pricing.get("file", "0")) in zero_prices)
+        )
+
         models.append({
             "id": model["id"],
             "name": model_display_name(model["id"], model.get("name")),
             "context_length": model.get("context_length") or 0,
             "created": model.get("created") or 0,
             "capabilities": {
-                "text": True, "image": "image" in inputs,
-                "document": "file" in inputs or "pdf" in inputs,
-                "tools": "tools" in (model.get("supported_parameters") or []),
+                "text": True,
+                "image": supports_image,
+                "document": supports_document,
+                "tools": True,
             },
-            "free": True,
+            "free": is_free,
         })
     return models
+
+
+def free_chat_models(catalog):
+    """Return only zero-priced text-chat models from an OpenRouter catalogue."""
+    return openrouter_chat_models(catalog, free_only=True)
 
 
 FREE_TIER_PAGES = {
@@ -304,8 +396,8 @@ FREE_TIER_PAGES = {
 }
 
 
-def public_catalog(url):
-    response = httpx.get(url, follow_redirects=True, timeout=15)
+def public_catalog(url, *, params=None):
+    response = httpx.get(url, params=params, follow_redirects=True, timeout=15)
     response.raise_for_status()
     return response
 
@@ -328,8 +420,11 @@ def free_plan_ids(provider, page):
                 ids.append(model[1])
     if not ids:
         raise ValueError("Free plan listing unavailable")
-    return [i for i in dict.fromkeys(ids) if not any(term in i.lower() for term in
-            ("guard", "whisper", "orpheus", "transcribe", "image", "tts", "live", "embedding", "robotics"))]
+    return [
+        model_id for model_id in dict.fromkeys(ids)
+        if not is_non_chat_model(model_id, provider)
+        and (provider != "gemini" or is_supported_chat_model("gemini", model_id))
+    ]
 
 
 def rank_models(models, provider):
@@ -344,20 +439,52 @@ def rank_models(models, provider):
     return sorted(models, key=order)
 
 
+def is_supported_chat_model(provider, model_id):
+    """Use live provider catalogs, excluding known non-chat task endpoints."""
+    if not model_id or is_non_chat_model(model_id, provider):
+        return False
+    normalized = str(model_id).lower()
+    if provider == "gemini":
+        # Gemini 3.8/3.7 Flash are intentionally disabled for this account.
+        unavailable = normalized in UNAVAILABLE_GEMINI_CHAT_MODELS
+        if unavailable:
+            return False
+        # Gemma 4 has documented native function calling through the Gemini API.
+        return normalized.startswith("gemini-") or normalized.startswith("gemma-4-")
+    if provider == "groq":
+        # Groq's hosted chat models support tool use. The live models endpoint
+        # supplies the current account's active IDs; task-specific models above
+        # are excluded by their purpose, not by a stale allowlist.
+        return True
+    return True
+
+
 def discover_free_models(provider="openrouter"):
     if provider in EXTERNAL_CONNECTIONS:
         models = external_free_models(provider)
     elif provider == "openrouter":
-        models = free_chat_models(public_catalog("https://openrouter.ai/api/v1/models").json()["data"])
+        models = free_chat_models(public_catalog(
+            "https://openrouter.ai/api/v1/models",
+            params={"supported_parameters": "tools", "output_modalities": "text"},
+        ).json()["data"])
     else:
         ids = free_plan_ids(provider, public_catalog(FREE_TIER_PAGES[provider]).text)
+        ids = [model_id for model_id in ids if is_supported_chat_model(provider, model_id)]
         available = {m["id"]: m for m in get_available_models(provider, strict=True)} if provider_key(provider) else None
         models = []
         for model_id in ids:
             if available is not None and model_id not in available:
                 continue
             model = available[model_id].copy() if available is not None else {
-                "id": model_id, "name": model_display_name(model_id), "capabilities": {"text": True}}
+                "id": model_id,
+                "name": model_display_name(model_id),
+                "capabilities": {
+                    "text": True,
+                    "tools": True,
+                    "image": provider == "gemini" or model_id in GROQ_VISION_MODELS,
+                    "document": provider == "gemini",
+                },
+            }
             model["free_tier"] = True
             models.append(model)
     return rank_models(models, provider)
@@ -387,18 +514,12 @@ def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=F
 
             for model in available.data:
                 model_id = model.id
-                if any(term in model_id.lower() for term in (
-                    "whisper", "orpheus", "guard", "embedding"
-                )):
+                if (
+                    getattr(model, "active", True) is False
+                    or not is_supported_chat_model("groq", model_id)
+                ):
                     continue
-                model_lower = model_id.lower()
-                groq_vision_models = {
-                    "meta-llama/llama-4-scout-17b-16e-instruct",
-                    "meta-llama/llama-4-maverick-17b-128e-instruct",
-                    "meta-llama/llama-3.2-11b-vision-preview",
-                    "meta-llama/llama-3.2-90b-vision-preview",
-                }
-                supports_image = model_lower in groq_vision_models
+                supports_image = model_id in GROQ_VISION_MODELS
                 models.append({
                     "id": model_id,
                     "name": model_display_name(model_id),
@@ -406,7 +527,7 @@ def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=F
                     "capabilities": {
                         "text": True,
                         "image": supports_image,
-                        "tools": model_id in config["recommended"] or supports_image,
+                        "tools": True,
                         "document": False,
                     },
                 })
@@ -415,13 +536,31 @@ def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=F
             response = httpx.get(
                 "https://openrouter.ai/api/v1/models",
                 headers={"Authorization": f"Bearer {api_key}"},
+                params={"supported_parameters": "tools", "output_modalities": "text"},
                 timeout=30,
             )
             response.raise_for_status()
 
-            models.extend(free_chat_models(response.json()["data"]))
+            models.extend(openrouter_chat_models(response.json()["data"]))
 
         elif provider_name == "gemini":
+            # This application sends Chat Completions requests through Google's
+            # OpenAI-compatible endpoint. Intersect that endpoint's model list
+            # with the native catalogue so a native generateContent-only model
+            # is not offered unless the actual app endpoint also exposes it.
+            client = get_provider_client(provider_name)
+            compatible_page = client.models.list()
+            compatible_listing = (
+                compatible_page.auto_paging_iter()
+                if hasattr(compatible_page, "auto_paging_iter")
+                else compatible_page
+            )
+            compatible_models = {
+                str(model.id).removeprefix("models/")
+                for model in compatible_listing
+                if getattr(model, "id", None)
+            }
+
             listed = []
             params = {"pageSize": 100}
             while True:
@@ -438,41 +577,37 @@ def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=F
                 params["pageToken"] = token
 
             for model in listed:
-                model_id = model.get("name", "").removeprefix("models/")
+                # The API documents baseModelId as the value to pass to
+                # generation; name can identify a versioned resource variant.
+                model_id = (
+                    model.get("baseModelId")
+                    or model.get("name", "").removeprefix("models/")
+                )
                 methods = model.get("supportedGenerationMethods", [])
 
                 if model_id == "gemini-4-hydrogen" and not include_paid_hydrogen:
                     continue
 
                 if (
-                    "generateContent" not in methods
-                    or not model_id
-                    or any(term in model_id.lower() for term in (
-                        "tts", "image", "transcribe", "lyria",
-                        "robotics", "deep-research", "computer-use",
-                        "customtools", "antigravity",
-                    ))
+                    model_id not in compatible_models
+                    or "generateContent" not in methods
+                    or not is_supported_chat_model("gemini", model_id)
                 ):
                     continue
 
-                input_methods = model.get("supportedGenerationMethods", [])
-                # Gemini ListModels does not reliably expose input modalities.
-                # Use a conservative known-model fallback.
-                model_lower = model_id.lower()
-                supports_image = (
-                    model_lower.startswith(("gemini-", "gemma-"))
-                    and not any(term in model_lower for term in ("embedding", "tts"))
-                )
-                supports_document = model_lower.startswith("gemini-") and supports_image
+                # Gemini and hosted Gemma 4 support multimodal chat and
+                # function calling. ListModels is the account-specific source
+                # of truth for whether the model and generateContent exist.
+                supports_image = True
                 models.append({
                     "id": model_id,
                     "name": model_display_name(model_id, model.get("displayName")),
                     "context_length": model.get("inputTokenLimit", 0),
                     "capabilities": {
-                        "text": "generateContent" in input_methods,
+                        "text": True,
                         "image": supports_image,
-                        "document": supports_document,
-                        "tools": (model_id in config["recommended"] or model_id == "gemini-4-hydrogen") and model_id.startswith("gemini-"),
+                        "document": True,
+                        "tools": True,
                     },
                 })
 

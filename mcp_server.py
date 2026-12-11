@@ -882,7 +882,7 @@ def mac_search_file_contents(query: str, path: str = ".", limit: int = 20, max_f
 @mcp.tool()
 def mac_get_system_info() -> str:
     """Get basic read-only information about this Mac."""
-    usage = shutil.disk_usage(MAC_HOME)
+    usage = shutil.disk_usage(Path(MAC_HOME).expanduser().resolve())
     gib = 1024 ** 3
     return (
         f"System: {platform.system()} {platform.release()}\n"
@@ -920,7 +920,7 @@ def mac_create_document(
     if not filename.lower().endswith(f".{fmt}"):
         filename = f"{filename}.{fmt}"
 
-    mac_home = Path(MAC_HOME).resolve()
+    mac_home = Path(MAC_HOME).expanduser().resolve()
     destination_folder = (mac_home / folder).resolve()
     if not destination_folder.is_relative_to(mac_home):
         raise ValueError("The save folder must be inside the Mac home folder.")

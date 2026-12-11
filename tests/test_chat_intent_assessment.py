@@ -197,5 +197,25 @@ class ChatIntentAssessmentIntegrationTests(unittest.TestCase):
         self.assertEqual(save.call_args.args[1:3], ("user", "Correct my essay."))
 
 
+    def test_model_generated_title_is_saved_with_the_user_turn(self):
+        patches = self._common_patches()
+        with (
+            patches[0],
+            patches[1],
+            patches[2],
+            patches[3] as save,
+            patches[4],
+            patches[5],
+            patch.object(chat, "assess_intent_with_model", return_value={
+                "needs_clarification": False,
+                "intent_type": "direct",
+                "title": "Review a project plan",
+            }),
+            patch.object(chat, "_build_execution_messages", return_value=[]),
+        ):
+            chat.chat(self.request)
+
+        self.assertEqual(save.call_args.kwargs["title"], "Review a project plan")
+
 if __name__ == "__main__":
     unittest.main()

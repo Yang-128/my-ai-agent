@@ -2,47 +2,36 @@
 
 import re
 
+from apps import APP_DEFINITIONS, app_id_for_tool
 
-EXPAND_TOOL_NAME = "request_tool_groups"
 
-GROUPS = {
-    "email": "Gmail search, message reading, threads and sending",
-    "calendar": "Calendar lookup and change proposals",
-    "tasks": "Google Tasks lookup and change proposals",
-    "web": "Internet search and webpage retrieval",
-    "files": "Local file discovery and reading",
-    "documents": "Document creation",
-    "memory": "Previous conversation retrieval",
-    "system": "Current time and system information",
-    "calculations": "Decimal arithmetic, percentages and unit conversions",
-    "other": "Other registered capabilities",
-}
+EXPAND_TOOL_NAME = "request_apps"
 
 EXPAND_TOOL = {
     "type": "function",
     "function": {
         "name": EXPAND_TOOL_NAME,
         "description": (
-            "Load additional capabilities needed to complete the user's "
-            "request. Call this before attempting an unavailable tool. "
-            "Loading capabilities does not authorize external changes."
+            "Load additional apps needed to complete the user's request. "
+            "Call this before attempting a capability that is not available. "
+            "Loading an app does not authorize external changes."
         ),
         "parameters": {
             "type": "object",
             "properties": {
-                "groups": {
+                "apps": {
                     "type": "array",
                     "items": {
                         "type": "string",
-                        "enum": [*GROUPS, "all"],
+                        "enum": [*APP_DEFINITIONS, "all"],
                     },
                     "description": "; ".join(
-                        f"{key}: {value}"
-                        for key, value in GROUPS.items()
+                        f"{app_id}: {definition['description']}"
+                        for app_id, definition in APP_DEFINITIONS.items()
                     ),
                 }
             },
-            "required": ["groups"],
+            "required": ["apps"],
         },
     },
 }
@@ -52,41 +41,16 @@ def tool_name(tool):
     return tool["function"]["name"]
 
 
-def tool_group(name):
-    name = name.removeprefix("mcp_")
-
-    if name in {"calculate_decimal", "summarize_decimal_rows"}:
-        return "calculations"
-    if "gmail" in name:
-        return "email"
-    if "calendar" in name:
-        return "calendar"
-    if "google_task" in name:
-        return "tasks"
-    if name.startswith("web_"):
-        return "web"
-    if "create_document" in name:
-        return "documents"
-    if "conversation" in name:
-        return "memory"
-    if "file" in name:
-        return "files"
-    if "system_info" in name or "current_time" in name:
-        return "system"
-
-    return "other"
-
-
 PATTERNS = {
-    "email": (
+    "gmail": (
         r"\b(?:emails?|gmail|inbox|unread mail|"
         r"mailbox|email thread)\b"
     ),
-    "calendar": (
+    "google_calendar": (
         r"\b(?:calendar|schedule|events?|appointments?|"
         r"meetings?|rehearsals?|reschedule)\b"
     ),
-    "tasks": (
+    "google_tasks": (
         r"\b(?:google tasks|tasks?|to-do|todo|"
         r"checklist|reminders?)\b"
     ),
@@ -95,7 +59,7 @@ PATTERNS = {
         r"look up|latest|up-to-date|current news|"
         r"search for sources)\b|https?://"
     ),
-    "files": (
+    "local_files": (
         r"\b(?:files?|folders?|directories|"
         r"on my mac|local documents?|"
         r"on my computer)\b"
@@ -105,7 +69,11 @@ PATTERNS = {
         r"word document|powerpoint|"
         r"create a document|generate a document)\b"
     ),
-    "memory": (
+    "writing": (
+        r"\b(?:summari[sz]e|summary|draft text|"
+        r"draft a|compose a draft|write a draft)\b"
+    ),
+    "conversation_memory": (
         r"\b(?:previous conversation|past conversations?|"
         r"chat history|earlier conversation|"
         r"remember when|we discussed)\b"
@@ -158,57 +126,102 @@ def scoped_tools(selected, registry):
     return result
 
 
-def select_initial_tools(
-    message, registry, *, has_images=False, daily_digest=False
+def select_initial_apps(
+    message,
+    registry,
+    *,
+    has_images=False,
+    daily_digest=False,
+    required_apps=None,
 ):
     registry = list(registry)
     text = " ".join(message.lower().split())
+    available_apps = {
+        app_id_for_tool(tool_name(tool))
+        for tool in registry
+    }
 
     if not registry:
         return [], "full"
 
+    if required_apps is not None:
+        selected = set(required_apps)
+        if not selected or not selected.issubset(available_apps):
+            raise ValueError("A required workflow app is unavailable.")
+        return sorted(selected), "workflow"
+
     if daily_digest:
-        return [
-            tool for tool in registry
-            if tool_group(tool_name(tool)) == "email"
-            and tool_name(tool) != "mcp_send_gmail_message"
-        ], "digest"
+        return (["gmail"] if "gmail" in available_apps else []), "digest"
 
     # Image-dependent intent may not be apparent from text.
     if has_images:
-        return registry, "full"
+        return sorted(available_apps), "full"
 
-    groups = {
-        group for group, pattern in PATTERNS.items()
+    selected_apps = {
+        app_id for app_id, pattern in PATTERNS.items()
         if re.search(pattern, text, re.I)
     }
 
     if "mcp_calculate_decimal" in {tool_name(tool) for tool in registry} and re.search(
         r"\b(?:calculate|percentage|unit conversion|sum of|average of|group(?:ed)? totals|group by|convert [+-]?\d)\b", text, re.I
     ):
-        groups.add("calculations")
+        selected_apps.add("calculations")
 
     # General questions receive no tool definitions only when
     # there are no obvious external-data requirements.
-    if not groups:
+    if not selected_apps:
         if GENERAL_START.search(text) and not EXTERNAL_HINT.search(text):
             return [], "general"
 
         # Short follow-ups and ambiguous requests get full access.
-        return registry, "full"
+        return sorted(available_apps), "full"
 
-    if "calendar" in groups and re.search(
+    if "google_calendar" in selected_apps and re.search(
         r"\b(?:schedule|agenda|availability)\b", text
     ):
-        groups.add("tasks")
+        selected_apps.add("google_tasks")
+
+    selected_apps.intersection_update(available_apps)
+
+    if not selected_apps:
+        return sorted(available_apps), "full"
+    if selected_apps == available_apps:
+        return sorted(selected_apps), "full"
+    return sorted(selected_apps), "scoped"
+
+
+def select_initial_tools(
+    message,
+    registry,
+    *,
+    has_images=False,
+    daily_digest=False,
+    required_apps=None,
+):
+    registry = list(registry)
+    if not registry:
+        return [], "full"
+
+    selected_apps, scope = select_initial_apps(
+        message,
+        registry,
+        has_images=has_images,
+        daily_digest=daily_digest,
+        required_apps=required_apps,
+    )
+    if scope == "general":
+        return [], scope
+    if scope == "full":
+        return registry, scope
 
     selected = [
         tool for tool in registry
-        if tool_group(tool_name(tool)) in groups
+        if app_id_for_tool(tool_name(tool)) in selected_apps
     ]
 
-    # Reading email should not load the sending schema by default.
-    if "email" in groups and not re.search(
+    text = " ".join(message.lower().split())
+    # A read-only Gmail request selects the app, but doesn't expose sending.
+    if "gmail" in selected_apps and not re.search(
         r"\b(?:send|reply|forward|draft|compose|prepare)\b",
         text,
     ):
@@ -217,27 +230,41 @@ def select_initial_tools(
             if tool_name(tool) != "mcp_send_gmail_message"
         ]
 
-    if not selected:
-        return registry, "full"
+    if daily_digest:
+        selected = [
+            tool for tool in selected
+            if tool_name(tool) != "mcp_send_gmail_message"
+        ]
 
+    if scope == "digest":
+        return selected, scope
     if len(selected) == len(registry):
         return registry, "full"
-
     return scoped_tools(selected, registry), "scoped"
 
 
-def expand_tool_groups(active, registry, groups):
-    if not isinstance(groups, list):
-        raise ValueError("groups must be a list")
+def expand_apps(active, registry, apps, allowed_apps=None):
+    if not isinstance(apps, list):
+        raise ValueError("apps must be a list")
 
-    if not groups or any(
-        not isinstance(group, str)
-        or group not in {*GROUPS, "all"}
-        for group in groups
+    available_apps = {
+        app_id_for_tool(tool_name(tool))
+        for tool in registry
+    }
+
+    if not apps or any(
+        not isinstance(app, str)
+        or app not in {*available_apps, "all"}
+        for app in apps
     ):
-        raise ValueError("Unknown tool group")
+        raise ValueError("Unknown app")
 
-    if "all" in groups:
+    if allowed_apps is not None and (
+        "all" in apps or not set(apps).issubset(set(allowed_apps))
+    ):
+        raise ValueError("App is outside the saved workflow.")
+
+    if "all" in apps:
         return list(registry)
 
     names = {
@@ -248,7 +275,7 @@ def expand_tool_groups(active, registry, groups):
     names.update(
         tool_name(tool)
         for tool in registry
-        if tool_group(tool_name(tool)) in groups
+        if app_id_for_tool(tool_name(tool)) in apps
     )
 
     selected = [

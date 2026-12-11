@@ -86,25 +86,12 @@ function fileToDataUrl(file) {
 }
 
 
-function capability(name) {
-  if (["mcp_calculate_decimal", "mcp_summarize_decimal_rows"].includes(name)) return "Calculations";
-  const id = name.replace(/^mcp_/, "");
-  if (id.includes("calendar")) return "Calendar actions";
-  if (id.includes("google_task")) return "Tasks";
-  if (id.includes("gmail")) return "Email";
-  if (id.includes("conversation")) return "Memory";
-  if (id.startsWith("web_")) return "Web search";
-  if (/file|document/.test(id)) return "Documents & files";
-  if (/system_info|current_time/.test(id)) return "System";
-  return "Other tools";
-}
-
 function groupTools(tools) {
   const groups = new Map();
   for (const tool of tools) {
-    const name = capability(tool.name);
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(tool);
+    const app = tool.app_name || "Other connected capabilities";
+    if (!groups.has(app)) groups.set(app, []);
+    groups.get(app).push(tool);
   }
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
@@ -115,16 +102,20 @@ let selectedModel = "";
 let automaticModel = true;
 const freeCatalogs = new Map();
 let catalogRequest = 0;
-let selectedProvider = "groq";
+let selectedProvider = "gemini";
 let providerConfigs = {};
+let workflowCapabilities = [];
+let editingWorkflow = null;
+let activeWorkflowRun = null;
+let queuedWorkflowRunId = null;
 
 const providerSelector = document.createElement("select");
 providerSelector.id = "provider-selector";
 providerSelector.setAttribute("aria-label", "Chat provider");
 providerSelector.innerHTML = `
+  <option value="gemini">Google Gemini</option>
   <option value="groq">Groq</option>
   <option value="openrouter">OpenRouter</option>
-  <option value="gemini">Google Gemini</option>
   <option value="__manage__">Provider Manager…</option>
 `;
 form.parentElement.insertBefore(providerSelector, form);
@@ -355,21 +346,21 @@ function populateModelSelector() {
   const provider = providerConfigs[selectedProvider];
   const catalog = freeCatalogs.get(selectedProvider);
   const free = catalog?.models || [];
-  const recommended = catalog?.configured ? free[0] : null;
+  const preferred = free.find(model => model.id === provider?.default_model);
+  const recommended = catalog?.configured ? (preferred || free[0]) : preferred;
   const choices = new Map();
   for (const model of [...(catalog?.configured ? free : []), ...(provider?.models || [])]) {
     if (!choices.has(model.id)) choices.set(model.id, model);
   }
   if (!automaticModel && !choices.has(selectedModel)) automaticModel = true;
-  if (automaticModel) selectedModel = recommended?.id || "";
-  modelSelector.replaceChildren(new Option(
-    "Default (best available)" + (recommended ? " · " + recommended.name : ""), "__default__"
-  ));
+  if (automaticModel) selectedModel = provider?.default_model || recommended?.id || "";
+  const defaultName = provider?.display_model || recommended?.name || "Best available";
+  modelSelector.replaceChildren(new Option("Default · " + defaultName, "__default__"));
   for (const model of choices.values()) {
     const tier = free.some(item => item.id === model.id) ? " · free tier" : " · check pricing";
     modelSelector.add(new Option((model.name || model.id) + tier, model.id));
   }
-  modelSelector.add(new Option("Check for free models…", discoverOption));
+  modelSelector.add(new Option("Check free models…", discoverOption));
   modelSelector.value = automaticModel ? "__default__" : selectedModel;
   updateModelDisplay();
 }
@@ -386,7 +377,7 @@ function updateModelDisplay() {
   const providerName = provider
     ? providerDisplayName(provider)
     : "No provider selected";
-  const model = getSelectedModelInfo()?.name || selectedModel || "No model selected";
+  const model = getSelectedModelInfo()?.name || (selectedModel === provider?.default_model ? provider?.display_model : selectedModel) || "No model selected";
 
   modelButton.textContent = `${providerName} · ${model}`;
   modelButton.title = `Active provider: ${providerName}\nModel: ${model}`;
@@ -402,7 +393,7 @@ function rebuildProviderPicker(providers) {
       p.configuration?.mode === "enabled" ||
       !p.setup_url || p.configured
     )
-  );
+  ).sort((a, b) => (a.id === "gemini" ? -1 : b.id === "gemini" ? 1 : 0));
 
   const previous = selectedProvider;
 
@@ -418,7 +409,8 @@ function rebuildProviderPicker(providers) {
 
   selectedProvider = visible.some(p => p.id === previous)
     ? previous
-    : (visible.find(p => p.configured)?.id || visible[0]?.id || "");
+    : (visible.find(p => p.id === "gemini")?.id ||
+       visible.find(p => p.configured)?.id || visible[0]?.id || "");
 
   if (selectedProvider !== previous) {
     automaticModel = true;
@@ -437,6 +429,27 @@ async function configurationRequest(method = "GET", payload) {
   }
 
   const response = await fetch("/api/provider-configuration", options);
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.detail || "Configuration request failed.");
+  }
+
+  return data;
+}
+
+async function appConfigurationRequest(
+  path = "", method = "GET", payload, baseRevision
+) {
+  const options = {method, cache: "no-store"};
+
+  if (payload !== undefined) {
+    options.headers = {"Content-Type": "application/json"};
+    if (baseRevision) options.headers["If-Match"] = baseRevision;
+    options.body = JSON.stringify(payload);
+  }
+
+  const response = await fetch(`/api/configuration${path}`, options);
   const data = await response.json();
 
   if (!response.ok) {
@@ -638,7 +651,7 @@ document.getElementById("save-provider-configuration").onclick = async () => {
 
 document.getElementById("export-provider-configuration").onclick = async () => {
   try {
-    const configuration = await configurationRequest();
+    const configuration = await appConfigurationRequest();
 
     const url = URL.createObjectURL(new Blob(
       [JSON.stringify(configuration, null, 2)],
@@ -647,7 +660,7 @@ document.getElementById("export-provider-configuration").onclick = async () => {
 
     const link = document.createElement("a");
     link.href = url;
-    link.download = "my-ai-agent-providers.json";
+    link.download = "my-ai-agent-configuration.json";
     link.click();
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -663,13 +676,63 @@ document.getElementById("import-provider-configuration").onchange = async event 
   if (!file) return;
 
   try {
-    if (file.size > 32768) throw new Error("Configuration file is too large.");
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Configuration file is too large.");
+    }
 
     const payload = JSON.parse(await file.text());
+    const preview = await appConfigurationRequest(
+      "/preview", "POST", payload
+    );
+    const sections = preview.sections;
+    const changes = sections.providers.changes;
+    const summary = [];
+    if (changes.length) {
+      summary.push(changes.map(item => {
+        const provider = providerConfigs[item.provider];
+        const fields = Object.entries(item.changes)
+          .map(([field, change]) =>
+            `${field}: ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)}`
+          )
+          .join(", ");
+        return `${provider?.name || item.provider}: ${fields}`;
+      }).join("\n"));
+    } else {
+      summary.push("No provider settings will change.");
+    }
+    if (sections.preferences) {
+      const preferenceChanges = Object.entries(sections.preferences.changes)
+        .map(([key, change]) =>
+          `${key}: ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)}`
+        );
+      summary.push(preferenceChanges.length
+        ? `Preferences:\n${preferenceChanges.join("\n")}`
+        : "No preference changes.");
+    }
+    if (sections.workflows) {
+      const workflowChanges = sections.workflows;
+      const names = [
+        ...workflowChanges.added.map(item => `Add: ${item.name}`),
+        ...workflowChanges.updated.map(item => `Update: ${item.name}`),
+        ...workflowChanges.removed.map(item => `Remove: ${item.name}`)
+      ];
+      summary.push(names.length
+        ? `Saved workflows:\n${names.join("\n")}`
+        : "No saved workflow changes.");
+    }
 
-    if (!confirm("Replace provider settings with this file? API keys will not be changed.")) return;
+    if (!confirm(
+      `Import configuration? Listed sections will be replaced; credentials and unrelated data are not included or changed.\n\n${summary.join("\n\n")}`
+    )) return;
 
-    await applyProviderConfiguration(payload);
+    await appConfigurationRequest(
+      "", "PUT", payload, preview.base_revision
+    );
+    freeCatalogs.clear();
+    catalogRequest++;
+    selectedModel = "";
+    automaticModel = true;
+    await refreshProviderStatus();
 
     managementDialog.close();
     await openProviderManagement();
@@ -797,13 +860,6 @@ async function refreshProviderStatus() {
       variable.textContent = provider.key_variable;
       entry.append(link, " · ", variable);
       keyList.append(entry);
-    }
-    const firstConnected = providers.find(p =>
-      p.enabled && p.configured &&
-      [...providerSelector.options].some(o => o.value === p.id)
-    );
-    if (!providerConfigs[selectedProvider]?.configured && firstConnected) {
-      selectedProvider = providerSelector.value = firstConnected.id;
     }
     const current = providerConfigs[selectedProvider];
 
@@ -1889,24 +1945,13 @@ async function openConversation(id) {
 async function newChat() {
   if (busy) return;
   showChat();
-
-  const response = await fetch("/api/conversations", {
-    method: "POST"
-  });
-
-  if (!response.ok) {
-    alert("Could not create a new conversation.");
-    return;
-  }
-
-  const data = await response.json();
   setChatDocument(null);
-  currentConversationId = data.id;
-
-  messages.innerHTML = "";
+  currentConversationId = null;
+  pendingImages = [];
+  renderImagePreview();
+  messages.replaceChildren();
   welcome.style.display = "block";
   input.value = "";
-
   await refreshHistory();
   input.focus();
 }
@@ -1999,6 +2044,8 @@ async function restoreExecutionProgress(conversationId) {
 }
 
 async function sendMessage(text) {
+  const workflowRunId = queuedWorkflowRunId;
+  queuedWorkflowRunId = null;
   if ((!text.trim() && !pendingImages.length) || busy) return;
 
   const projectMemoryToggle = document.getElementById("project-memory-toggle");
@@ -2011,13 +2058,9 @@ async function sendMessage(text) {
     return;
   }
 
-  if (!currentConversationId) {
-    await newChat();
-  }
-
   const userMessage = text.trim();
-  const documentPath = pendingDocument;
-  const attachedFiles = [...pendingImages];
+  const documentPath = workflowRunId ? null : pendingDocument;
+  const attachedFiles = workflowRunId ? [] : [...pendingImages];
 
   if (attachedFiles.length) {
     const modelInfo = getSelectedModelInfo();
@@ -2035,9 +2078,20 @@ async function sendMessage(text) {
     return;
   }
 
+  if (!currentConversationId) {
+    const response = await fetch("/api/conversations", {method: "POST"});
+    if (!response.ok) {
+      alert("Could not start a conversation.");
+      return;
+    }
+    currentConversationId = (await response.json()).id;
+  }
+
   addMessage(userMessage, "user", imageData);
-  pendingImages = [];
-  renderImagePreview();
+  if (!workflowRunId) {
+    pendingImages = [];
+    renderImagePreview();
+  }
 
   input.value = "";
   input.disabled = true;
@@ -2069,7 +2123,8 @@ async function sendMessage(text) {
         document_path: documentPath,
         provider: selectedProvider,
         model: selectedModel,
-        project_key: projectKey
+        project_key: projectKey,
+        ...(workflowRunId ? {workflow_run_id: workflowRunId} : {})
       })
     });
 
@@ -2135,6 +2190,20 @@ async function sendMessage(text) {
   }
 }
 
+async function sendWorkflowMessage(text, runId) {
+  assertWorkflowChatReady();
+  queuedWorkflowRunId = runId;
+  await sendMessage(text);
+}
+
+function assertWorkflowChatReady() {
+  if (busy) throw new Error("Wait for the current chat response before running a workflow.");
+  if (!selectedProvider || !providerConfigs[selectedProvider]?.enabled) {
+    throw new Error("Enable a provider before running a workflow.");
+  }
+  if (!selectedModel) throw new Error("Select a model before running a workflow.");
+}
+
 form.addEventListener("submit", event => {
   event.preventDefault();
   sendMessage(input.value);
@@ -2154,13 +2223,11 @@ function useSuggestion(text) {
 async function initialize() {
   try {
     await refreshProviderStatus();
-
-
-
-    const response = await fetch("/api/conversations");
-    if (!response.ok) throw new Error("Could not load history");
-
-    await newChat();
+    currentConversationId = null;
+    setChatDocument(null);
+    messages.replaceChildren();
+    welcome.style.display = "block";
+    await refreshHistory();
   } catch (error) {
     console.error(error);
     alert("Could not initialize conversation history: " + error.message);
@@ -2587,41 +2654,631 @@ document.getElementById("refresh-usage")
 document.getElementById("refresh-tools")
   .addEventListener("click", refreshTools);
 
+const settingsDialog = document.getElementById("settings-dialog");
+let preferencesRevision = "";
+
+document.getElementById("settings-button").addEventListener("click", async () => {
+  const status = document.getElementById("preferences-status");
+  status.textContent = "Loading settings...";
+  settingsDialog.showModal();
+  try {
+    const response = await fetch("/api/preferences", {cache: "no-store"});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not load settings.");
+    document.getElementById("response-verbosity").value =
+      data.preferences.response_verbosity;
+    preferencesRevision = data.revision;
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
+
+async function savePreferences(reset = false) {
+  const status = document.getElementById("preferences-status");
+  status.textContent = "Saving...";
+  try {
+    const response = await fetch(
+      reset ? "/api/preferences/reset" : "/api/preferences",
+      {
+        method: reset ? "POST" : "PUT",
+        headers: {
+          ...(reset ? {} : {"Content-Type": "application/json"}),
+          "If-Match": preferencesRevision
+        },
+        ...(!reset ? {
+          body: JSON.stringify({
+            version: 1,
+            preferences: {
+              response_verbosity:
+                document.getElementById("response-verbosity").value
+            }
+          })
+        } : {})
+      }
+    );
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not save settings.");
+    preferencesRevision = data.revision;
+    document.getElementById("response-verbosity").value =
+      data.preferences.response_verbosity;
+    status.textContent = "Settings saved.";
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+document.getElementById("save-preferences")
+  .addEventListener("click", () => savePreferences());
+document.getElementById("reset-preferences")
+  .addEventListener("click", () => savePreferences(true));
+
+const workflowEditor = document.getElementById("workflow-editor");
+const workflowEditorForm = document.getElementById("workflow-editor-form");
+const workflowSteps = document.getElementById("workflow-steps");
+const workflowParameters = document.getElementById("workflow-parameters");
+const workflowStatus = document.getElementById("workflow-status");
+const workflowRunDialog = document.getElementById("workflow-run-dialog");
+const workflowRunForm = document.getElementById("workflow-run-form");
+
+async function loadWorkflowCapabilities() {
+  const response = await fetch("/api/apps", {cache: "no-store"});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || "Could not load apps.");
+  workflowCapabilities = data;
+}
+
+function addWorkflowParameter(parameter = {}) {
+  const row = document.createElement("div");
+  row.className = "workflow-parameter-row";
+  row.innerHTML = `
+    <label>Input ID <input data-field="id" pattern="[a-z][a-z0-9_-]{0,39}"
+      maxlength="40" required></label>
+    <label>Label <input data-field="label" maxlength="80" required></label>
+    <label>Type <select data-field="type">
+      <option value="string">Text</option><option value="integer">Whole number</option>
+      <option value="number">Number</option><option value="boolean">Yes / no</option>
+    </select></label>
+    <label><input data-field="required" type="checkbox"> Required</label>
+    <button type="button" class="refresh-usage" data-remove>Remove</button>
+  `;
+  row.querySelector('[data-field="id"]').value = parameter.id || "";
+  row.querySelector('[data-field="label"]').value = parameter.label || "";
+  row.querySelector('[data-field="type"]').value = parameter.type || "string";
+  row.querySelector('[data-field="required"]').checked =
+    parameter.required ?? true;
+  row.querySelector("[data-remove]").addEventListener("click", () => row.remove());
+  workflowParameters.append(row);
+}
+
+function selectedWorkflowStepIds(exceptRow) {
+  return [...workflowSteps.querySelectorAll(".workflow-step-row")]
+    .filter(row => row !== exceptRow)
+    .map(row => row.querySelector('[data-field="id"]').value.trim())
+    .filter(Boolean);
+}
+
+function stepCapability(row) {
+  const id = row.querySelector('[data-field="capability"]').value;
+  return workflowCapabilities.flatMap(app => app.capabilities)
+    .find(capability => capability.id === id);
+}
+
+function refreshWorkflowStepChoices() {
+  const rows = [...workflowSteps.querySelectorAll(".workflow-step-row")];
+  rows.forEach((row, index) => {
+    const earlierRows = rows.slice(0, index);
+    const dependencies = row.querySelector('[data-field="dependencies"]');
+    const oldDependencies = new Set(
+      [...dependencies.selectedOptions].map(option => option.value)
+    );
+    dependencies.replaceChildren();
+    earlierRows.forEach(previous => {
+      const stepId = previous.querySelector('[data-field="id"]').value.trim();
+      if (!stepId) return;
+      const option = new Option(stepId, stepId);
+      option.selected = oldDependencies.has(stepId);
+      dependencies.append(option);
+    });
+
+    row.querySelectorAll(".workflow-mapping-row").forEach(mapping => {
+      const source = mapping.querySelector('[data-field="source"]');
+      const oldSource = source.value;
+      source.replaceChildren(new Option("Choose a prior step", ""));
+      earlierRows.forEach(previous => {
+        const stepId = previous.querySelector('[data-field="id"]').value.trim();
+        if (stepId) source.append(new Option(stepId, stepId));
+      });
+      source.value = oldSource;
+    });
+  });
+}
+
+function addWorkflowMapping(row, mapping = {}) {
+  const entry = document.createElement("div");
+  entry.className = "workflow-mapping-row";
+  const target = document.createElement("select");
+  target.dataset.field = "target";
+  target.setAttribute("aria-label", "Capability input");
+  const capability = stepCapability(row);
+  const properties = capability?.input_schema?.properties || {};
+  Object.entries(properties)
+    .filter(([, schema]) => schema.type === "string")
+    .forEach(([name]) => target.append(new Option(name, name)));
+  target.value = mapping.target || target.options[0]?.value || "";
+
+  const source = document.createElement("select");
+  source.dataset.field = "source";
+  source.setAttribute("aria-label", "Earlier step output");
+  source.append(new Option("Choose a prior step", ""));
+  selectedWorkflowStepIds(row).forEach(id => source.append(new Option(id, id)));
+  source.value = mapping.from_step || "";
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "refresh-usage";
+  remove.textContent = "Remove mapping";
+  remove.addEventListener("click", () => entry.remove());
+  entry.append(target, source, remove);
+  row.querySelector(".workflow-mappings").append(entry);
+  refreshWorkflowStepChoices();
+}
+
+function nextWorkflowStepId() {
+  const existing = new Set(
+    [...workflowSteps.querySelectorAll('[data-field="id"]')]
+      .map(input => input.value.trim())
+  );
+  let suffix = workflowSteps.children.length + 1;
+  while (existing.has(`step-${suffix}`)) suffix++;
+  return `step-${suffix}`;
+}
+
+function addWorkflowStep(step = {}) {
+  const row = document.createElement("article");
+  row.className = "workflow-step-row";
+  const heading = document.createElement("h4");
+  heading.textContent = "Workflow step";
+  const fields = document.createElement("div");
+  fields.className = "workflow-step-fields";
+  fields.innerHTML = `
+    <label>Step ID <input data-field="id" pattern="[a-z][a-z0-9_-]{0,39}"
+      maxlength="40" required></label>
+    <label>Capability <select data-field="capability" required></select></label>
+    <label>What should this step do?
+      <textarea data-field="instruction" maxlength="2000" rows="3" required></textarea>
+    </label>
+    <label>Fixed capability inputs (optional JSON)
+      <textarea data-field="inputs" rows="2">{}</textarea>
+    </label>
+    <label>Depends on <select data-field="dependencies" multiple></select></label>
+  `;
+  row.append(heading, fields);
+  const mappingsTitle = document.createElement("strong");
+  mappingsTitle.textContent = "Use an earlier step's result as an input";
+  const mappings = document.createElement("div");
+  mappings.className = "workflow-mappings";
+  const addMapping = document.createElement("button");
+  addMapping.type = "button";
+  addMapping.className = "refresh-usage";
+  addMapping.textContent = "Add output mapping";
+  addMapping.addEventListener("click", () => addWorkflowMapping(row));
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "refresh-usage";
+  remove.textContent = "Remove step";
+  remove.addEventListener("click", () => {
+    row.remove();
+    refreshWorkflowStepChoices();
+  });
+  row.append(mappingsTitle, mappings, addMapping, remove);
+
+  const capabilitySelect = row.querySelector('[data-field="capability"]');
+  workflowCapabilities.forEach(app => {
+    const group = document.createElement("optgroup");
+    group.label = app.name;
+    app.capabilities.filter(capability => capability.workflow_supported)
+      .forEach(capability => {
+        group.append(new Option(
+          `${capability.name}${capability.requires_approval ? " · approval required" : ""}`,
+          capability.id
+        ));
+      });
+    if (group.children.length) capabilitySelect.append(group);
+  });
+  row.querySelector('[data-field="id"]').value =
+    step.id || nextWorkflowStepId();
+  row.querySelector('[data-field="instruction"]').value =
+    step.instruction || "";
+  row.querySelector('[data-field="inputs"]').value =
+    JSON.stringify(step.inputs || {}, null, 2);
+  row.querySelector('[data-field="capability"]').value =
+    step.capability_id || capabilitySelect.querySelector("option")?.value || "";
+  row.querySelector('[data-field="capability"]')
+    .addEventListener("change", () => {
+      row.querySelector(".workflow-mappings").replaceChildren();
+    });
+  const dependencies = row.querySelector('[data-field="dependencies"]');
+  (step.depends_on || []).forEach(id => {
+    dependencies.append(new Option(id, id, true, true));
+  });
+  workflowSteps.append(row);
+  refreshWorkflowStepChoices();
+  Object.entries(step.mappings || {}).forEach(([target, value]) => {
+    addWorkflowMapping(row, {
+      target,
+      from_step: value.from_step,
+    });
+  });
+}
+
+function readWorkflowDefinition() {
+  const parameters = [...workflowParameters.children].map(row => ({
+    id: row.querySelector('[data-field="id"]').value.trim(),
+    label: row.querySelector('[data-field="label"]').value.trim(),
+    type: row.querySelector('[data-field="type"]').value,
+    required: row.querySelector('[data-field="required"]').checked
+  }));
+  const steps = [...workflowSteps.querySelectorAll(".workflow-step-row")]
+    .map(row => {
+      let inputs;
+      try {
+        inputs = JSON.parse(row.querySelector('[data-field="inputs"]').value || "{}");
+      } catch {
+        throw new Error("Fixed capability inputs must be valid JSON.");
+      }
+      if (!inputs || typeof inputs !== "object" || Array.isArray(inputs)) {
+        throw new Error("Fixed capability inputs must be a JSON object.");
+      }
+      const mappings = {};
+      row.querySelectorAll(".workflow-mapping-row").forEach(mapping => {
+        const target = mapping.querySelector('[data-field="target"]').value;
+        const source = mapping.querySelector('[data-field="source"]').value;
+        if (!target || !source) throw new Error("Complete each output mapping.");
+        if (mappings[target]) throw new Error("Each capability input can have one mapping.");
+        mappings[target] = {from_step: source};
+      });
+      const dependencies = [
+        ...row.querySelector('[data-field="dependencies"]').selectedOptions
+      ].map(option => option.value);
+      Object.values(mappings).forEach(mapping => {
+        if (!dependencies.includes(mapping.from_step)) {
+          dependencies.push(mapping.from_step);
+        }
+      });
+      return {
+        id: row.querySelector('[data-field="id"]').value.trim(),
+        capability_id: row.querySelector('[data-field="capability"]').value,
+        instruction: row.querySelector('[data-field="instruction"]').value.trim(),
+        depends_on: dependencies,
+        inputs,
+        mappings
+      };
+    });
+  return {
+    version: 1,
+    name: document.getElementById("workflow-name").value.trim(),
+    description: document.getElementById("workflow-description").value.trim(),
+    parameters,
+    steps
+  };
+}
+
+async function openWorkflowEditor(workflow = null) {
+  const status = document.getElementById("workflow-editor-status");
+  status.textContent = "Loading capabilities...";
+  try {
+    await loadWorkflowCapabilities();
+    editingWorkflow = workflow;
+    workflowEditorForm.reset();
+    workflowParameters.replaceChildren();
+    workflowSteps.replaceChildren();
+    document.getElementById("workflow-editor-heading").textContent =
+      workflow ? "Edit workflow" : "New workflow";
+    document.getElementById("workflow-name").value =
+      workflow?.definition.name || "";
+    document.getElementById("workflow-description").value =
+      workflow?.definition.description || "";
+    (workflow?.definition.parameters || []).forEach(addWorkflowParameter);
+    (workflow?.definition.steps || []).forEach(addWorkflowStep);
+    if (!workflow) addWorkflowStep();
+    status.textContent = "";
+    workflowEditor.showModal();
+  } catch (error) {
+    status.textContent = error.message;
+    workflowEditor.showModal();
+  }
+}
+
+async function refreshWorkflows() {
+  const list = document.getElementById("workflow-list");
+  if (!list) return;
+  list.textContent = "Loading workflows...";
+  workflowStatus.textContent = "";
+  try {
+    const [workflowResponse, runResponse] = await Promise.all([
+      fetch("/api/workflows", {cache: "no-store"}),
+      fetch("/api/workflow-runs", {cache: "no-store"})
+    ]);
+    const workflows = await workflowResponse.json();
+    const runs = await runResponse.json();
+    if (!workflowResponse.ok || !runResponse.ok) {
+      throw new Error(workflows.detail || runs.detail || "Could not load workflows.");
+    }
+    const latestRuns = new Map();
+    runs.forEach(run => {
+      if (!latestRuns.has(run.workflow_id)) latestRuns.set(run.workflow_id, run);
+    });
+    list.replaceChildren();
+    if (!workflows.length) {
+      list.textContent = "No saved workflows yet.";
+      return;
+    }
+    workflows.forEach(workflow => {
+      const card = document.createElement("article");
+      card.className = "saved-workflow-card";
+      const title = document.createElement("h3");
+      title.textContent = workflow.definition.name;
+      const description = document.createElement("p");
+      description.textContent = workflow.definition.description
+        || `${workflow.definition.steps.length} steps`;
+      const run = latestRuns.get(workflow.id);
+      if (run) {
+        const runStatus = document.createElement("small");
+        runStatus.textContent = `Latest run: ${run.status.replaceAll("_", " ")}`;
+        card.append(title, description, runStatus);
+      } else {
+        card.append(title, description);
+      }
+      const actions = document.createElement("div");
+      actions.className = "workflow-actions";
+      const button = (label, action) => {
+        const control = document.createElement("button");
+        control.type = "button";
+        control.className = "refresh-usage";
+        control.textContent = label;
+        control.addEventListener("click", action);
+        actions.append(control);
+      };
+      button("Run", () => openWorkflowRun(workflow));
+      if (run && ["queued", "paused"].includes(run.status)) {
+        button(run.status === "queued" ? "Continue" : "Resume",
+          () => resumeWorkflow(run));
+      }
+      button("Edit", () => openWorkflowEditor(workflow));
+      button("Clone", () => cloneWorkflow(workflow));
+      button("Delete", () => removeWorkflow(workflow));
+      card.append(actions);
+      list.append(card);
+    });
+    const savedIds = new Set(workflows.map(workflow => workflow.id));
+    runs.filter(run =>
+      !savedIds.has(run.workflow_id)
+      && ["queued", "running", "waiting_for_approval", "paused"]
+        .includes(run.status)
+    ).forEach(run => {
+      const card = document.createElement("article");
+      card.className = "saved-workflow-card";
+      const title = document.createElement("h3");
+      title.textContent = `${run.workflow_name} · saved definition removed`;
+      const status = document.createElement("p");
+      status.textContent =
+        `Run status: ${run.status.replaceAll("_", " ")}. Its definition snapshot is retained.`;
+      const actions = document.createElement("div");
+      actions.className = "workflow-actions";
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "refresh-usage";
+      open.textContent = "Open conversation";
+      open.addEventListener("click", () => openConversation(run.conversation_id));
+      actions.append(open);
+      if (["queued", "paused"].includes(run.status)) {
+        const resume = document.createElement("button");
+        resume.type = "button";
+        resume.className = "refresh-usage";
+        resume.textContent = "Resume";
+        resume.addEventListener("click", () => resumeWorkflow(run));
+        actions.append(resume);
+      }
+      card.append(title, status, actions);
+      list.append(card);
+    });
+  } catch (error) {
+    list.textContent = "Could not load workflows: " + error.message;
+  }
+}
+
+async function cloneWorkflow(workflow) {
+  const definition = structuredClone(workflow.definition);
+  definition.name = `${definition.name} copy`.slice(0, 80);
+  try {
+    const response = await fetch("/api/workflows", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(definition)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not clone workflow.");
+    await refreshWorkflows();
+  } catch (error) {
+    workflowStatus.textContent = error.message;
+  }
+}
+
+async function removeWorkflow(workflow) {
+  if (!confirm(`Delete the workflow "${workflow.definition.name}"?`)) return;
+  try {
+    const response = await fetch(`/api/workflows/${workflow.id}`, {
+      method: "DELETE"
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not delete workflow.");
+    await refreshWorkflows();
+  } catch (error) {
+    workflowStatus.textContent = error.message;
+  }
+}
+
+async function openWorkflowRun(workflow) {
+  activeWorkflowRun = workflow;
+  const fields = document.getElementById("workflow-run-fields");
+  fields.replaceChildren();
+  document.getElementById("workflow-run-heading").textContent =
+    `Run ${workflow.definition.name}`;
+  workflow.definition.parameters.forEach(parameter => {
+    const label = document.createElement("label");
+    label.textContent = parameter.label;
+    const control = document.createElement("input");
+    control.dataset.parameter = parameter.id;
+    if (parameter.type === "boolean") {
+      control.type = "checkbox";
+    } else {
+      control.required = parameter.required;
+      control.type = parameter.type === "string" ? "text" : "number";
+      if (parameter.type === "string") control.maxLength = 4000;
+      if (parameter.type === "integer") control.step = "1";
+      if (parameter.type === "number") control.step = "any";
+    }
+    label.append(control);
+    fields.append(label);
+  });
+  document.getElementById("workflow-run-status").textContent = "";
+  workflowRunDialog.showModal();
+}
+
+async function startWorkflowRun(workflow, inputs) {
+  const status = document.getElementById("workflow-run-status");
+  status.textContent = "Starting workflow...";
+  try {
+    assertWorkflowChatReady();
+    const response = await fetch(`/api/workflows/${workflow.id}/run`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({inputs})
+    });
+    const run = await response.json();
+    if (!response.ok) throw new Error(run.detail || "Could not start workflow.");
+    workflowRunDialog.close();
+    await openConversation(run.conversation_id);
+    await sendWorkflowMessage(run.prompt, run.run_id);
+    await refreshWorkflows();
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function resumeWorkflow(run) {
+  try {
+    const response = await fetch(`/api/workflow-runs/${run.run_id}`, {
+      cache: "no-store"
+    });
+    const current = await response.json();
+    if (!response.ok) throw new Error(current.detail || "Could not load workflow run.");
+    if (!["queued", "paused"].includes(current.status)) {
+      throw new Error("This workflow run is not ready to resume.");
+    }
+    assertWorkflowChatReady();
+    await openConversation(current.conversation_id);
+    await sendWorkflowMessage("Resume the saved workflow.", current.run_id);
+    await refreshWorkflows();
+  } catch (error) {
+    workflowStatus.textContent = error.message;
+  }
+}
+
+document.getElementById("create-workflow")
+  .addEventListener("click", () => openWorkflowEditor());
+document.getElementById("add-workflow-parameter")
+  .addEventListener("click", () => addWorkflowParameter());
+document.getElementById("add-workflow-step")
+  .addEventListener("click", () => addWorkflowStep());
+document.getElementById("close-workflow-editor")
+  .addEventListener("click", () => workflowEditor.close());
+document.getElementById("close-workflow-run")
+  .addEventListener("click", () => workflowRunDialog.close());
+
+workflowSteps.addEventListener("input", refreshWorkflowStepChoices);
+
+workflowEditorForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = document.getElementById("workflow-editor-status");
+  status.textContent = "Saving...";
+  try {
+    const definition = readWorkflowDefinition();
+    const editing = editingWorkflow;
+    const response = await fetch(
+      editing ? `/api/workflows/${editing.id}` : "/api/workflows",
+      {
+        method: editing ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(editing ? {"If-Match": editing.revision} : {})
+        },
+        body: JSON.stringify(definition)
+      }
+    );
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Could not save workflow.");
+    workflowEditor.close();
+    await refreshWorkflows();
+  } catch (error) {
+    status.textContent = error.message;
+  }
+});
+
+workflowRunForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const inputs = {};
+  for (const control of workflowRunForm.querySelectorAll("[data-parameter]")) {
+    const parameter = activeWorkflowRun.definition.parameters.find(
+      item => item.id === control.dataset.parameter
+    );
+    if (parameter.type === "boolean") {
+      inputs[parameter.id] = control.checked;
+    } else if (control.value !== "") {
+      const value = parameter.type === "string"
+        ? control.value : Number(control.value);
+      if (parameter.type === "integer" && !Number.isInteger(value)) {
+        control.setCustomValidity("Enter a whole number.");
+        control.reportValidity();
+        control.setCustomValidity("");
+        return;
+      }
+      if (parameter.type === "number" && !Number.isFinite(value)) {
+        control.setCustomValidity("Enter a valid number.");
+        control.reportValidity();
+        control.setCustomValidity("");
+        return;
+      }
+      inputs[parameter.id] = value;
+    }
+  }
+  startWorkflowRun(activeWorkflowRun, inputs);
+});
+
 
 async function refreshTools() {
   const summary = document.getElementById("tools-summary");
   const list = document.getElementById("tools-list");
-  summary.textContent = "Loading tools...";
+  summary.textContent = "Loading apps...";
   list.innerHTML = "";
 
   try {
     const response = await fetch("/api/tools");
-    if (!response.ok) throw new Error("Could not load available tools");
+    if (!response.ok) throw new Error("Could not load available apps");
     const tools = await response.json();
     summary.textContent = "";
     list.replaceChildren();
     if (!tools.length) {
-      list.textContent = "No tools are currently available.";
+      list.textContent = "No apps or capabilities are currently available.";
       return;
     }
     for (const [group, members] of groupTools(tools)) {
       const section = document.createElement("details");
       section.className = "capability-group";
       const heading = document.createElement("summary");
-      heading.textContent = `${group} · ${members.length} available`;
-      const description = document.createElement("p");
-      description.textContent = {
-        "Calculations": "Calculate decimal totals, percentages, and unit conversions.",
-        "Calendar actions": "Find events and propose calendar changes.",
-        "Tasks": "Find, create, update, and complete Google Tasks.",
-        "Email": "Search and read Gmail, or prepare messages for approval.",
-        "Documents & files": "Find and read files, or create a document.",
-        "Memory": "Search and reopen past conversations.",
-        "System": "Check local time and system information.",
-        "Web search": "Search the web and read a page.",
-        "Other tools": "Additional tools available to this agent."
-      }[group];
-      section.append(heading, description);
+      heading.textContent = `${group} · ${members.length} capabilities`;
+      section.append(heading);
       list.append(section);
       members.forEach(tool => {
         const card = document.createElement("details");
@@ -2639,19 +3296,22 @@ async function refreshTools() {
         source.textContent = tool.source;
         header.append(name, source);
 
-        const description = document.createElement("p");
-        description.className = "tool-description";
-        description.textContent = tool.description || "No description provided.";
-
         const properties = tool.parameters?.properties || {};
         const required = tool.parameters?.required || [];
         const parameterArea = document.createElement("div");
         parameterArea.className = "tool-parameters";
 
-        const title = document.createElement("span");
-        title.className = "tool-parameters-title";
-        title.textContent = Object.keys(properties).length ? "Test parameters" : "No parameters required";
-        parameterArea.appendChild(title);
+        if (Object.keys(properties).length) {
+          const title = document.createElement("span");
+          title.className = "tool-parameters-title";
+          title.textContent = "Inputs";
+          parameterArea.appendChild(title);
+        } else {
+          const empty = document.createElement("span");
+          empty.className = "tool-parameters-title";
+          empty.textContent = "No inputs";
+          parameterArea.appendChild(empty);
+        }
 
         const controls = {};
 
@@ -2696,7 +3356,7 @@ async function refreshTools() {
         const runButton = document.createElement("button");
         runButton.type = "button";
         runButton.className = "tool-run-button";
-        runButton.textContent = "Run tool";
+        runButton.textContent = "Test capability";
 
         const result = document.createElement("pre");
         result.className = "tool-run-result";
@@ -2759,23 +3419,17 @@ async function refreshTools() {
             result.classList.add("error");
           } finally {
             runButton.disabled = false;
-            runButton.textContent = "Run tool";
+            runButton.textContent = "Test capability";
           }
         });
 
-        const schemaDetails = document.createElement("details");
-        const schemaLabel = document.createElement("summary");
-        schemaLabel.textContent = "Parameter schema";
-        const schema = document.createElement("pre");
-        schema.textContent = JSON.stringify(tool.parameters || {}, null, 2);
-        schemaDetails.append(schemaLabel, schema);
-        card.append(header, description, parameterArea, schemaDetails, runButton, result);
+        card.append(header, parameterArea, runButton, result);
         section.appendChild(card);
       });
     }
   } catch (error) {
-    summary.textContent = "Could not load tools: " + error.message;
-    list.textContent = "Check that the application and MCP server are running.";
+    summary.textContent = "Could not load apps: " + error.message;
+    list.textContent = "Check that the application and connected capability server are running.";
   }
 }
 async function showTools() {
@@ -2790,7 +3444,7 @@ async function showTools() {
   toolsNav.classList.add("active");
   breadcrumb.innerHTML = "Tools";
 
-  await refreshTools();
+  await Promise.all([refreshTools(), refreshWorkflows()]);
 }
 
 

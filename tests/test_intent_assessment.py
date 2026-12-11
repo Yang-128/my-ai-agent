@@ -234,7 +234,7 @@ class ModelAssessmentTests(unittest.TestCase):
         call = client.calls[0]
         self.assertEqual(call["model"], "selected-model")
         self.assertEqual(call["temperature"], 0)
-        self.assertEqual(call["max_tokens"], 180)
+        self.assertEqual(call["max_tokens"], 220)
         self.assertNotIn("tools", call)
         self.assertNotIn("stream", call)
 
@@ -403,6 +403,28 @@ class ModelAssessmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             assess_intent_with_model("Review this.", [], client, "selected-model")
 
+
+    def test_model_assessment_returns_concise_conversation_title(self):
+        client = FakeClient(completion(json.dumps({
+            "decision": "proceed",
+            "confidence": "high",
+            "title": "Plan a weekly study routine",
+        })))
+        result = assess_intent_with_model(
+            "Help me plan my week.", [], client, "selected-model"
+        )
+        self.assertEqual(result["title"], "Plan a weekly study routine")
+
+    def test_invalid_model_title_is_ignored_without_failing_assessment(self):
+        client = FakeClient(completion(json.dumps({
+            "decision": "proceed",
+            "confidence": "high",
+            "title": "x" * 65,
+        })))
+        result = assess_intent_with_model(
+            "Help me plan my week.", [], client, "selected-model"
+        )
+        self.assertNotIn("title", result)
 
 if __name__ == "__main__":
     unittest.main()

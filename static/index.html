@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#111214">
+  <meta name="theme-color" content="#0d1118">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="My Agent">
@@ -16,21 +16,21 @@
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-icon">✳</div>
-      <span>My Agent</span>
+      <div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.5 9.5 21.2 12 14.5 14.5 12 21.2 9.5 14.5 2.8 12 9.5 9.5 12 2.8Z"/></svg></div>
+      <div class="brand-copy"><span>My Agent</span><small>PERSONAL AI WORKSPACE</small></div>
     </div>
 
-    <button class="new-chat" onclick="newChat()">＋ New chat</button>
+    <button class="new-chat" onclick="newChat()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span></button>
 
-    <div class="side-label">NAVIGATION</div>
-    <button class="nav-item active" id="chat-nav">💬 &nbsp; Chat</button>
-    <button class="nav-item" id="usage-nav">📊 &nbsp; Usage</button>
-    <button class="nav-item" id="tools-nav">🧰 &nbsp; Tools</button>
-    <button class="nav-item" id="files-nav">📁 &nbsp; Files</button>
+    <div class="side-label">WORKSPACE</div>
+    <button class="nav-item active" id="chat-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.4-.75L4 20l1.75-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg><span>Chat</span></button>
+    <button class="nav-item" id="usage-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-7"/></svg><span>Usage</span></button>
+    <button class="nav-item" id="tools-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17l3 3 5.3-5.3a4 4 0 0 0 5.3-5.3L15 12.1l-3.1-3.1 2.7-2.6Z"/></svg><span>Apps</span></button>
+    <button class="nav-item" id="files-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v9.7a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V6.5Z"/><path d="M3.5 9h17"/></svg><span>Files</span></button>
 
     <div class="side-label history-label">RECENT</div>
     <div id="history" class="history" role="region" aria-label="Conversation history" tabindex="0">
-      <div class="history-item selected">New conversation</div>
+      <div class="history-item selected" hidden></div>
     </div>
 
     <div class="sidebar-bottom">
@@ -39,40 +39,42 @@
         <strong>My AI Agent</strong>
         <span>Personal AI Agent</span>
       </div>
-      <span class="settings">⚙</span>
+      <button type="button" class="settings" id="settings-button"
+        aria-label="Settings" aria-haspopup="dialog"
+        aria-controls="settings-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button>
     </div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <div class="breadcrumb">Chat</div>
+      <div class="breadcrumb"><span class="breadcrumb-context">WORKSPACE</span><span>/</span>Chat</div>
       <div class="top-right">
-        <a href="/coding" id="coding-mode-link" style="color:inherit;text-decoration:none">Coding</a>
+        <a href="/coding" id="coding-mode-link" class="coding-link">Coding workspace <span aria-hidden="true">↗</span></a>
         <span class="status"><i></i> Online</span>
-        <button aria-haspopup="dialog" aria-controls="model-discovery" class="model-button">GPT OSS 120B ▾</button>
+        <button aria-haspopup="dialog" aria-controls="model-discovery" class="model-button">Gemini · Flash-Lite ▾</button>
       </div>
     </header>
 
     <section class="conversation" id="conversation">
       <div class="welcome" id="welcome">
-        <div class="welcome-icon">✳</div>
-        <h1>What can I help you with?</h1>
-
+        <div class="welcome-mark"><div class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.5 9.5 21.2 12 14.5 14.5 12 21.2 9.5 14.5 2.8 12 9.5 9.5 12 2.8Z"/></svg></div><span class="welcome-eyebrow" aria-hidden="true"></span></div>
+        <h1>What can I help with?</h1>
+        <p hidden></p>
         <div class="suggestions">
           <button onclick="useSuggestion('Help me organize my projects')">
-            <span>▦</span>
-            <strong>Organize my work</strong>
-            <small>Plan projects and tasks</small>
+            <span class="suggestion-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></svg></span>
+            <strong>Plan &amp; organize</strong>
+            <small hidden></small>
           </button>
           <button onclick="useSuggestion('Explain a difficult concept to me')">
-            <span>⌘</span>
-            <strong>Learn something</strong>
-            <small>Understand complex ideas</small>
+            <span class="suggestion-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg></span>
+            <strong>Learn &amp; understand</strong>
+            <small hidden></small>
           </button>
-          <button onclick="useSuggestion('Help me write a Python program')">
-            <span>⌨</span>
-            <strong>Write code</strong>
-            <small>Build and debug programs</small>
+          <button onclick="useSuggestion('Help me write a thoughtful email')">
+            <span class="suggestion-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span>
+            <strong>Write &amp; create</strong>
+            <small hidden></small>
           </button>
         </div>
       </div>
@@ -83,7 +85,7 @@
     <section class="usage-page" id="usage-page" style="display:none">
       <div class="usage-heading">
         <h1>Usage</h1>
-        <p>Monitor your AI providers and model limits.</p>
+        <p hidden></p>
       </div>
 
 
@@ -100,27 +102,39 @@
         <div class="usage-model-grid" id="usage-rows"></div>
       </div>
 
-      <p class="usage-note">Limits and reset information depend on what each provider makes available through its API.</p>
+      <p class="usage-note" hidden></p>
       <button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>
     </section>
 
     <section class="tools-page" id="tools-page" style="display:none">
       <div class="tools-heading">
         <div>
-          <h1>Tools</h1>
-          <p>Tools are automatically selected by your agent when needed.</p>
+          <h1>Apps</h1>
+          <p hidden></p>
         </div>
-        <button class="refresh-usage" id="refresh-tools">↻ Refresh tools</button>
+        <button class="refresh-usage" id="refresh-tools">↻ Refresh apps</button>
       </div>
 
 
       <div class="tools-summary" id="tools-summary"></div>
 
       <div class="tools-section">
-        <h2>Available tools</h2>
+        <h2>Apps and capabilities</h2>
         <div class="tools-grid" id="tools-list">
           <p class="tools-empty">Loading tools...</p>
         </div>
+        <section class="tools-section saved-workflows">
+          <div class="workflow-heading">
+            <div>
+              <h2>Saved workflows</h2>
+              <p>Save repeatable tasks. Runs use chat's normal approval steps.</p>
+            </div>
+            <button type="button" class="refresh-usage"
+              id="create-workflow">New workflow</button>
+          </div>
+          <div id="workflow-list" aria-live="polite"></div>
+          <p id="workflow-status" role="status"></p>
+        </section>
       </div>
       <details class="tool-connections"><summary>Google connections</summary>
       <section id="google-calendar-panel" class="tools-section" style="margin:24px 0;padding:20px;border:1px solid var(--border-color, #444);border-radius:12px">
@@ -142,7 +156,7 @@
       <div class="files-heading">
         <div>
           <h1>Files</h1>
-          <p>Browse and preview documents created by your agent.</p>
+          <p hidden></p>
         </div>
         <button class="refresh-usage" id="refresh-files">↻ Refresh</button>
       </div>
@@ -154,7 +168,7 @@
         <div class="files-content">
           <div id="files-list" class="files-list">Loading files...</div>
           <div class="file-preview" id="file-preview">
-            <div class="file-preview-empty">Select a file to preview its contents.</div>
+            <div class="file-preview-empty">Select a file</div>
           </div>
         </div>
       </div>
@@ -180,24 +194,24 @@
           <button class="send-button" type="submit" aria-label="Send">↑</button>
         </div>
       </form>
-      <p class="disclaimer">My Agent can make mistakes. Verify important information.</p>
+      <p class="disclaimer">Check important details.</p>
     </footer>
 
     <nav id="mobile-navigation" aria-label="Main navigation">
       <button type="button" data-page="chat" class="active" aria-label="Chat">
-        <span>💬</span><small>Chat</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.4-.75L4 20l1.75-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg></span><small>Chat</small>
       </button>
       <button type="button" id="open-history" aria-haspopup="dialog">
-        <span aria-hidden="true">◷</span><small>History</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg></span><small>History</small>
       </button>
       <button type="button" data-page="tools" aria-label="Tools">
-        <span>🧰</span><small>Tools</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17l3 3 5.3-5.3a4 4 0 0 0 5.3-5.3L15 12.1l-3.1-3.1 2.7-2.6Z"/></svg></span><small>Tools</small>
       </button>
       <button type="button" data-page="files" aria-label="Files">
-        <span>📁</span><small>Files</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5h6l2 2h9v9.7a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V6.5Z"/><path d="M3.5 9h17"/></svg></span><small>Files</small>
       </button>
       <button type="button" data-page="usage" aria-label="Usage">
-        <span>📊</span><small>Usage</small>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-7"/></svg></span><small>Usage</small>
       </button>
     </nav>
   </main>
@@ -209,17 +223,17 @@
           <option value="practical">Practical for chat</option><option value="tools">Tool calling</option><option value="context">Context length</option>
           <option value="image">Image input</option><option value="created">Newest listing</option>
         </select></label>
-        <p>Practical ranking favors tool calling, image input, recommended models, and useful context length.</p>
+        <p hidden></p>
         <p id="catalog-status" role="status"></p>
         <div id="catalog-results"></div>
         <details id="key-guide"><summary>Connect an API key</summary>
-          <p>Create a key with your provider. On the computer running My AI Agent, open the project’s <code>.env</code> file and set the matching entry to your key.</p>
+          <p>Save your provider key on the My AI Agent server.</p>
           <ul>
             <li><a data-provider="openrouter" href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">OpenRouter keys</a> · <code>OPENROUTER_API_KEY</code></li>
             <li><a data-provider="groq" href="https://console.groq.com/keys" target="_blank" rel="noreferrer">Groq keys</a> · <code>GROQ_API_KEY</code></li>
             <li><a data-provider="gemini" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio keys</a> · <code>GEMINI_API_KEY</code></li>
           </ul>
-          <p>Save the file, restart the server, and refresh this page. The connection status updates when the app reloads.</p>
+          <p hidden></p>
           <form id="external-key-form" hidden>
             <label>API key <input id="external-key" type="password" autocomplete="off" required></label>
             <label>
@@ -236,7 +250,7 @@
             <button class="refresh-usage" id="remove-provider-key" type="button" hidden>
               Remove active key
             </button>
-            <p>Keys are temporary unless you choose to save them in macOS Keychain. Existing .env keys remain unchanged.</p>
+            <p>Keys are temporary unless saved in Keychain. Existing .env keys are unchanged.</p>
             <p id="external-key-status" role="status"></p>
           </form>
           <p id="key-status" role="status"></p>
@@ -260,7 +274,7 @@
     </nav>
 
     <section id="my-providers-panel">
-      <p>Manage your connected and previously added providers.</p>
+      <p hidden></p>
 
       <div id="provider-management-list"></div>
 
@@ -280,14 +294,11 @@
         </label>
       </div>
 
-      <p>Removed providers can be restored here.
-        Removing a provider does not delete its credentials.</p>
+      <p hidden></p>
     </section>
 
     <section id="discover-providers-panel" hidden>
-      <p>Ranked by practical model capabilities (60%) and daily
-        allowance (40%). Unknown daily caps appear below the ranked
-        list. Account terms and model availability may change.</p>
+      <p hidden></p>
 
       <button type="button" id="find-providers"
         class="refresh-usage">Refresh providers</button>
@@ -298,14 +309,77 @@
     <p id="provider-management-status" role="status"></p>
   </dialog>
 
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <header>
+      <h2 id="settings-heading">Settings</h2>
+      <form method="dialog"><button class="refresh-usage">Close</button></form>
+    </header>
+    <label for="response-verbosity">Response detail</label>
+    <select id="response-verbosity">
+      <option value="concise">Concise</option>
+      <option value="balanced">Balanced</option>
+      <option value="detailed">Detailed</option>
+    </select>
+    <p>Controls the amount of explanation in responses. Accuracy and approval requirements remain unchanged.</p>
+    <div class="provider-manager-actions">
+      <button type="button" class="refresh-usage"
+        id="save-preferences">Save settings</button>
+      <button type="button" class="refresh-usage"
+        id="reset-preferences">Reset to defaults</button>
+    </div>
+    <p id="preferences-status" role="status"></p>
+  </dialog>
+
+  <dialog id="workflow-editor" aria-labelledby="workflow-editor-heading">
+    <header>
+      <h2 id="workflow-editor-heading">New workflow</h2>
+      <button type="button" class="refresh-usage"
+        id="close-workflow-editor">Close</button>
+    </header>
+    <form id="workflow-editor-form">
+      <label>Name <input id="workflow-name" maxlength="80" required></label>
+      <label>Description <textarea id="workflow-description"
+        maxlength="500" rows="2"></textarea></label>
+      <section>
+        <h3>Run inputs</h3>
+        <p>Use <code>{{input.id}}</code> in a step instruction or fixed input.</p>
+        <div id="workflow-parameters"></div>
+        <button type="button" class="refresh-usage"
+          id="add-workflow-parameter">Add input</button>
+      </section>
+      <section>
+        <h3>Steps</h3>
+        <div id="workflow-steps"></div>
+        <button type="button" class="refresh-usage"
+          id="add-workflow-step">Add step</button>
+      </section>
+      <p id="workflow-editor-status" role="status"></p>
+      <button type="submit" class="refresh-usage"
+        id="save-workflow">Save workflow</button>
+    </form>
+  </dialog>
+
+  <dialog id="workflow-run-dialog" aria-labelledby="workflow-run-heading">
+    <header>
+      <h2 id="workflow-run-heading">Run workflow</h2>
+      <button type="button" class="refresh-usage"
+        id="close-workflow-run">Close</button>
+    </header>
+    <form id="workflow-run-form">
+      <div id="workflow-run-fields"></div>
+      <p id="workflow-run-status" role="status"></p>
+      <button type="submit" class="refresh-usage">Start workflow</button>
+    </form>
+  </dialog>
+
   <dialog id="history-dialog" aria-labelledby="history-heading">
     <header>
-      <h2 id="history-heading">Conversation history</h2>
+      <h2 id="history-heading">History</h2>
       <form method="dialog"><button autofocus>Close</button></form>
     </header>
   </dialog>
 
-  <script src="/static/app.js?v=layout-previews"></script>
+  <script src="/static/app.js?v=preferences-workflows-v1"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>

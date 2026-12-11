@@ -144,6 +144,53 @@ def init_db():
                 updated_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS user_preferences (
+                singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                preferences TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS workflows (
+                workflow_id TEXT PRIMARY KEY,
+                version INTEGER NOT NULL,
+                definition TEXT NOT NULL,
+                revision TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS workflow_runs (
+                run_id TEXT PRIMARY KEY,
+                workflow_id TEXT NOT NULL,
+                workflow_version INTEGER NOT NULL,
+                definition_snapshot TEXT NOT NULL,
+                inputs TEXT NOT NULL,
+                status TEXT NOT NULL,
+                current_step_id TEXT,
+                active_execution_id TEXT,
+                conversation_id TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                error TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_workflow_runs_created
+            ON workflow_runs(created_at DESC);
+
+            CREATE TABLE IF NOT EXISTS workflow_run_steps (
+                run_id TEXT NOT NULL,
+                step_id TEXT NOT NULL,
+                status TEXT NOT NULL,
+                arguments TEXT,
+                result TEXT,
+                error TEXT,
+                started_at TEXT,
+                completed_at TEXT,
+                PRIMARY KEY (run_id, step_id),
+                FOREIGN KEY (run_id)
+                    REFERENCES workflow_runs(run_id) ON DELETE CASCADE
+            );
+
             CREATE TABLE IF NOT EXISTS execution_runs (
                 run_id TEXT PRIMARY KEY,
                 conversation_id TEXT NOT NULL,
@@ -191,6 +238,16 @@ def init_db():
             )
         if "project_key" not in columns:
             db.execute("ALTER TABLE messages ADD COLUMN project_key TEXT")
+        workflow_run_columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(workflow_runs)"
+            ).fetchall()
+        }
+        if "active_execution_id" not in workflow_run_columns:
+            db.execute(
+                "ALTER TABLE workflow_runs ADD COLUMN active_execution_id TEXT"
+            )
 
         if db.execute("PRAGMA user_version").fetchone()[0] == 0:
             # Reconstruct only titles that match the old automatic 45-character prefix.
@@ -208,7 +265,7 @@ def init_db():
                     cid = row["conversation_id"]
                     if cid not in candidates:
                         continue
-                    title = row["content"].strip().replace("\n", " ")
+                    title = " ".join(row["content"].split())
                     if not title or title == "New conversation":
                         continue
                     old_title = candidates.pop(cid)
@@ -216,7 +273,31 @@ def init_db():
                         db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, cid))
             db.execute("PRAGMA user_version = 1")
 
-        db.execute("PRAGMA user_version = 2")
+        # Replace legacy titles copied directly from the opening prompt with
+        # compact labels. Preserve titles that were clearly user-customized.
+        if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+            for row in db.execute(
+                """SELECT c.id, c.title,
+                          (SELECT m.content FROM messages AS m
+                           WHERE m.conversation_id = c.id AND m.role = 'user'
+                           ORDER BY m.id LIMIT 1) AS opening
+                   FROM conversations AS c"""
+            ):
+                opening = " ".join((row["opening"] or "").split())
+                current = " ".join((row["title"] or "").split())
+                if not opening or current not in {
+                    "New conversation", opening, opening[:45]
+                }:
+                    continue
+                summary = re.split(r"(?<=[.!?])\s+", opening, maxsplit=1)[0]
+                if len(summary) > 60:
+                    summary = summary[:57].rstrip() + "…"
+                if summary:
+                    db.execute(
+                        "UPDATE conversations SET title = ? WHERE id = ?",
+                        (summary, row["id"]),
+                    )
+            db.execute("PRAGMA user_version = 3")
 
         # A process restart cannot resume an in-flight HTTP generation. Preserve
         # its history but make the interruption explicit instead of showing
@@ -246,6 +327,20 @@ def create_conversation():
 
 def list_conversations():
     with connect() as db:
+        # Older clients persisted an empty row on every page refresh. Remove
+        # only untouched placeholders; real chats and execution history remain.
+        db.execute(
+            """DELETE FROM conversations
+               WHERE title = 'New conversation'
+                 AND NOT EXISTS (
+                     SELECT 1 FROM messages
+                     WHERE messages.conversation_id = conversations.id
+                 )
+                 AND NOT EXISTS (
+                     SELECT 1 FROM execution_runs
+                     WHERE execution_runs.conversation_id = conversations.id
+                 )"""
+        )
         rows = db.execute(
             """SELECT id, title, created_at, updated_at
                FROM conversations ORDER BY updated_at DESC"""
@@ -290,7 +385,10 @@ def get_conversation(conversation_id, *, include_documents=False):
     return result
 
 
-def save_message(conversation_id, role, content, images=None, document=None, project_key=None):
+def save_message(
+    conversation_id, role, content, images=None, document=None, project_key=None,
+    title=None,
+):
     if project_key not in (None, "my-ai-agent"):
         raise ValueError("Unsupported message project association.")
     timestamp = now()
@@ -317,11 +415,16 @@ def save_message(conversation_id, role, content, images=None, document=None, pro
                 (conversation_id,)
             ).fetchone()
 
-            if conversation and conversation["title"] == "New conversation":
-                title = content.strip().replace("\n", " ")
+            candidate = " ".join(title.split()) if isinstance(title, str) else ""
+            if not candidate and conversation and conversation["title"] == "New conversation":
+                candidate = " ".join(str(content or "").split())
+                candidate = re.split(r"(?<=[.!?])\s+", candidate, maxsplit=1)[0]
+                if len(candidate) > 60:
+                    candidate = candidate[:57].rstrip() + "…"
+            if candidate and len(candidate) <= 64 and "\n" not in candidate:
                 db.execute(
                     "UPDATE conversations SET title = ? WHERE id = ?",
-                    (title or "New conversation", conversation_id)
+                    (candidate, conversation_id)
                 )
 
         db.execute(
@@ -806,6 +909,364 @@ def set_tools_enabled(tool_names, enabled):
 
 def set_tool_enabled(tool_name, enabled):
     return set_tools_enabled([tool_name], enabled)
+
+
+def get_user_preferences(db=None):
+    if db is None:
+        with connect() as connection:
+            return get_user_preferences(connection)
+
+    row = db.execute(
+        "SELECT preferences FROM user_preferences WHERE singleton = 1"
+    ).fetchone()
+    return json.loads(row["preferences"]) if row else None
+
+
+def set_user_preferences(preferences, db=None):
+    serialized = json.dumps(
+        preferences, ensure_ascii=False, sort_keys=True
+    )
+    if db is None:
+        with connect() as connection:
+            return set_user_preferences(preferences, connection)
+
+    db.execute(
+        """INSERT INTO user_preferences (singleton, preferences, updated_at)
+           VALUES (1, ?, ?)
+           ON CONFLICT(singleton) DO UPDATE SET
+               preferences = excluded.preferences,
+               updated_at = excluded.updated_at""",
+        (serialized, now()),
+    )
+
+
+def list_workflows(db=None):
+    if db is None:
+        with connect() as connection:
+            return list_workflows(connection)
+
+    rows = db.execute(
+            """SELECT workflow_id, version, definition, revision,
+                      created_at, updated_at
+               FROM workflows ORDER BY updated_at DESC, workflow_id"""
+    ).fetchall()
+    return [
+        {
+            "id": row["workflow_id"],
+            "version": row["version"],
+            "definition": json.loads(row["definition"]),
+            "revision": row["revision"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+        for row in rows
+    ]
+
+
+def get_workflow(workflow_id, db=None):
+    if db is None:
+        with connect() as connection:
+            return get_workflow(workflow_id, connection)
+
+    row = db.execute(
+            """SELECT workflow_id, version, definition, revision,
+                      created_at, updated_at
+               FROM workflows WHERE workflow_id = ?""",
+            (workflow_id,),
+    ).fetchone()
+    if not row:
+        return None
+    return {
+        "id": row["workflow_id"],
+        "version": row["version"],
+        "definition": json.loads(row["definition"]),
+        "revision": row["revision"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def save_workflow(
+    workflow_id, definition, revision, expected_revision=None
+):
+    serialized = json.dumps(
+        definition, ensure_ascii=False, sort_keys=True
+    )
+    timestamp = now()
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if expected_revision is None:
+            db.execute(
+                """INSERT INTO workflows
+                   (workflow_id, version, definition, revision,
+                    created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    workflow_id,
+                    definition["version"],
+                    serialized,
+                    revision,
+                    timestamp,
+                    timestamp,
+                ),
+            )
+        else:
+            result = db.execute(
+                """UPDATE workflows SET version = ?, definition = ?,
+                          revision = ?, updated_at = ?
+                   WHERE workflow_id = ? AND revision = ?""",
+                (
+                    definition["version"],
+                    serialized,
+                    revision,
+                    timestamp,
+                    workflow_id,
+                    expected_revision,
+                ),
+            )
+            if result.rowcount != 1:
+                raise ValueError("Workflow changed after it was loaded.")
+    return get_workflow(workflow_id)
+
+
+def replace_workflows(workflows, db=None):
+    if db is None:
+        with connect() as connection:
+            return replace_workflows(workflows, connection)
+
+    db.execute("DELETE FROM workflows")
+    timestamp = now()
+    db.executemany(
+        """INSERT INTO workflows
+           (workflow_id, version, definition, revision, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        [
+            (
+                item["id"],
+                item["definition"]["version"],
+                json.dumps(
+                    item["definition"],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+                item["revision"],
+                timestamp,
+                timestamp,
+            )
+            for item in workflows
+        ],
+    )
+
+
+def delete_workflow(workflow_id):
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        active_run = db.execute(
+            """SELECT 1 FROM workflow_runs
+               WHERE workflow_id = ?
+                 AND status IN (
+                     'queued', 'running', 'waiting_for_approval', 'paused'
+                 )
+               LIMIT 1""",
+            (workflow_id,),
+        ).fetchone()
+        if active_run:
+            raise ValueError(
+                "Cannot delete a workflow with a run that can still resume."
+            )
+        result = db.execute(
+            "DELETE FROM workflows WHERE workflow_id = ?",
+            (workflow_id,),
+        )
+    return result.rowcount > 0
+
+
+def create_workflow_run(
+    run_id,
+    workflow_id,
+    workflow_version,
+    definition_snapshot,
+    inputs,
+    conversation_id=None,
+):
+    timestamp = now()
+    with connect() as db:
+        db.execute(
+            """INSERT INTO workflow_runs
+               (run_id, workflow_id, workflow_version, definition_snapshot,
+                inputs, status, conversation_id, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?)""",
+            (
+                run_id,
+                workflow_id,
+                workflow_version,
+                json.dumps(definition_snapshot, ensure_ascii=False),
+                json.dumps(inputs, ensure_ascii=False),
+                conversation_id,
+                timestamp,
+                timestamp,
+            ),
+        )
+    return run_id
+
+
+def update_workflow_run(run_id, status, current_step_id=None, error=None):
+    with connect() as db:
+        result = db.execute(
+            """UPDATE workflow_runs
+               SET status = ?, current_step_id = ?, error = ?, updated_at = ?
+               WHERE run_id = ?""",
+            (status, current_step_id, error, now(), run_id),
+        )
+    return result.rowcount > 0
+
+
+def activate_workflow_run(run_id, conversation_id, execution_run_id):
+    with connect() as db:
+        result = db.execute(
+            """UPDATE workflow_runs
+               SET status = 'running', active_execution_id = ?,
+                   current_step_id = NULL, error = ?, updated_at = ?
+               WHERE run_id = ? AND conversation_id = ?
+                 AND status IN ('queued', 'paused')""",
+            (
+                execution_run_id,
+                None,
+                now(),
+                run_id,
+                conversation_id,
+            ),
+        )
+    return result.rowcount == 1
+
+
+def finish_workflow_run_for_execution(
+    execution_run_id, *, approved=True
+):
+    status = "paused" if approved else "failed"
+    error = (
+        "Approval completed. Resume the workflow to continue."
+        if approved
+        else "An approval was declined or failed."
+    )
+    with connect() as db:
+        result = db.execute(
+            """UPDATE workflow_runs
+               SET status = ?, error = ?, updated_at = ?
+               WHERE active_execution_id = ?
+                 AND status = 'waiting_for_approval'""",
+            (status, error, now(), execution_run_id),
+        )
+    return result.rowcount > 0
+
+
+def list_workflow_runs(workflow_id, limit=20):
+    with connect() as db:
+        rows = db.execute(
+            """SELECT run_id, workflow_id, workflow_version, status,
+                      current_step_id, conversation_id, created_at,
+                      updated_at, error
+               FROM workflow_runs
+               WHERE workflow_id = ?
+               ORDER BY created_at DESC LIMIT ?""",
+            (workflow_id, limit),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def list_recent_workflow_runs(limit=50):
+    with connect() as db:
+        rows = db.execute(
+            """SELECT run_id, workflow_id, workflow_version, status,
+                      current_step_id, conversation_id, created_at,
+                      updated_at, error, definition_snapshot
+               FROM workflow_runs ORDER BY created_at DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+    runs = []
+    for row in rows:
+        run = dict(row)
+        snapshot = json.loads(run.pop("definition_snapshot"))
+        run["workflow_name"] = snapshot.get("name", "Saved workflow")
+        runs.append(run)
+    return runs
+
+
+def save_workflow_run_step(
+    run_id,
+    step_id,
+    status,
+    arguments=None,
+    result=None,
+    error=None,
+    started_at=None,
+    completed_at=None,
+):
+    with connect() as db:
+        db.execute(
+            """INSERT INTO workflow_run_steps
+               (run_id, step_id, status, arguments, result, error,
+                started_at, completed_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(run_id, step_id) DO UPDATE SET
+                   status = excluded.status,
+                   arguments = excluded.arguments,
+                   result = excluded.result,
+                   error = excluded.error,
+                   started_at = excluded.started_at,
+                   completed_at = excluded.completed_at""",
+            (
+                run_id,
+                step_id,
+                status,
+                json.dumps(arguments, ensure_ascii=False)
+                if arguments is not None else None,
+                json.dumps(result, ensure_ascii=False)
+                if result is not None else None,
+                error,
+                started_at,
+                completed_at,
+            ),
+        )
+
+
+def get_workflow_run(run_id, db=None):
+    if db is None:
+        with connect() as connection:
+            return get_workflow_run(run_id, connection)
+
+    run = db.execute(
+            """SELECT run_id, workflow_id, workflow_version,
+                      definition_snapshot, inputs, status, current_step_id,
+                      active_execution_id, conversation_id, created_at,
+                      updated_at, error
+               FROM workflow_runs WHERE run_id = ?""",
+            (run_id,),
+    ).fetchone()
+    if not run:
+        return None
+    steps = db.execute(
+            """SELECT step_id, status, arguments, result, error,
+                      started_at, completed_at
+               FROM workflow_run_steps WHERE run_id = ?
+               ORDER BY rowid""",
+            (run_id,),
+    ).fetchall()
+    return {
+        **dict(run),
+        "definition_snapshot": json.loads(run["definition_snapshot"]),
+        "inputs": json.loads(run["inputs"]),
+        "steps": [
+            {
+                **dict(step),
+                "arguments": json.loads(step["arguments"])
+                if step["arguments"] else None,
+                "result": json.loads(step["result"])
+                if step["result"] else None,
+            }
+            for step in steps
+        ],
+    }
 
 
 

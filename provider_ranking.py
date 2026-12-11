@@ -6,7 +6,10 @@ from urllib.parse import urlsplit
 
 from lxml import html
 
-from providers import FREE_TIER_PAGES, PROVIDERS, is_listed_free_chat, free_plan_ids, public_catalog
+from providers import (
+    FREE_TIER_PAGES, PROVIDERS, is_listed_free_chat, is_supported_chat_model,
+    free_plan_ids, public_catalog,
+)
 from storage import get_gemini_limits
 
 ROUTER_LIMITS = "https://openrouter.ai/docs/api/reference/limits"
@@ -106,7 +109,7 @@ def ranked_providers():
                     or model.get("status") == "deprecated"):
                 continue
             if key in plan_ids:
-                if model_id not in plan_ids[key]:
+                if model_id not in plan_ids[key] or not is_supported_chat_model(key, model_id):
                     continue
             elif not is_listed_free_chat(model):
                 continue

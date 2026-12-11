@@ -1,5 +1,6 @@
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 
@@ -11,6 +12,7 @@ from fastapi import HTTPException
 from starlette.datastructures import URL
 
 import provider_configuration as config
+import app
 
 from providers import (
     PROVIDERS,
@@ -22,9 +24,15 @@ from providers import (
 )
 
 from app import (
+    export_app_configuration_endpoint,
+    import_app_configuration_endpoint,
     export_provider_configuration,
     import_provider_configuration,
+    preview_app_configuration_endpoint,
 )
+import preferences
+import storage
+from workflows import validate_workflow, workflow_revision
 
 
 class ProviderConfigurationTests(unittest.TestCase):
@@ -34,6 +42,32 @@ class ProviderConfigurationTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
 
         self.path = Path(directory.name) / "providers.json"
+        patcher = patch.object(
+            storage, "DB_PATH", Path(directory.name) / "agent.sqlite"
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        storage.init_db()
+
+        self.tool_definitions = [{
+            "type": "function",
+            "function": {
+                "name": "app_summarize_text",
+                "description": "Summarize text.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"text": {"type": "string"}},
+                    "required": ["text"],
+                    "additionalProperties": False,
+                },
+            },
+        }]
+        patcher = patch.object(
+            app, "get_all_tool_definitions",
+            return_value=self.tool_definitions,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
         patcher = patch.object(
             config, "CONFIG_PATH", self.path
@@ -65,6 +99,18 @@ class ProviderConfigurationTests(unittest.TestCase):
         return config.save_configuration(
             self.payload(mode, label), PROVIDERS
         )
+
+    def import_app_configuration(self, payload):
+        preview = preview_app_configuration_endpoint(
+            self.request, payload
+        )
+        self.request.headers["if-match"] = preview["base_revision"]
+        try:
+            return import_app_configuration_endpoint(
+                self.request, payload
+            )
+        finally:
+            self.request.headers.pop("if-match", None)
 
     def test_default_configuration(self):
         self.assertEqual(
@@ -181,6 +227,27 @@ class ProviderConfigurationTests(unittest.TestCase):
 
         self.assertEqual(self.path.read_bytes(), previous)
 
+    def test_app_configuration_import_rejects_stale_preview(self):
+        payload = {
+            "format": "my-ai-agent-configuration",
+            "version": 2,
+            "sections": {"providers": self.payload("disabled")},
+        }
+        preview = preview_app_configuration_endpoint(
+            self.request, payload
+        )
+        self.save("enabled", "Changed after preview")
+        self.request.headers["if-match"] = preview["base_revision"]
+
+        with self.assertRaises(HTTPException) as ctx:
+            import_app_configuration_endpoint(self.request, payload)
+
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertEqual(
+            config.load_configuration(PROVIDERS),
+            self.payload("enabled", "Changed after preview"),
+        )
+
     def test_corrupted_configuration_does_not_enable_provider(self):
         self.path.write_text("invalid JSON")
 
@@ -202,6 +269,16 @@ class ProviderConfigurationTests(unittest.TestCase):
         exported = json.dumps(
             export_provider_configuration()
         )
+
+        self.assertNotIn("test-secret-key", exported)
+        self.assertNotIn("api_key", exported)
+        self.assertNotIn("base_url", exported)
+
+    def test_app_configuration_export_does_not_include_credentials(self):
+        SESSION_PROVIDER_KEYS["groq"] = "test-secret-key"
+        self.save()
+
+        exported = json.dumps(export_app_configuration_endpoint())
 
         self.assertNotIn("test-secret-key", exported)
         self.assertNotIn("api_key", exported)
@@ -247,6 +324,305 @@ class ProviderConfigurationTests(unittest.TestCase):
 
         self.assertEqual(
             export_provider_configuration(), payload
+        )
+
+    def test_versioned_app_configuration_roundtrip(self):
+        self.save()
+        current_preferences = preferences.load_preferences()
+        preferences.save_preferences(
+            {
+                "version": 1,
+                "preferences": {"response_verbosity": "detailed"},
+            },
+            current_preferences["revision"],
+        )
+        definition = validate_workflow(
+            {
+                "version": 1,
+                "name": "Summarize",
+                "description": "",
+                "parameters": [],
+                "steps": [{
+                    "id": "summary",
+                    "capability_id": "writing.summarize_text",
+                    "instruction": "Summarize the source.",
+                    "depends_on": [],
+                    "inputs": {"text": "source text"},
+                    "mappings": {},
+                }],
+            },
+            self.tool_definitions,
+        )
+        storage.save_workflow(
+            "c9a5d752-fd93-4bdb-b9cd-f64e2d245810",
+            definition,
+            workflow_revision(definition),
+        )
+
+        exported = export_app_configuration_endpoint()
+
+        self.assertEqual(exported["format"], "my-ai-agent-configuration")
+        self.assertEqual(exported["version"], 3)
+        self.assertEqual(
+            exported["sections"]["providers"], self.payload()
+        )
+        self.assertEqual(
+            exported["sections"]["preferences"]["preferences"][
+                "response_verbosity"
+            ],
+            "detailed",
+        )
+        self.assertEqual(
+            exported["sections"]["workflows"][0]["definition"]["name"],
+            "Summarize",
+        )
+        preview_payload = json.loads(json.dumps(exported))
+        preview_payload["sections"]["preferences"]["preferences"][
+            "response_verbosity"
+        ] = "concise"
+        preview_payload["sections"]["workflows"] = []
+        preview = preview_app_configuration_endpoint(
+            self.request, preview_payload
+        )
+        self.assertEqual(
+            preview["sections"]["preferences"]["changes"][
+                "response_verbosity"
+            ],
+            {"from": "detailed", "to": "concise"},
+        )
+        self.assertEqual(
+            preview["sections"]["workflows"]["removed"][0]["name"],
+            "Summarize",
+        )
+
+        self.import_app_configuration(
+            {
+                "format": exported["format"],
+                "version": exported["version"],
+                "sections": {
+                    **exported["sections"],
+                    "providers": self.payload("disabled"),
+                },
+            }
+        )
+        self.assertEqual(
+            config.load_configuration(PROVIDERS),
+            self.payload("disabled"),
+        )
+        self.assertEqual(
+            preferences.load_preferences()["preferences"][
+                "response_verbosity"
+            ],
+            "detailed",
+        )
+        self.assertEqual(len(storage.list_workflows()), 1)
+
+    def test_app_configuration_preview_shows_changes_without_writing(self):
+        self.save()
+        previous = self.path.read_bytes()
+
+        preview = preview_app_configuration_endpoint(
+            self.request,
+            {
+                "format": "my-ai-agent-configuration",
+                "version": 2,
+                "sections": {"providers": self.payload("disabled", "New label")},
+            },
+        )
+
+        self.assertEqual(
+            preview["sections"]["providers"]["strategy"], "replace"
+        )
+        self.assertEqual(
+            preview["sections"]["providers"]["changes"],
+            [{
+                "provider": "groq",
+                "changes": {
+                    "mode": {"from": "enabled", "to": "disabled"},
+                    "label": {"from": "My Groq", "to": "New label"},
+                },
+            }],
+        )
+        self.assertEqual(self.path.read_bytes(), previous)
+
+    def test_app_bundle_accepts_provider_only_v1(self):
+        self.import_app_configuration(self.payload())
+
+        self.assertEqual(
+            export_provider_configuration(), self.payload()
+        )
+
+    def test_app_bundle_rejects_unknown_sections_and_secret_fields(self):
+        valid = {
+            "format": "my-ai-agent-configuration",
+            "version": 2,
+            "sections": {"providers": self.payload()},
+        }
+        invalid_payloads = []
+        unknown_section = json.loads(json.dumps(valid))
+        unknown_section["sections"]["credentials"] = {}
+        invalid_payloads.append(unknown_section)
+
+        secret_field = json.loads(json.dumps(valid))
+        secret_field["sections"]["providers"]["providers"]["groq"][
+            "api_key"
+        ] = "secret"
+        invalid_payloads.append(secret_field)
+
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                with self.assertRaises(HTTPException) as ctx:
+                    import_app_configuration_endpoint(self.request, payload)
+                self.assertEqual(ctx.exception.status_code, 422)
+                self.assertFalse(self.path.exists())
+
+    def test_failed_app_bundle_write_preserves_previous_configuration(self):
+        self.save()
+        previous = self.path.read_bytes()
+
+        with patch.object(config.os, "replace", side_effect=OSError):
+            with self.assertRaises(HTTPException) as ctx:
+                self.import_app_configuration(
+                    {
+                        "format": "my-ai-agent-configuration",
+                        "version": 2,
+                        "sections": {
+                            "providers": self.payload("disabled")
+                        },
+                    },
+                )
+
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertEqual(self.path.read_bytes(), previous)
+
+    def test_failed_v3_write_preserves_all_sections_and_credentials(self):
+        self.save("enabled", "Existing")
+        current_preferences = preferences.load_preferences()
+        preferences.save_preferences(
+            {
+                "version": 1,
+                "preferences": {"response_verbosity": "concise"},
+            },
+            current_preferences["revision"],
+        )
+        definition = validate_workflow(
+            {
+                "version": 1,
+                "name": "Existing workflow",
+                "description": "",
+                "parameters": [],
+                "steps": [{
+                    "id": "summary",
+                    "capability_id": "writing.summarize_text",
+                    "instruction": "Summarize the source.",
+                    "depends_on": [],
+                    "inputs": {"text": "source text"},
+                    "mappings": {},
+                }],
+            },
+            self.tool_definitions,
+        )
+        workflow_id = "c9a5d752-fd93-4bdb-b9cd-f64e2d245810"
+        storage.save_workflow(
+            workflow_id, definition, workflow_revision(definition)
+        )
+        SESSION_PROVIDER_KEYS["groq"] = "existing-secret"
+        previous_file = self.path.read_bytes()
+
+        payload = {
+            "format": "my-ai-agent-configuration",
+            "version": 3,
+            "sections": {
+                "providers": self.payload("disabled", "Imported"),
+                "preferences": {
+                    "version": 1,
+                    "preferences": {"response_verbosity": "detailed"},
+                },
+                "workflows": [],
+            },
+        }
+        with patch.object(config.os, "replace", side_effect=OSError):
+            with self.assertRaises(HTTPException) as ctx:
+                self.import_app_configuration(payload)
+
+        self.assertEqual(ctx.exception.status_code, 422)
+        self.assertEqual(self.path.read_bytes(), previous_file)
+        self.assertEqual(
+            preferences.load_preferences()["preferences"][
+                "response_verbosity"
+            ],
+            "concise",
+        )
+        self.assertEqual(
+            [item["definition"]["name"] for item in storage.list_workflows()],
+            ["Existing workflow"],
+        )
+        self.assertEqual(
+            SESSION_PROVIDER_KEYS["groq"], "existing-secret"
+        )
+
+    def test_database_commit_failure_atomically_restores_provider_file(self):
+        self.save("enabled", "Existing")
+        previous_file = self.path.read_bytes()
+        payload = {
+            "format": "my-ai-agent-configuration",
+            "version": 3,
+            "sections": {
+                "providers": self.payload("disabled", "Imported"),
+                "preferences": {
+                    "version": 1,
+                    "preferences": {"response_verbosity": "detailed"},
+                },
+                "workflows": [],
+            },
+        }
+        preview = config.preview_app_configuration(
+            payload, PROVIDERS, self.tool_definitions
+        )
+        original_connect = config.connect
+
+        class FailingCommitConnection:
+            def __init__(self):
+                self.connection = original_connect()
+
+            def __enter__(self):
+                self.connection.__enter__()
+                return self
+
+            def __exit__(self, error_type, error, traceback):
+                return self.connection.__exit__(
+                    error_type, error, traceback
+                )
+
+            def commit(self):
+                raise sqlite3.OperationalError("simulated commit failure")
+
+            def __getattr__(self, name):
+                return getattr(self.connection, name)
+
+        with patch.object(
+            config,
+            "connect",
+            side_effect=FailingCommitConnection,
+        ):
+            with self.assertRaises(sqlite3.OperationalError):
+                config.apply_app_configuration(
+                    payload,
+                    PROVIDERS,
+                    self.tool_definitions,
+                    preview["base_revision"],
+                )
+
+        self.assertEqual(self.path.read_bytes(), previous_file)
+        self.assertEqual(
+            config.load_configuration(PROVIDERS),
+            self.payload("enabled", "Existing"),
+        )
+        self.assertEqual(
+            preferences.load_preferences()["preferences"][
+                "response_verbosity"
+            ],
+            "balanced",
         )
 
 

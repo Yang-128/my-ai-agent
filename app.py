@@ -1,5 +1,7 @@
 import os
 import httpx
+import sqlite3
+import uuid
 from pathlib import Path
 from runtime import RESOURCE_DIR, ENV_FILE
 from dotenv import load_dotenv
@@ -10,6 +12,14 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from chat import router as chat_router
 from coding_routes import router as coding_router
+from apps import get_app_catalog
+from preferences import (
+    PreferencesConflict,
+    PreferencesError,
+    load_preferences,
+    reset_preferences,
+    save_preferences as save_user_preferences,
+)
 from storage import (
     init_db,
     create_conversation,
@@ -21,11 +31,24 @@ from storage import (
     get_execution,
     append_execution_event,
     resolve_execution_approval,
+    create_workflow_run,
+    delete_workflow,
+    get_workflow,
+    get_workflow_run,
+    finish_workflow_run_for_execution,
+    list_workflow_runs,
+    list_recent_workflow_runs,
+    list_workflows,
+    save_workflow,
 )
 from provider_ranking import ranked_providers
 from provider_configuration import (
+    ConfigurationConflict,
     ConfigurationError,
+    apply_app_configuration,
+    export_app_configuration,
     load_configuration,
+    preview_app_configuration,
     save_configuration,
 )
 from providers import provider_preference, provider_enabled
@@ -40,6 +63,14 @@ from provider_credentials import (
 )
 from providers import SESSION_PROVIDER_KEYS, SESSION_PROVIDER_VALIDATION, credential_status, provider_key, EXTERNAL_CONNECTIONS, FREE_TIER_PAGES, discover_free_models, PROVIDERS, get_provider_client, get_provider_model, get_available_models
 from tools import get_all_tool_definitions, execute_tool
+from workflows import (
+    WorkflowError,
+    build_workflow_prompt,
+    validate_workflow,
+    validate_workflow_inputs,
+    workflow_apps,
+    workflow_revision,
+)
 from calendar_approval import (
     get_pending_calendar_event, discard_pending_calendar_event,
     update_pending_calendar_event_times, calendar_event_is_all_day,
@@ -99,11 +130,15 @@ def record_execution_approval(run_ids, *, failed=False, detail):
     """Resolve each originating run through the atomic storage transition."""
     for run_id in set(filter(None, run_ids)):
         try:
-            resolve_execution_approval(
+            status = resolve_execution_approval(
                 run_id,
                 failed=failed,
                 detail=detail,
             )
+            if status in {"completed", "failed"}:
+                finish_workflow_run_for_execution(
+                    run_id, approved=status == "completed"
+                )
         except Exception as error:
             # Do not turn a completed external action into an apparent failure.
             print(
@@ -156,19 +191,23 @@ def resolve_browser_path(relative_path: str = "") -> Path:
     return target
 
 
+def _documents_root() -> Path:
+    return Path(DOCUMENTS_ROOT).expanduser().resolve()
+
+
 def resolve_documents_path(relative_path: str = "") -> Path:
-    documents_root = Path(DOCUMENTS_ROOT).resolve()
-    target = (documents_root / relative_path).resolve()
-    if not target.is_relative_to(documents_root):
+    root = _documents_root()
+    target = (root / relative_path).resolve()
+    if not target.is_relative_to(root):
         raise HTTPException(status_code=403, detail="Access outside the documents folder is not allowed.")
-    if any(part.startswith(".") for part in target.relative_to(documents_root).parts):
+    if any(part.startswith(".") for part in target.relative_to(root).parts):
         raise HTTPException(status_code=403, detail="Hidden files are not available.")
     return target
 
 
 @app.get("/api/documents")
 def browse_documents(path: str = ""):
-    documents_root = Path(DOCUMENTS_ROOT).resolve()
+    root = _documents_root()
     directory = resolve_documents_path(path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Path is not a directory.")
@@ -179,12 +218,14 @@ def browse_documents(path: str = ""):
             try:
                 if entry.is_symlink():
                     continue
-                item_path = resolve_documents_path(entry.name if directory == documents_root else str(entry.relative_to(documents_root)))
+                item_path = resolve_documents_path(
+                    entry.name if directory == root else str(entry.relative_to(root))
+                )
                 if not item_path.exists() or not (item_path.is_dir() or item_path.is_file()):
                     continue
                 items.append({
                     "name": item_path.name,
-                    "path": item_path.relative_to(documents_root).as_posix(),
+                    "path": item_path.relative_to(root).as_posix(),
                     "type": "directory" if item_path.is_dir() else "file",
                     "size": None if item_path.is_dir() else item_path.stat().st_size,
                     "modified": item_path.stat().st_mtime,
@@ -195,7 +236,7 @@ def browse_documents(path: str = ""):
         raise HTTPException(status_code=400, detail=str(error))
 
     items.sort(key=lambda item: (item["type"] != "directory", item["name"].lower()))
-    parts = directory.relative_to(documents_root).parts
+    parts = directory.relative_to(root).parts
     return {
         "path": "/".join(parts),
         "parent": "/".join(parts[:-1]) if parts else None,
@@ -329,7 +370,7 @@ def read_document_content(path: str, layout: bool = False):
 
     return {
         "name": target.name,
-        "path": target.relative_to(documents_root).as_posix(),
+        "path": target.relative_to(_documents_root()).as_posix(),
         "size": size,
         "content": content,
         **({"layout": preview} if layout else {}),
@@ -548,6 +589,223 @@ def import_provider_configuration(request: Request, body: dict):
         raise HTTPException(422, str(error)) from None
 
 
+@app.get("/api/configuration")
+def export_app_configuration_endpoint():
+    try:
+        return export_app_configuration(
+            PROVIDERS, get_all_tool_definitions()
+        )
+    except ConfigurationError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@app.get("/api/preferences")
+def preferences_endpoint(request: Request):
+    require_local_provider_request(request)
+    try:
+        return load_preferences()
+    except PreferencesError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@app.put("/api/preferences")
+def update_preferences_endpoint(request: Request, body: dict):
+    require_local_provider_request(request)
+    try:
+        return save_user_preferences(
+            body, request.headers.get("if-match")
+        )
+    except PreferencesConflict as error:
+        raise HTTPException(409, str(error)) from None
+    except PreferencesError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@app.post("/api/preferences/reset")
+def reset_preferences_endpoint(request: Request):
+    require_local_provider_request(request)
+    try:
+        return reset_preferences(request.headers.get("if-match"))
+    except PreferencesConflict as error:
+        raise HTTPException(409, str(error)) from None
+    except PreferencesError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@app.post("/api/configuration/preview")
+def preview_app_configuration_endpoint(request: Request, body: dict):
+    require_local_provider_request(request)
+
+    try:
+        return preview_app_configuration(
+            body, PROVIDERS, get_all_tool_definitions()
+        )
+    except ConfigurationError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@app.put("/api/configuration")
+def import_app_configuration_endpoint(request: Request, body: dict):
+    require_local_provider_request(request)
+
+    try:
+        return apply_app_configuration(
+            body,
+            PROVIDERS,
+            get_all_tool_definitions(),
+            request.headers.get("if-match"),
+        )
+    except ConfigurationConflict as error:
+        raise HTTPException(409, str(error)) from None
+    except ConfigurationError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@app.get("/api/workflows")
+def workflows_endpoint():
+    return list_workflows()
+
+
+@app.get("/api/workflow-runs")
+def recent_workflow_runs_endpoint():
+    return list_recent_workflow_runs()
+
+
+@app.post("/api/workflows")
+def create_workflow_endpoint(request: Request, body: dict):
+    require_local_provider_request(request)
+    try:
+        definition = validate_workflow(
+            body, get_all_tool_definitions()
+        )
+    except WorkflowError as error:
+        raise HTTPException(422, str(error)) from None
+
+    workflow_id = str(uuid.uuid4())
+    try:
+        return save_workflow(
+            workflow_id, definition, workflow_revision(definition)
+        )
+    except sqlite3.Error as error:
+        raise HTTPException(
+            503, "Could not save the workflow."
+        ) from error
+
+
+@app.get("/api/workflows/{workflow_id}")
+def get_workflow_endpoint(workflow_id: str):
+    item = get_workflow(workflow_id)
+    if not item:
+        raise HTTPException(404, "Workflow not found.")
+    return item
+
+
+@app.put("/api/workflows/{workflow_id}")
+def update_workflow_endpoint(
+    workflow_id: str, request: Request, body: dict
+):
+    require_local_provider_request(request)
+    existing = get_workflow(workflow_id)
+    if not existing:
+        raise HTTPException(404, "Workflow not found.")
+    expected_revision = request.headers.get("if-match")
+    if expected_revision != existing["revision"]:
+        raise HTTPException(
+            409, "Workflow changed after it was loaded. Reload before saving."
+        )
+    try:
+        definition = validate_workflow(
+            body, get_all_tool_definitions()
+        )
+        return save_workflow(
+            workflow_id,
+            definition,
+            workflow_revision(definition),
+            expected_revision=expected_revision,
+        )
+    except WorkflowError as error:
+        raise HTTPException(422, str(error)) from None
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from None
+    except sqlite3.Error as error:
+        raise HTTPException(503, "Could not save the workflow.") from error
+
+
+@app.delete("/api/workflows/{workflow_id}")
+def delete_workflow_endpoint(workflow_id: str, request: Request):
+    require_local_provider_request(request)
+    try:
+        if not delete_workflow(workflow_id):
+            raise HTTPException(404, "Workflow not found.")
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from None
+    return {"deleted": True}
+
+
+@app.get("/api/workflows/{workflow_id}/runs")
+def workflow_runs_endpoint(workflow_id: str):
+    if not get_workflow(workflow_id):
+        raise HTTPException(404, "Workflow not found.")
+    return list_workflow_runs(workflow_id)
+
+
+@app.post("/api/workflows/{workflow_id}/run")
+def start_workflow_endpoint(
+    workflow_id: str, request: Request, body: dict
+):
+    require_local_provider_request(request)
+    item = get_workflow(workflow_id)
+    if not item:
+        raise HTTPException(404, "Workflow not found.")
+    definitions = get_all_tool_definitions()
+    if not isinstance(body, dict) or set(body) != {"inputs"}:
+        raise HTTPException(422, "Invalid workflow run request.")
+    try:
+        definition = validate_workflow(item["definition"], definitions)
+        inputs = validate_workflow_inputs(
+            definition, body.get("inputs", {})
+        )
+    except WorkflowError as error:
+        raise HTTPException(409, str(error)) from None
+
+    conversation_id = create_conversation()
+    run_id = str(uuid.uuid4())
+    try:
+        create_workflow_run(
+            run_id,
+            workflow_id,
+            definition["version"],
+            definition,
+            inputs,
+            conversation_id,
+        )
+    except sqlite3.Error as error:
+        raise HTTPException(503, "Could not start the workflow.") from error
+    return {
+        "run_id": run_id,
+        "workflow_id": workflow_id,
+        "conversation_id": conversation_id,
+        "status": "queued",
+        "prompt": build_workflow_prompt(definition, inputs),
+        "required_apps": workflow_apps(definition, definitions),
+    }
+
+
+@app.get("/api/workflow-runs/{run_id}")
+def workflow_run_endpoint(run_id: str):
+    run = get_workflow_run(run_id)
+    if not run:
+        raise HTTPException(404, "Workflow run not found.")
+    return {
+        key: run[key]
+        for key in (
+            "run_id", "workflow_id", "workflow_version", "status",
+            "current_step_id", "conversation_id", "created_at",
+            "updated_at", "error",
+        )
+    }
+
+
 @app.get("/api/providers")
 def provider_status():
     return [
@@ -575,18 +833,33 @@ def provider_status():
 @app.get("/api/tools")
 def tools_status():
     definitions = get_all_tool_definitions()
+    app_catalog = get_app_catalog(definitions)
+    capability_lookup = {
+        capability["tool_name"]: {
+            "app_id": app["id"],
+            "app_name": app["name"],
+            "capability_id": capability["id"],
+            "requires_approval": capability["requires_approval"],
+        }
+        for app in app_catalog
+        for capability in app["capabilities"]
+    }
     return [
         {
             "name": item["function"]["name"],
             "description": item["function"].get("description", ""),
             "parameters": item["function"].get("parameters", {}),
-            "source": "MCP" if item["function"]["name"].startswith("mcp_") else "Built-in",
+            "source": "MCP" if item["function"]["name"].startswith("mcp_") else "App-owned",
             "enabled": True,
+            **capability_lookup.get(item["function"]["name"], {}),
         }
         for item in definitions
     ]
 
 
+@app.get("/api/apps")
+def apps_status():
+    return get_app_catalog(get_all_tool_definitions())
 
 
 @app.get("/api/tools/status")

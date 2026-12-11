@@ -1,6 +1,7 @@
 """Ensure paid Gemini Hydrogen is hidden from ordinary provider discovery."""
 import unittest
 from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 from providers import get_available_models
 
@@ -18,9 +19,19 @@ class GeminiHydrogenProviderTests(unittest.TestCase):
              "supportedGenerationMethods": ["generateContent"], "inputTokenLimit": 1_000_000},
         ]}
         get.return_value = response
-        ordinary = get_available_models("gemini", strict=True)
+        compatible_ids = {"gemini-4-hydrogen", "gemini-3.5-flash-lite"}
+
+        class CompatibilityPage:
+            def auto_paging_iter(self):
+                return iter(SimpleNamespace(id=model_id) for model_id in compatible_ids)
+
+        client = SimpleNamespace(models=SimpleNamespace(
+            list=lambda: CompatibilityPage()
+        ))
+        with patch("providers.get_provider_client", return_value=client):
+            ordinary = get_available_models("gemini", strict=True)
+            coding = get_available_models("gemini", strict=True, include_paid_hydrogen=True)
         self.assertNotIn("gemini-4-hydrogen", {model["id"] for model in ordinary})
-        coding = get_available_models("gemini", strict=True, include_paid_hydrogen=True)
         hydrogen = next(model for model in coding if model["id"] == "gemini-4-hydrogen")
         self.assertTrue(hydrogen["capabilities"]["tools"])
         self.assertEqual(hydrogen["context_length"], 1_048_576)

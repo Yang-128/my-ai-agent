@@ -29,22 +29,45 @@ class ConversationTests(unittest.TestCase):
         )
         self.assertEqual([c["id"] for c in storage.list_conversations()], [conversation])
 
-    def test_full_titles_and_legacy_title_recovery(self):
+    def test_legacy_opening_prompts_migrate_to_concise_titles(self):
         text = "A long opening question " * 8 + "\n最後の質問"
-        title = text.replace("\n", " ")
+        compact = " ".join(text.split()).split(".")[0]
+        if len(compact) > 60:
+            compact = compact[:57].rstrip() + "…"
         legacy = storage.create_conversation()
         custom = storage.create_conversation()
         for cid in (legacy, custom):
             storage.save_message(cid, "user", text)
-            self.assertEqual(storage.get_conversation(cid)["title"], title)
         with storage.connect() as db:
-            db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title[:45], legacy))
+            db.execute("UPDATE conversations SET title = ? WHERE id = ?", (" ".join(text.split())[:45], legacy))
             db.execute("UPDATE conversations SET title = ? WHERE id = ?", ("x" * 45, custom))
             db.execute("PRAGMA user_version = 0")
         storage.init_db()
         storage.init_db()
-        self.assertEqual(storage.get_conversation(legacy)["title"], title)
+        self.assertEqual(storage.get_conversation(legacy)["title"], compact)
         self.assertEqual(storage.get_conversation(custom)["title"], "x" * 45)
+
+    def test_model_summary_updates_conversation_title(self):
+        conversation = storage.create_conversation()
+        storage.save_message(conversation, "user", "Help me plan a study routine.",
+                             title="Create a study routine")
+        storage.save_message(conversation, "assistant", "Here is a weekly plan.")
+        storage.save_message(conversation, "user", "Add exam preparation too.",
+                             title="Plan study and exam preparation")
+        self.assertEqual(
+            storage.get_conversation(conversation)["title"],
+            "Plan study and exam preparation",
+        )
+
+    def test_list_history_removes_only_empty_refresh_placeholders(self):
+        empty = storage.create_conversation()
+        real = storage.create_conversation()
+        storage.save_message(real, "user", "Keep this conversation")
+        self.assertEqual(
+            [item["id"] for item in storage.list_conversations()],
+            [real],
+        )
+        self.assertIsNone(storage.get_conversation(empty))
 
     def test_document_attachment_persists_privately_across_conversation_reads(self):
         conversation = storage.create_conversation()

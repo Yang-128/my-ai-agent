@@ -4,6 +4,7 @@ import unittest
 from commonmark import Parser as CommonMarkParser
 from functools import wraps
 from unittest.mock import patch
+from types import SimpleNamespace
 
 from workplace_memory import (
     _PGP_ANY_BEGIN_CANDIDATE,
@@ -4632,6 +4633,73 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         )
         for sentinel in closed_fixtures[0]["hidden"]:
             self.assertNotIn(sentinel, parser_failure_result)
+
+
+
+    def test_pgp_markdown_missing_and_malformed_block_maps_fail_closed(self):
+        source = (
+            "safe parser-map fixture context\n"
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n"
+            "R2_PRIVATE_MATERIAL_BEFORE_FALSE_FOOTER_SENTINEL\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "R2_PRIVATE_MATERIAL_AFTER_FALSE_FOOTER_SENTINEL\n"
+            "-----END PGP PRIVATE KEY BLOCK-----\n"
+            "R2_SAFE_CONTENT_AFTER_ONLY_TEXTUAL_FOOTER_SENTINEL\n"
+        )
+        spans = _pgp_line_spans(source)
+        all_lines = set(range(len(spans)))
+        malformed_maps = (
+            None,
+            (),
+            (0,),
+            (0, 0),
+            (2, 1),
+            (-1, 2),
+            (0, len(spans) + 1),
+            ("0", 2),
+            (0, 1.5),
+            {"start": 0, "end": 2},
+            "0,2",
+        )
+
+        for token_type in ("fence", "code_block"):
+            for source_map in malformed_maps:
+                with self.subTest(token_type=token_type, source_map=source_map):
+                    fake_token = SimpleNamespace(
+                        type=token_type,
+                        map=source_map,
+                        children=None,
+                    )
+                    with patch(
+                        "markdown_it.MarkdownIt.parse",
+                        return_value=[fake_token],
+                    ):
+                        classifications = _pgp_markdown_code_line_sets(
+                            source, spans
+                        )
+                        self.assertEqual(
+                            classifications,
+                            (all_lines, all_lines, all_lines),
+                        )
+                        rendered = _redact_pgp_private_key_armor(source)
+
+                    self.assertTrue(
+                        rendered.endswith("[REDACTED_PRIVATE_KEY]")
+                    )
+                    self.assertNotIn(
+                        "R2_PRIVATE_MATERIAL_BEFORE_FALSE_FOOTER_SENTINEL",
+                        rendered,
+                    )
+                    self.assertNotIn(
+                        "R2_PRIVATE_MATERIAL_AFTER_FALSE_FOOTER_SENTINEL",
+                        rendered,
+                    )
+                    self.assertNotIn(
+                        "R2_SAFE_CONTENT_AFTER_ONLY_TEXTUAL_FOOTER_SENTINEL",
+                        rendered,
+                    )
+                    self.assertIn("safe parser-map fixture context", rendered)
+
 
 
 if __name__ == "__main__":

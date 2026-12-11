@@ -459,6 +459,12 @@ class CodingChainTests(unittest.TestCase):
                             )
                         for safe in fixture["retained"][:2]:
                             self.assertIn(safe, captured_messages)
+                        if fixture["name"].startswith("h04-"):
+                            for safe in fixture["retained"]:
+                                self.assertIn(
+                                    safe, captured_messages,
+                                    f"{fixture['name']} lost safe content at provider boundary",
+                                )
                         self.assertIn(fixture["baseline_public_material"], captured_messages)
                         self.assertIn("-----BEGIN PGP PUBLIC KEY BLOCK-----", captured_messages)
                         self.assertIn("-----END PGP PUBLIC KEY BLOCK-----", captured_messages)

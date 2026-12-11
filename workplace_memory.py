@@ -2563,24 +2563,21 @@ def _pgp_line_spans(value):
 
 
 def _pgp_markdown_code_line_sets(value, spans):
-    """Return CommonMark source lines that cannot establish PGP armor boundaries.
+    """Return parser-derived Markdown/HTML lines that cannot close PGP armor.
 
-    Fenced and indented block tokens use parser-provided source maps.
-    Multiline inline code spans use offsets captured from markdown-it-py's own
-    backtick rule and the parent inline token's source map. Raw HTML block
-    ranges are conservatively excluded as PGP boundaries. Inline raw-text and
-    preformatted HTML containers are mapped from parser-emitted HTML tokens.
-
-    No Markdown list, heading, indentation, or container classifier is
-    reimplemented. If parsing or a relevant source mapping fails, every
-    physical line is conservatively classified as code so a recognized private
-    opener fails closed.
+    CommonMark fenced/indented blocks and raw HTML blocks use token source
+    maps. Inline code and HTML use offsets captured from markdown-it-py's own
+    inline rules. HTML tag events are interpreted with HTMLParser semantics:
+    the self-closing flag does not close non-void elements, and PLAINTEXT
+    remains active through EOF. Missing or invalid parser metadata fails
+    closed by classifying every physical source line as code.
     """
     if not spans:
         return set(), set(), set()
 
     all_lines = set(range(len(spans)))
     try:
+        from html.parser import HTMLParser
         from markdown_it import MarkdownIt
         from markdown_it.rules_inline import backticks as markdown_backticks
         from markdown_it.rules_inline import html_inline as markdown_html_inline
@@ -2590,9 +2587,6 @@ def _pgp_markdown_code_line_sets(value, spans):
             {"maxNesting": max(20, len(spans) + 1)},
         )
 
-        # markdown-it-py does not attach source maps to inline children.
-        # Capture offsets from its own rules while they still refer to the
-        # parent inline token's source, then translate those offsets to lines.
         original_backtick = markdown_backticks.backtick
 
         def capture_backtick_source_span(state, silent):
@@ -2625,9 +2619,7 @@ def _pgp_markdown_code_line_sets(value, spans):
                         )
             return matched
 
-        parser.inline.ruler.at(
-            "html_inline", capture_html_inline_source_span
-        )
+        parser.inline.ruler.at("html_inline", capture_html_inline_source_span)
         tokens = parser.parse(value)
     except Exception:
         return all_lines, all_lines, all_lines
@@ -2639,30 +2631,156 @@ def _pgp_markdown_code_line_sets(value, spans):
         "pre", "code", "textarea", "listing", "script", "style",
         "xmp", "iframe", "noembed", "noframes", "plaintext",
     }
-    html_tag = re.compile(
-        r"<\s*(?P<closing>/?)\s*(?P<name>[A-Za-z][A-Za-z0-9:-]*)\b"
-    )
+    raw_text_containers = {
+        "textarea", "listing", "script", "style", "xmp", "iframe",
+        "noembed", "noframes",
+    }
     html_stack = []
+    plaintext_open = False
+
+    class _PGPHTMLTagParser(HTMLParser):
+        """Collect only supported HTML container events from parser tokens."""
+
+        malformed = re.compile(
+            r"<\s*/?\s*(?:pre|code|textarea|listing|script|style|xmp|"
+            r"iframe|noembed|noframes|plaintext)\b",
+            re.IGNORECASE,
+        )
+
+        def __init__(self, source):
+            super().__init__(convert_charrefs=False)
+            self.events = []
+            self.malformed_tag_text = False
+            self.line_starts = [0]
+            self.line_starts.extend(
+                index + 1 for index, char in enumerate(source)
+                if char == "\n"
+            )
+
+        def _source_offset(self):
+            line, column = self.getpos()
+            if line < 1 or line > len(self.line_starts):
+                raise ValueError("invalid HTML parser source position")
+            offset = self.line_starts[line - 1] + column
+            if offset < 0:
+                raise ValueError("negative HTML parser source offset")
+            return offset
+
+        def handle_starttag(self, tag, attrs):
+            normalized = tag.casefold()
+            if normalized in raw_html_containers:
+                self.events.append((self._source_offset(), normalized, False))
+
+        def handle_startendtag(self, tag, attrs):
+            # HTML ignores a trailing slash on non-void elements.
+            self.handle_starttag(tag, attrs)
+
+        def handle_endtag(self, tag):
+            normalized = tag.casefold()
+            if normalized in raw_html_containers:
+                self.events.append((self._source_offset(), normalized, True))
+
+        def handle_data(self, data):
+            if self.malformed.search(data):
+                self.malformed_tag_text = True
+
+    def _html_events(source):
+        html_parser = _PGPHTMLTagParser(source)
+        html_parser.feed(source)
+        html_parser.close()
+        if html_parser.malformed_tag_text:
+            raise ValueError("malformed preformatted HTML tag")
+        return html_parser.events
+
+    def _apply_html_event(line_index, tag_name, is_closing):
+        nonlocal plaintext_open
+
+        if not (0 <= line_index < len(spans)):
+            raise ValueError("HTML event is outside the source map")
+        additional_code.add(line_index)
+
+        if tag_name == "plaintext":
+            if not is_closing:
+                plaintext_open = True
+                additional_code.update(range(line_index, len(spans)))
+            # </plaintext> is character data in the HTML PLAINTEXT state.
+            return
+
+        if html_stack and html_stack[-1][0] in raw_text_containers:
+            if not (is_closing and html_stack[-1][0] == tag_name):
+                return
+            _, opening_line = html_stack.pop()
+            additional_code.update(
+                range(max(0, opening_line), min(len(spans), line_index + 1))
+            )
+            return
+
+        if not is_closing:
+            html_stack.append((tag_name, line_index))
+            return
+
+        match_index = next(
+            (
+                index for index in range(len(html_stack) - 1, -1, -1)
+                if html_stack[index][0] == tag_name
+            ),
+            None,
+        )
+        if match_index is None:
+            return
+        for _, opening_line in html_stack[match_index:]:
+            additional_code.update(
+                range(max(0, opening_line), min(len(spans), line_index + 1))
+            )
+        del html_stack[match_index:]
+
+    def _validated_map(token):
+        source_map = token.map
+        if (
+            not isinstance(source_map, (tuple, list))
+            or len(source_map) != 2
+            or type(source_map[0]) is not int
+            or type(source_map[1]) is not int
+        ):
+            return None
+        first_line, end_line = source_map
+        if (
+            first_line < 0
+            or end_line <= first_line
+            or end_line > len(spans)
+        ):
+            return None
+        return first_line, end_line
 
     for token in tokens:
-        if token.map is not None and token.type in {"fence", "code_block"}:
+        if token.type in {"fence", "code_block"}:
+            source_range = _validated_map(token)
+            if source_range is None:
+                return all_lines, all_lines, all_lines
+            first_line, end_line = source_range
             target = fenced if token.type == "fence" else indented
-            first_line, end_line = token.map
-            target.update(
-                range(max(0, first_line), min(len(spans), end_line))
-            )
+            target.update(range(first_line, end_line))
             continue
 
         if token.type == "html_block":
-            # A raw HTML block has a parser-provided physical source range.
-            # Treat the entire range as non-boundary content, not only known
-            # preformatted tags: malformed/nested HTML cannot expose a footer.
-            if token.map is None or len(token.map) != 2:
+            source_range = _validated_map(token)
+            if source_range is None or not isinstance(token.content, str):
                 return all_lines, all_lines, all_lines
-            first_line, end_line = token.map
-            additional_code.update(
-                range(max(0, first_line), min(len(spans), end_line))
-            )
+            first_line, end_line = source_range
+            additional_code.update(range(first_line, end_line))
+            try:
+                events = _html_events(token.content)
+                for local_offset, tag_name, is_closing in events:
+                    if not (0 <= local_offset < len(token.content)):
+                        return all_lines, all_lines, all_lines
+                    line_index = first_line + token.content.count(
+                        "\n", 0, local_offset
+                    )
+                    if line_index >= end_line:
+                        return all_lines, all_lines, all_lines
+                    _apply_html_event(line_index, tag_name, is_closing)
+            except Exception:
+                return all_lines, all_lines, all_lines
             continue
 
         if token.type != "inline":
@@ -2675,86 +2793,65 @@ def _pgp_markdown_code_line_sets(value, spans):
         ]
         if not relevant:
             continue
-        if token.map is None or len(token.map) != 2:
+        source_range = _validated_map(token)
+        if source_range is None or not isinstance(token.content, str):
+            return all_lines, all_lines, all_lines
+        base_line, end_line = source_range
+        if token.content.count("\n") + 1 > end_line - base_line + 1:
             return all_lines, all_lines, all_lines
 
-        base_line, end_line = token.map
-        if (
-            base_line < 0 or end_line < base_line or end_line > len(spans)
-            or token.content.count("\n") + 1 > end_line - base_line + 1
-        ):
-            return all_lines, all_lines, all_lines
-
-        html_events = []
         for child in relevant:
             offsets = (child.meta or {}).get("_pgp_source_offsets")
+            if (
+                not isinstance(offsets, (tuple, list))
+                or len(offsets) != 2
+                or type(offsets[0]) is not int
+                or type(offsets[1]) is not int
+            ):
+                return all_lines, all_lines, all_lines
+            local_start, local_end = offsets
+            if not (0 <= local_start < local_end <= len(token.content)):
+                return all_lines, all_lines, all_lines
+
             if child.type == "code_inline":
-                if offsets is None:
-                    return all_lines, all_lines, all_lines
-                local_start, local_end = offsets
-                if not (0 <= local_start < local_end <= len(token.content)):
-                    return all_lines, all_lines, all_lines
                 first_line = base_line + token.content.count(
                     "\n", 0, local_start
                 )
                 last_line = base_line + token.content.count(
                     "\n", 0, local_end - 1
                 )
-                additional_code.update(
-                    range(max(0, first_line), min(len(spans), last_line + 1))
-                )
+                if first_line >= end_line or last_line >= end_line:
+                    return all_lines, all_lines, all_lines
+                additional_code.update(range(first_line, last_line + 1))
                 continue
 
-            tag_match = html_tag.match(child.content.strip())
-            if tag_match is None:
-                continue
-            tag_name = tag_match.group("name").casefold()
-            if tag_name not in raw_html_containers:
-                continue
-            if offsets is None:
+            if not isinstance(child.content, str):
                 return all_lines, all_lines, all_lines
-            local_start, local_end = offsets
-            if not (0 <= local_start < local_end <= len(token.content)):
+            if token.content[local_start:local_end] != child.content:
                 return all_lines, all_lines, all_lines
-            line_index = base_line + token.content.count(
-                "\n", 0, local_start
-            )
-            is_closing = bool(tag_match.group("closing"))
-            is_self_closing = child.content.rstrip().endswith("/>")
-            if is_self_closing:
-                additional_code.add(line_index)
-            else:
-                html_events.append(
-                    (local_start, line_index, tag_name, is_closing)
-                )
+            try:
+                events = _html_events(child.content)
+                for child_offset, tag_name, is_closing in events:
+                    if not (0 <= child_offset < len(child.content)):
+                        return all_lines, all_lines, all_lines
+                    parent_offset = local_start + child_offset
+                    if parent_offset >= local_end:
+                        return all_lines, all_lines, all_lines
+                    line_index = base_line + token.content.count(
+                        "\n", 0, parent_offset
+                    )
+                    if line_index >= end_line:
+                        return all_lines, all_lines, all_lines
+                    _apply_html_event(line_index, tag_name, is_closing)
+            except Exception:
+                return all_lines, all_lines, all_lines
 
-        # Preserve HTML container state across inline tokens. An unclosed
-        # preformatted container extends to EOF and cannot authorize a footer.
-        for _, line_index, tag_name, is_closing in sorted(html_events):
-            additional_code.add(line_index)
-            if not is_closing:
-                html_stack.append((tag_name, line_index))
-                continue
-
-            match_index = next(
-                (
-                    index for index in range(len(html_stack) - 1, -1, -1)
-                    if html_stack[index][0] == tag_name
-                ),
-                None,
-            )
-            if match_index is None:
-                continue
-            for _, opening_line in html_stack[match_index:]:
-                additional_code.update(
-                    range(max(0, opening_line), min(len(spans), line_index + 1))
-                )
-            del html_stack[match_index:]
-
-    for _, opening_line in html_stack:
-        additional_code.update(range(max(0, opening_line), len(spans)))
+    if not plaintext_open:
+        for _, opening_line in html_stack:
+            additional_code.update(range(opening_line, len(spans)))
 
     return fenced, indented, additional_code
+
 
 def _pgp_markdown_fenced_lines(value, spans):
     """Return source lines belonging to CommonMark fenced code blocks."""
@@ -2766,8 +2863,7 @@ def _pgp_markdown_indented_code_lines(value, spans, fenced_lines):
     """Return source lines belonging to CommonMark indented code blocks.
 
     The legacy third parameter is retained for callers and regression tests;
-    fenced and indented classifications are now produced by the same parser
-    rather than interacting handwritten state machines.
+    fenced and indented code classifications now come from the same parser.
     """
     _, indented, _ = _pgp_markdown_code_line_sets(value, spans)
     return indented

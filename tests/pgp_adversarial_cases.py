@@ -1051,4 +1051,61 @@ def adversarial_pgp_fixtures():
             include_safe_tail=False,
         ))
 
+
+    # HTML's self-closing flag does not close non-void elements. Exercise all
+    # supported containers with attributes, two false END candidates, a real
+    # close tag, a genuine footer, and safe material after that footer.
+    non_void_tags = (
+        "pre", "code", "textarea", "listing", "script", "style", "xmp",
+        "iframe", "noembed", "noframes",
+    )
+    for line_name, newline in (
+        ("lf", "\n"), ("crlf", "\r\n"), ("bare-cr", "\r")
+    ):
+        tag = line_name.upper().replace("-", "_")
+        for element in non_void_tags:
+            element_tag = element.upper()
+            before = f"H04_HTML_SELF_CLOSING_{element_tag}_{tag}_BEFORE_SENTINEL"
+            between = f"H04_HTML_SELF_CLOSING_{element_tag}_{tag}_BETWEEN_SENTINEL"
+            after = f"H04_HTML_SELF_CLOSING_{element_tag}_{tag}_AFTER_SENTINEL"
+            safe_after = f"SAFE_AFTER_H04_HTML_SELF_CLOSING_{element_tag}_{tag}_FOOTER"
+            body = (
+                h04_open + newline + before + newline
+                + f"prose opens <{element}  class='h04' data-case=\"{tag}\" />"
+                + newline + h04_close + newline + between + newline
+                + h04_close + newline
+                + f"prose closes </{element}> after the protected region"
+                + newline + after + newline + h04_close + newline
+                + safe_after + newline
+            )
+            cases.append(_case(
+                f"h04-html-self-closing-{element}-{line_name}",
+                body,
+                (h04_open, before, between, after),
+                (safe_after,),
+                newline=newline,
+            ))
+
+        plaintext_before = f"H04_PLAINTEXT_{tag}_PRIVATE_BEFORE_SENTINEL"
+        plaintext_between = f"H04_PLAINTEXT_{tag}_PRIVATE_BETWEEN_SENTINEL"
+        plaintext_after = f"H04_PLAINTEXT_{tag}_PRIVATE_AFTER_SENTINEL"
+        plaintext_body = (
+            h04_open + newline + plaintext_before + newline
+            + f"prose opens <plaintext  class='h04' data-case=\"{tag}\">"
+            + newline + h04_close + newline + plaintext_between + newline
+            + "</plaintext>" + newline + h04_close + newline
+            + plaintext_after + newline
+            + f"SAFE_AFTER_H04_PLAINTEXT_TEXTUAL_CLOSE_{tag}_HIDDEN" + newline
+        )
+        cases.append(_case(
+            "h04-unclosed-plaintext-ignores-end-tag-" + line_name,
+            plaintext_body,
+            (
+                h04_open, plaintext_before, plaintext_between,
+                plaintext_after, "SAFE_AFTER_H04_PLAINTEXT_TEXTUAL_CLOSE",
+            ),
+            newline=newline,
+            include_safe_tail=False,
+        ))
+
     return cases

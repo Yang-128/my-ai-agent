@@ -1252,6 +1252,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 4496 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_h04_and_generated_container_cases_fail_closed` |
 | 4639 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_missing_and_malformed_block_maps_fail_closed` |
 
+### `tool_loading.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 6 | constant | `EXPAND_TOOL_NAME` |
+| 8 | constant | `GROUPS` |
+| 21 | constant | `EXPAND_TOOL` |
+| 51 | function | `tool_name` |
+| 55 | function | `tool_group` |
+| 80 | constant | `PATTERNS` |
+| 122 | constant | `GENERAL_START` |
+| 131 | constant | `EXTERNAL_HINT` |
+| 143 | function | `scoped_tools` |
+| 161 | function | `select_initial_tools` |
+| 229 | function | `expand_tool_groups` |
+
+### `tools.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 5 | constant | `MCP_CACHE_TTL` |
+| 11 | constant | `TOOL_DEFINITIONS` |
+| 13 | function | `get_all_tool_definitions` |
+| 28 | function | `execute_tool` |
+
+### `web_search.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 12 | constant | `USER_AGENT` |
+| 16 | constant | `MAX_DOWNLOAD_BYTES` |
+| 19 | function | `search_web` |
+| 54 | function | `_validate_public_url` |
+| 88 | function | `_download` |
+| 123 | function | `fetch_webpage` |
+
 ### `workplace_memory.py`
 
 | Line | Kind | Symbol |

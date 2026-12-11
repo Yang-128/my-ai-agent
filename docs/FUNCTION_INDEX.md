@@ -1139,117 +1139,119 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 27 | function | `with_project_memory_row_adapter` |
-| 30 | function | `with_project_memory_row_adapter.wrapped` |
-| 56 | class | `WorkplaceMemorySecurityTests` |
-| 57 | function | `WorkplaceMemorySecurityTests.test_redacts_authorization_headers_and_jwts` |
-| 65 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_json_and_yaml_block_scalars` |
-| 77 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_numeric_indentation_and_chomping_indicators` |
-| 98 | function | `WorkplaceMemorySecurityTests.test_yaml_numeric_indicators_do_not_leak_into_final_memory_results` |
-| 129 | function | `WorkplaceMemorySecurityTests.test_yaml_block_scalar_chomping_indicator_without_indent_number` |
-| 139 | function | `WorkplaceMemorySecurityTests.test_redacts_quoted_yaml_keys_and_scalar_node_properties` |
-| 159 | function | `WorkplaceMemorySecurityTests.test_redacts_aws_secret_access_key_assignments` |
-| 165 | function | `WorkplaceMemorySecurityTests.test_redacts_common_cloud_and_provider_credentials` |
-| 179 | function | `WorkplaceMemorySecurityTests.test_redacts_complete_and_unterminated_private_key_blocks` |
-| 197 | function | `WorkplaceMemorySecurityTests.test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results` |
-| 232 | function | `WorkplaceMemorySecurityTests.test_final_memory_object_omits_title_and_redacts_query_and_clipped_pem` |
-| 257 | function | `WorkplaceMemorySecurityTests.test_title_marker_does_not_admit_unassociated_messages` |
-| 273 | function | `WorkplaceMemorySecurityTests.test_quoted_project_marker_does_not_qualify_personal_message` |
-| 289 | function | `WorkplaceMemorySecurityTests.test_structured_association_qualifies_message_without_text_marker` |
-| 306 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_double_quoted_yaml_credential_keys` |
-| 333 | function | `WorkplaceMemorySecurityTests.test_escaped_yaml_credential_key_does_not_leak_into_retrieval` |
-| 368 | function | `WorkplaceMemorySecurityTests.test_redacts_four_confirmed_yaml_mapping_key_bypasses` |
-| 413 | function | `WorkplaceMemorySecurityTests.test_preserves_original_quoted_anchor_and_tagged_yaml_cases` |
-| 428 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_key_properties_sequence_mappings_and_indicators` |
-| 474 | function | `WorkplaceMemorySecurityTests.test_redacts_crlf_blank_lines_tabs_and_multiple_nested_scalars` |
-| 504 | function | `WorkplaceMemorySecurityTests.test_nested_scalar_redaction_preserves_unrelated_sibling_fields` |
-| 522 | function | `WorkplaceMemorySecurityTests.test_confirmed_yaml_bypasses_do_not_leak_into_complete_retrieval_results` |
-| 596 | function | `WorkplaceMemorySecurityTests.test_retrieval_preserves_nested_siblings_after_yaml_redaction` |
-| 625 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_line_yaml_block_scalars` |
-| 671 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_headers_properties_and_header_relative_indent` |
-| 711 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalar_with_crlf_and_blank_lines` |
-| 736 | function | `WorkplaceMemorySecurityTests.test_continuation_yaml_secrets_do_not_leak_from_complete_memory_retrieval` |
-| 796 | function | `WorkplaceMemorySecurityTests.test_redacts_minimum_indentation_continuation_scalars` |
-| 907 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalars_with_crlf_and_blank_lines` |
-| 928 | function | `WorkplaceMemorySecurityTests.test_malformed_continuation_block_headers_fail_closed` |
-| 961 | function | `WorkplaceMemorySecurityTests.test_minimum_indentation_continuation_secrets_never_reach_retrieval` |
-| 1020 | function | `WorkplaceMemorySecurityTests.test_redacts_explicit_mapping_key_with_continuation_scalar` |
-| 1041 | function | `WorkplaceMemorySecurityTests.test_explicit_key_continuation_secret_never_reaches_retrieval` |
-| 1076 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_yaml_continuation_lines` |
-| 1145 | function | `WorkplaceMemorySecurityTests.test_unterminated_verbatim_tag_continuation_fails_closed` |
-| 1162 | function | `WorkplaceMemorySecurityTests.test_property_only_yaml_continuations_never_reach_retrieval` |
-| 1222 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_explicit_credential_keys` |
-| 1267 | function | `WorkplaceMemorySecurityTests.test_multiline_explicit_credential_keys_never_reach_retrieval` |
-| 1319 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_plain_scalar_values` |
-| 1368 | function | `WorkplaceMemorySecurityTests.test_property_only_plain_scalars_never_reach_retrieval` |
-| 1414 | function | `WorkplaceMemorySecurityTests.test_anchor_prefixed_malformed_tag_and_tab_indentation_fail_closed` |
-| 1446 | function | `WorkplaceMemorySecurityTests.test_malformed_tag_and_tab_indentation_never_reach_retrieval` |
-| 1497 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_credential_value_nodes` |
-| 1562 | function | `WorkplaceMemorySecurityTests.test_multiline_credential_value_nodes_never_reach_retrieval` |
-| 1614 | function | `WorkplaceMemorySecurityTests.test_redacts_anchor_definitions_referenced_by_credentials` |
-| 1648 | function | `WorkplaceMemorySecurityTests.test_referenced_anchor_definitions_never_reach_retrieval` |
-| 1696 | function | `WorkplaceMemorySecurityTests.test_redacts_outdented_flow_collections_and_nested_credential_aliases` |
-| 1774 | function | `WorkplaceMemorySecurityTests.test_outdented_flow_and_nested_aliases_never_reach_retrieval` |
-| 1829 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_flow_nodes_with_outdented_closers` |
-| 1863 | function | `WorkplaceMemorySecurityTests.test_continuation_flow_nodes_with_outdented_closers_never_reach_retrieval` |
-| 1914 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_flow_collection` |
-| 1934 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_flow_collection_never_reaches_retrieval` |
-| 1965 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_fail_closed` |
-| 1981 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_never_reach_retrieval` |
-| 2008 | function | `WorkplaceMemorySecurityTests.test_redacts_prefixed_yaml_credential_keys` |
-| 2042 | function | `WorkplaceMemorySecurityTests.test_prefixed_yaml_credential_keys_never_reach_retrieval` |
-| 2083 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_text_does_not_redact_unrelated_anchor` |
-| 2101 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_fail_closed` |
-| 2118 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_never_reach_retrieval` |
-| 2143 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_explicit_credential_key` |
-| 2158 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_explicit_key_never_reaches_retrieval` |
-| 2184 | function | `WorkplaceMemorySecurityTests.test_redacts_alias_based_explicit_credential_keys` |
-| 2200 | function | `WorkplaceMemorySecurityTests.test_alias_based_explicit_credential_key_never_reaches_retrieval` |
-| 2226 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_respects_document_scope_and_redefinitions` |
-| 2247 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_lookalikes_preserve_unrelated_anchor` |
-| 2273 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
-| 2293 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
-| 2323 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
-| 2343 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
-| 2372 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
-| 2389 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
-| 2405 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
-| 2432 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses` |
-| 2551 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
-| 2699 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
-| 2833 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
-| 2942 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped` |
-| 3010 | function | `WorkplaceMemorySecurityTests.test_redacts_multiple_pgp_private_secret_and_subkey_blocks` |
-| 3037 | function | `WorkplaceMemorySecurityTests.test_unterminated_or_mismatched_pgp_footer_redacts_through_eof` |
-| 3060 | function | `WorkplaceMemorySecurityTests.test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved` |
-| 3083 | function | `WorkplaceMemorySecurityTests.test_snippet_redacts_pgp_material_before_before_inside_and_after_queries` |
-| 3110 | function | `WorkplaceMemorySecurityTests.test_pgp_private_material_never_reaches_final_memory_results` |
-| 3147 | function | `WorkplaceMemorySecurityTests.test_nested_pgp_private_secret_and_subkey_labels_fail_closed` |
-| 3177 | function | `WorkplaceMemorySecurityTests.test_mismatched_nested_pgp_private_and_secret_labels_fail_closed` |
-| 3199 | function | `WorkplaceMemorySecurityTests.test_premature_matching_pgp_footer_cannot_expose_following_private_material` |
-| 3218 | function | `WorkplaceMemorySecurityTests.test_adjacent_independent_pgp_blocks_preserve_safe_surrounding_text` |
-| 3243 | function | `WorkplaceMemorySecurityTests.test_pgp_private_armor_supports_case_and_lf_crlf_and_bare_cr` |
-| 3262 | function | `WorkplaceMemorySecurityTests.test_pgp_delimiters_accept_ascii_spaces_tabs_and_fail_closed_on_other_whitespace` |
-| 3288 | function | `WorkplaceMemorySecurityTests.test_malformed_embedded_and_suffixed_pgp_footers_fail_closed` |
-| 3312 | function | `WorkplaceMemorySecurityTests.test_fail_closed_on_later_malformed_block_preserves_prior_redactions` |
-| 3338 | function | `WorkplaceMemorySecurityTests.test_malformed_second_footer_after_premature_valid_footer_fails_closed` |
-| 3761 | function | `WorkplaceMemorySecurityTests.test_f01_shortened_dash_nested_begin_with_single_footer_fails_closed` |
-| 3847 | function | `WorkplaceMemorySecurityTests._assert_pgp_fixture_retrieval_boundaries` |
-| 3895 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_private_key_types_at_all_retrieval_boundaries` |
-| 3902 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_delimiter_and_truncated_header_matrix_at_all_boundaries` |
-| 3909 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_nested_armor_matrix_at_all_retrieval_boundaries` |
-| 3916 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_end_delimiter_matrix_at_all_retrieval_boundaries` |
-| 3923 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_post_footer_boundary_matrix_at_all_retrieval_boundaries` |
-| 3930 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_line_ending_and_ordering_matrix_at_all_retrieval_boundaries` |
-| 3938 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed` |
-| 4002 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
-| 4051 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
-| 4076 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_code_end_candidates_fail_closed_at_all_boundaries` |
-| 4132 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_classifier_respects_commonmark_boundaries` |
-| 4162 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_list_item_first_indented_code_blocks_use_marker_relative_indent` |
-| 4240 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
-| 4277 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_classification_matches_independent_commonmark_parser` |
-| 4495 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_h04_and_generated_container_cases_fail_closed` |
+
+| 28 | function | `with_project_memory_row_adapter` |
+| 31 | function | `with_project_memory_row_adapter.wrapped` |
+| 57 | class | `WorkplaceMemorySecurityTests` |
+| 58 | function | `WorkplaceMemorySecurityTests.test_redacts_authorization_headers_and_jwts` |
+| 66 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_json_and_yaml_block_scalars` |
+| 78 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_numeric_indentation_and_chomping_indicators` |
+| 99 | function | `WorkplaceMemorySecurityTests.test_yaml_numeric_indicators_do_not_leak_into_final_memory_results` |
+| 130 | function | `WorkplaceMemorySecurityTests.test_yaml_block_scalar_chomping_indicator_without_indent_number` |
+| 140 | function | `WorkplaceMemorySecurityTests.test_redacts_quoted_yaml_keys_and_scalar_node_properties` |
+| 160 | function | `WorkplaceMemorySecurityTests.test_redacts_aws_secret_access_key_assignments` |
+| 166 | function | `WorkplaceMemorySecurityTests.test_redacts_common_cloud_and_provider_credentials` |
+| 180 | function | `WorkplaceMemorySecurityTests.test_redacts_complete_and_unterminated_private_key_blocks` |
+| 198 | function | `WorkplaceMemorySecurityTests.test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results` |
+| 233 | function | `WorkplaceMemorySecurityTests.test_final_memory_object_omits_title_and_redacts_query_and_clipped_pem` |
+| 258 | function | `WorkplaceMemorySecurityTests.test_title_marker_does_not_admit_unassociated_messages` |
+| 274 | function | `WorkplaceMemorySecurityTests.test_quoted_project_marker_does_not_qualify_personal_message` |
+| 290 | function | `WorkplaceMemorySecurityTests.test_structured_association_qualifies_message_without_text_marker` |
+| 307 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_double_quoted_yaml_credential_keys` |
+| 334 | function | `WorkplaceMemorySecurityTests.test_escaped_yaml_credential_key_does_not_leak_into_retrieval` |
+| 369 | function | `WorkplaceMemorySecurityTests.test_redacts_four_confirmed_yaml_mapping_key_bypasses` |
+| 414 | function | `WorkplaceMemorySecurityTests.test_preserves_original_quoted_anchor_and_tagged_yaml_cases` |
+| 429 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_key_properties_sequence_mappings_and_indicators` |
+| 475 | function | `WorkplaceMemorySecurityTests.test_redacts_crlf_blank_lines_tabs_and_multiple_nested_scalars` |
+| 505 | function | `WorkplaceMemorySecurityTests.test_nested_scalar_redaction_preserves_unrelated_sibling_fields` |
+| 523 | function | `WorkplaceMemorySecurityTests.test_confirmed_yaml_bypasses_do_not_leak_into_complete_retrieval_results` |
+| 597 | function | `WorkplaceMemorySecurityTests.test_retrieval_preserves_nested_siblings_after_yaml_redaction` |
+| 626 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_line_yaml_block_scalars` |
+| 672 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_headers_properties_and_header_relative_indent` |
+| 712 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalar_with_crlf_and_blank_lines` |
+| 737 | function | `WorkplaceMemorySecurityTests.test_continuation_yaml_secrets_do_not_leak_from_complete_memory_retrieval` |
+| 797 | function | `WorkplaceMemorySecurityTests.test_redacts_minimum_indentation_continuation_scalars` |
+| 908 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalars_with_crlf_and_blank_lines` |
+| 929 | function | `WorkplaceMemorySecurityTests.test_malformed_continuation_block_headers_fail_closed` |
+| 962 | function | `WorkplaceMemorySecurityTests.test_minimum_indentation_continuation_secrets_never_reach_retrieval` |
+| 1021 | function | `WorkplaceMemorySecurityTests.test_redacts_explicit_mapping_key_with_continuation_scalar` |
+| 1042 | function | `WorkplaceMemorySecurityTests.test_explicit_key_continuation_secret_never_reaches_retrieval` |
+| 1077 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_yaml_continuation_lines` |
+| 1146 | function | `WorkplaceMemorySecurityTests.test_unterminated_verbatim_tag_continuation_fails_closed` |
+| 1163 | function | `WorkplaceMemorySecurityTests.test_property_only_yaml_continuations_never_reach_retrieval` |
+| 1223 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_explicit_credential_keys` |
+| 1268 | function | `WorkplaceMemorySecurityTests.test_multiline_explicit_credential_keys_never_reach_retrieval` |
+| 1320 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_plain_scalar_values` |
+| 1369 | function | `WorkplaceMemorySecurityTests.test_property_only_plain_scalars_never_reach_retrieval` |
+| 1415 | function | `WorkplaceMemorySecurityTests.test_anchor_prefixed_malformed_tag_and_tab_indentation_fail_closed` |
+| 1447 | function | `WorkplaceMemorySecurityTests.test_malformed_tag_and_tab_indentation_never_reach_retrieval` |
+| 1498 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_credential_value_nodes` |
+| 1563 | function | `WorkplaceMemorySecurityTests.test_multiline_credential_value_nodes_never_reach_retrieval` |
+| 1615 | function | `WorkplaceMemorySecurityTests.test_redacts_anchor_definitions_referenced_by_credentials` |
+| 1649 | function | `WorkplaceMemorySecurityTests.test_referenced_anchor_definitions_never_reach_retrieval` |
+| 1697 | function | `WorkplaceMemorySecurityTests.test_redacts_outdented_flow_collections_and_nested_credential_aliases` |
+| 1775 | function | `WorkplaceMemorySecurityTests.test_outdented_flow_and_nested_aliases_never_reach_retrieval` |
+| 1830 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_flow_nodes_with_outdented_closers` |
+| 1864 | function | `WorkplaceMemorySecurityTests.test_continuation_flow_nodes_with_outdented_closers_never_reach_retrieval` |
+| 1915 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_flow_collection` |
+| 1935 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_flow_collection_never_reaches_retrieval` |
+| 1966 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_fail_closed` |
+| 1982 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_never_reach_retrieval` |
+| 2009 | function | `WorkplaceMemorySecurityTests.test_redacts_prefixed_yaml_credential_keys` |
+| 2043 | function | `WorkplaceMemorySecurityTests.test_prefixed_yaml_credential_keys_never_reach_retrieval` |
+| 2084 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_text_does_not_redact_unrelated_anchor` |
+| 2102 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_fail_closed` |
+| 2119 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_never_reach_retrieval` |
+| 2144 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_explicit_credential_key` |
+| 2159 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_explicit_key_never_reaches_retrieval` |
+| 2185 | function | `WorkplaceMemorySecurityTests.test_redacts_alias_based_explicit_credential_keys` |
+| 2201 | function | `WorkplaceMemorySecurityTests.test_alias_based_explicit_credential_key_never_reaches_retrieval` |
+| 2227 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_respects_document_scope_and_redefinitions` |
+| 2248 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_lookalikes_preserve_unrelated_anchor` |
+| 2274 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
+| 2294 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
+| 2324 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
+| 2344 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
+| 2373 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
+| 2390 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
+| 2406 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
+| 2433 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses` |
+| 2552 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
+| 2700 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
+| 2834 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
+| 2943 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped` |
+| 3011 | function | `WorkplaceMemorySecurityTests.test_redacts_multiple_pgp_private_secret_and_subkey_blocks` |
+| 3038 | function | `WorkplaceMemorySecurityTests.test_unterminated_or_mismatched_pgp_footer_redacts_through_eof` |
+| 3061 | function | `WorkplaceMemorySecurityTests.test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved` |
+| 3084 | function | `WorkplaceMemorySecurityTests.test_snippet_redacts_pgp_material_before_before_inside_and_after_queries` |
+| 3111 | function | `WorkplaceMemorySecurityTests.test_pgp_private_material_never_reaches_final_memory_results` |
+| 3148 | function | `WorkplaceMemorySecurityTests.test_nested_pgp_private_secret_and_subkey_labels_fail_closed` |
+| 3178 | function | `WorkplaceMemorySecurityTests.test_mismatched_nested_pgp_private_and_secret_labels_fail_closed` |
+| 3200 | function | `WorkplaceMemorySecurityTests.test_premature_matching_pgp_footer_cannot_expose_following_private_material` |
+| 3219 | function | `WorkplaceMemorySecurityTests.test_adjacent_independent_pgp_blocks_preserve_safe_surrounding_text` |
+| 3244 | function | `WorkplaceMemorySecurityTests.test_pgp_private_armor_supports_case_and_lf_crlf_and_bare_cr` |
+| 3263 | function | `WorkplaceMemorySecurityTests.test_pgp_delimiters_accept_ascii_spaces_tabs_and_fail_closed_on_other_whitespace` |
+| 3289 | function | `WorkplaceMemorySecurityTests.test_malformed_embedded_and_suffixed_pgp_footers_fail_closed` |
+| 3313 | function | `WorkplaceMemorySecurityTests.test_fail_closed_on_later_malformed_block_preserves_prior_redactions` |
+| 3339 | function | `WorkplaceMemorySecurityTests.test_malformed_second_footer_after_premature_valid_footer_fails_closed` |
+| 3762 | function | `WorkplaceMemorySecurityTests.test_f01_shortened_dash_nested_begin_with_single_footer_fails_closed` |
+| 3848 | function | `WorkplaceMemorySecurityTests._assert_pgp_fixture_retrieval_boundaries` |
+| 3896 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_private_key_types_at_all_retrieval_boundaries` |
+| 3903 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_delimiter_and_truncated_header_matrix_at_all_boundaries` |
+| 3910 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_nested_armor_matrix_at_all_retrieval_boundaries` |
+| 3917 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_end_delimiter_matrix_at_all_retrieval_boundaries` |
+| 3924 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_post_footer_boundary_matrix_at_all_retrieval_boundaries` |
+| 3931 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_line_ending_and_ordering_matrix_at_all_retrieval_boundaries` |
+| 3939 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed` |
+| 4003 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
+| 4052 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
+| 4077 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_code_end_candidates_fail_closed_at_all_boundaries` |
+| 4133 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_classifier_respects_commonmark_boundaries` |
+| 4163 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_list_item_first_indented_code_blocks_use_marker_relative_indent` |
+| 4241 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
+| 4278 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_classification_matches_independent_commonmark_parser` |
+| 4496 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_h04_and_generated_container_cases_fail_closed` |
+| 4639 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_missing_and_malformed_block_maps_fail_closed` |
 
 ### `tool_loading.py`
 
@@ -1291,6 +1293,7 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
+
 | 6 | constant | `PROJECT_KEY` |
 | 8 | constant | `_CREDENTIAL_SEPARATOR` |
 | 9 | constant | `_CREDENTIAL_NAMES` |
@@ -1380,6 +1383,147 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2841 | function | `_redact_pgp_private_key_armor` |
 
 ## JavaScript
+
+### `static/app.js`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 12 | function | `setChatDocument` |
+| 21 | constant | `MAX_IMAGES` |
+| 22 | constant | `MAX_IMAGE_SIZE` |
+| 24 | function | `renderImagePreview` |
+| 79 | function | `fileToDataUrl` |
+| 89 | function | `capability` |
+| 102 | function | `groupTools` |
+| 138 | function | `openModelDiscovery` |
+| 191 | function | `credentialLabel` |
+| 238 | function | `getSelectedModelInfo` |
+| 252 | function | `renderDiscoveredModels` |
+| 254 | function | `score` |
+| 314 | function | `checkCatalog` |
+| 354 | function | `populateModelSelector` |
+| 384 | function | `updateModelDisplay` |
+| 395 | function | `providerDisplayName` |
+| 399 | function | `rebuildProviderPicker` |
+| 432 | function | `configurationRequest` |
+| 457 | function | `showProviderManagerTab` |
+| 488 | function | `openProviderSetup` |
+| 535 | function | `openProviderManagement` |
+| 601 | function | `applyProviderConfiguration` |
+| 686 | function | `selectProvider` |
+| 704 | function | `findProviders` |
+| 769 | function | `refreshProviderStatus` |
+| 821 | function | `scrollToBottom` |
+| 826 | function | `renderTaskApprovalCard` |
+| 841 | function | `addDetail` |
+| 849 | function | `display` |
+| 884 | function | `decide` |
+| 915 | function | `renderMessageContent` |
+| 982 | constant | `CALENDAR_TIME_ZONE` |
+| 984 | function | `getCalendarDateParts` |
+| 999 | function | `formatDate` |
+| 1020 | function | `toDateTimeLocal` |
+| 1129 | function | `getDateAndTime` |
+| 1165 | function | `makeTimePicker` |
+| 1169 | function | `makeSelect` |
+| 1279 | function | `updateWeekdayVisibility` |
+| 1329 | function | `updateTimeVisibility` |
+| 1348 | function | `refreshDetails` |
+| 1438 | function | `decide` |
+| 1461 | function | `markInvalid` |
+| 1620 | function | `addField` |
+| 1664 | function | `renderAttachments` |
+| 1733 | function | `decide` |
+| 1779 | function | `addMessage` |
+| 1823 | function | `refreshHistory` |
+| 1846 | function | `openConversation` |
+| 1883 | function | `newChat` |
+| 1897 | function | `updateExecutionProgress` |
+| 1913 | function | `pollExecutionProgress` |
+| 1941 | function | `restoreExecutionProgress` |
+| 1984 | function | `sendMessage` |
+| 2137 | function | `useSuggestion` |
+| 2141 | function | `initialize` |
+| 2168 | function | `showUsage` |
+| 2183 | function | `showChat` |
+| 2198 | function | `updateResetCountdowns` |
+| 2242 | function | `refreshUsage` |
+| 2312 | function | `isDailyLimitReached` |
+| 2325 | function | `hasKnownDailyLimit` |
+| 2432 | function | `quotaText` |
+| 2576 | function | `refreshTools` |
+| 2751 | function | `showTools` |
+| 2773 | function | `loadFiles` |
+| 2838 | function | `formatFileSize` |
+| 2845 | function | `renderDocumentLayout` |
+| 2883 | function | `previewFile` |
+| 2958 | function | `showFiles` |
+| 2981 | function | `refreshGoogleCalendarStatus` |
+| 3004 | function | `refreshGoogleGmailStatus` |
+
+### `static/coding.js`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 2 | function | `byId` |
+| 7 | function | `api` |
+| 19 | function | `busy` |
+| 30 | function | `selectedModels` |
+| 34 | function | `fillCheckpoints` |
+| 44 | function | `refreshCheckpoints` |
+| 86 | function | `poll` |
+| 198 | function | `lockExternal` |
+| 203 | function | `externalIssue` |
+| 209 | function | `showIssueRoadmap` |
+| 238 | function | `showSavedRoadmap` |
+| 242 | function | `showExternalReport` |
+| 251 | function | `externalNextStatus` |
+| 265 | function | `clearExternalPrompt` |
+
+### `static/service-worker.js`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 1 | constant | `CACHE_NAME` |
+| 2 | constant | `APP_SHELL` |
+
+## Rust
+
+### `src-tauri/build.rs`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 1 | function | `main` |
+
+### `src-tauri/src/lib.rs`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 12 | struct | `BackendProcess` |
+| 15 | function | `run` |
+
+### `src-tauri/src/main.rs`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 4 | function | `main` |
+| 2641 | class | `_pgp_markdown_code_line_sets._PGPHTMLTagParser` |
+| 2650 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.__init__` |
+| 2660 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser._source_offset` |
+| 2669 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_starttag` |
+| 2674 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_startendtag` |
+| 2678 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_endtag` |
+| 2683 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_data` |
+| 2687 | function | `_pgp_markdown_code_line_sets._html_events` |
+| 2695 | function | `_pgp_markdown_code_line_sets._apply_html_event` |
+| 2737 | function | `_pgp_markdown_code_line_sets._validated_map` |
+| 2856 | function | `_pgp_markdown_fenced_lines` |
+| 2862 | function | `_pgp_markdown_indented_code_lines` |
+| 2872 | function | `_pgp_candidate_lines` |
+| 2884 | function | `_pgp_expected` |
+| 2895 | function | `_pgp_footer_identity` |
+| 2909 | function | `_pgp_parse_independent_armor` |
+| 2937 | function | `_redact_pgp_private_key_armor` |
 
 ### `static/app.js`
 

@@ -1371,8 +1371,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2543 | constant | `_PGP_REDACTION` |
 | 2546 | function | `_pgp_line_spans` |
 | 2565 | function | `_pgp_markdown_code_line_sets` |
-| 2598 | function | `_pgp_markdown_code_line_sets.capture_backtick_source_span` |
-| 2615 | function | `_pgp_markdown_code_line_sets.capture_html_inline_source_span` |
 | 2759 | function | `_pgp_markdown_fenced_lines` |
 | 2765 | function | `_pgp_markdown_indented_code_lines` |
 | 2776 | function | `_pgp_candidate_lines` |

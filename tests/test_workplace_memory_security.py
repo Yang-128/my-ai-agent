@@ -4348,6 +4348,18 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "          nested code\n",
             ),
             (
+        crlf_source = next(
+            source for name, source in cases if name == "CRLF source mapping"
+        )
+        bare_cr_source = next(
+            source for name, source in cases if name == "bare CR source mapping"
+        )
+        self.assertIn("\r\n", crlf_source)
+        self.assertNotIn("\\r", crlf_source)
+        self.assertIn("\r", bare_cr_source)
+        self.assertNotIn("\n", bare_cr_source)
+        self.assertNotIn("\\r", bare_cr_source)
+
                 "CRLF source mapping",
                 "## heading\r\n"
                 "    CRLF code\\r\n"

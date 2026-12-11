@@ -3,11 +3,23 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from coding_routes import RUNS, run_worker
+from pydantic import ValidationError
+
+from coding_routes import RUNS, StartRequest, run_worker
 from terminal_runner import CodingCancelled
 
 
 class CodingRouteTests(unittest.TestCase):
+    def test_start_request_accepts_one_prompt_without_issue_and_requires_verified_model(self):
+        request = StartRequest(request="Build a personal dashboard", approved=True,
+                               models=[{"provider": "gemini", "model": "gemini-4-hydrogen"}])
+        self.assertIsNone(request.issue)
+        self.assertEqual(request.request, "Build a personal dashboard")
+        with self.assertRaises(ValidationError):
+            StartRequest()
+        with self.assertRaises(ValidationError):
+            StartRequest(request="Build a personal dashboard")
+
     def test_cancelled_run_returns_its_saved_checkpoint_id(self):
         run_id = "test-run-checkpoint"
         checkpoint_id = "a" * 32

@@ -120,7 +120,7 @@ Open **Connect an API key** for official provider links and the matching environ
 
 ## Experimental GitHub issue coding (local development only)
 
-See [the coding mode guide](docs/CODING_MODE.md). The first version uses the configured Gemini 3.5 Flash-Lite account to retrieve an open issue, inspect and edit a committed source snapshot in a local isolated Docker worker, run checks and produce a reviewable patch. It is opt-in and does not apply patches, commit, push, or restart the live application. Docker setup and an explicitly authorized local coding session are required.
+See [the coding mode guide](docs/CODING_MODE.md). The opt-in coding workspace accepts an issue or one natural-language change request, edits a committed source snapshot in an isolated Docker worker, runs checks and records a host-generated development-log entry. After reviewing the exact patch, a user can apply it locally or use the authenticated local GitHub CLI to create a branch and pull request. Models never receive GitHub credentials; the workflow never writes to the default branch, merges, deploys or restarts the live application. Docker setup and an explicitly authorized local coding session are required.
 
 ## Testing
 

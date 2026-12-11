@@ -9,6 +9,13 @@
 
 Prioritize reliable everyday workflows before native distribution, the extension marketplace, and in-product multi-agent features.
 
+## 2026-12-10 — Reviewed coding checkpoints and GitHub publication
+
+- Added a host-managed development-log entry to each proposed checkpoint before making its patch available to download or local apply. The entry records changed paths, standard-check evidence, source commit, GitHub review URL when available, and rollback guidance. The model and manual external-response importer cannot modify this log.
+- Added an explicit GitHub option alongside local patch application. The local coding server checks the authenticated `gh` CLI and repository write permission, then can publish a reviewed, passing checkpoint as a new branch and pull request. The model and isolated worker never receive GitHub credentials; no default-branch write, merge, or deployment is performed.
+- Publication is gated on separate user confirmation, clean local checkout, exact current GitHub default-branch base, passing standard checks, and review of the development-log change. The PR URL is recorded back into the checkpoint and PR development log. Existing/uncertain branch or API outcomes require inspection rather than blind retry.
+- The app's current coding workflow exports `.patch` files and supports guarded local apply/revert; it does not implement ZIP packaging or restore an externally deployed website. External ZIP deployments still require the operator to retain and restore a backup of the currently deployed files. No live GitHub write or deployment was performed during this implementation.
+
 
 ## 2026-12-07 — Agent A issue and PR maintenance audit (#130–#158)
 

@@ -96,6 +96,11 @@ class ExternalDevelopmentTests(unittest.TestCase):
                 self.submit(first, [{"operation": "replace", "path": "chat.py",
                                      "old": "False", "new": "True"}, invalid])
             self.assertEqual(self.store.read(first["session_id"])["files"], self.base)
+        files = {**self.base, "docs/DEVELOPMENT_LOG.md": "# Development Log\n"}
+        with self.assertRaisesRegex(CodingError, "host-managed"):
+            apply_edits(files, [{"operation": "replace", "path": "docs/DEVELOPMENT_LOG.md",
+                                 "old": "# Development Log", "new": "# Unreviewed"}],
+                        ["docs/DEVELOPMENT_LOG.md"])
 
     def test_blocked_response_becomes_handoff(self):
         first = self.export()

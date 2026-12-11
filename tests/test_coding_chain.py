@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from coding_chain import free_candidates, run_chain
+from coding_agent import MAX_REQUESTS
+from coding_chain import free_candidates, request_budget_for, run_chain
 from coding_checkpoints import CheckpointStore
 from terminal_runner import CodingError, make_patch
 
@@ -41,11 +42,13 @@ class CodingChainTests(unittest.TestCase):
         return {"status": status, "reason": reason, "patch": make_patch(original, files),
                 "source_commit": revision}
 
-    def run_fixture(self, selections, checkpoint_id=None):
+    def run_fixture(self, selections, checkpoint_id=None, task_request=""):
         return run_chain(30, threading.Event(), Mock(), selections, checkpoint_id,
-                         store=self.store, source=lambda: (REV, BASE),
+                         task_request=task_request, store=self.store,
+                         source=lambda: (REV, BASE),
                          stage=self.stage, validate=self.validate,
-                         interval_for=lambda p, m: 0, client=Mock())
+                         interval_for=lambda p, m: 0,
+                         budget_for=lambda p, m: MAX_REQUESTS, client=Mock())
 
     def test_handoff_across_providers(self):
         result = self.run_fixture([FIRST, SECOND])
@@ -66,6 +69,21 @@ class CodingChainTests(unittest.TestCase):
         self.assertIn("+second = True", result["patch"])
         self.store.delete(identifier)
         self.assertEqual(self.store.list(), [])
+
+    def test_prompt_checkpoint_requires_the_same_request(self):
+        first = self.run_fixture([FIRST], task_request="Add a personal dashboard")
+        checkpoint_id = first["checkpoint_id"]
+        self.assertTrue(self.store.list()[0]["has_request"])
+        with self.assertRaisesRegex(CodingError, "request, issue or base commit"):
+            self.run_fixture([SECOND], checkpoint_id, task_request="Redesign the interface")
+
+    def test_applied_checkpoint_cannot_be_resumed(self):
+        first = self.run_fixture([FIRST])
+        checkpoint_id = first["checkpoint_id"]
+        self.store.set_apply_state(checkpoint_id, "applying")
+        self.store.set_apply_state(checkpoint_id, "applied")
+        with self.assertRaisesRegex(CodingError, "patch is applied"):
+            self.run_fixture([SECOND], checkpoint_id)
 
     def test_checkpoint_different_base_rejected(self):
         identifier = self.run_fixture([FIRST])["checkpoint_id"]
@@ -109,6 +127,22 @@ class CodingChainTests(unittest.TestCase):
             self.store.read("../secrets")
         with self.assertRaises(CodingError):
             self.store.save("b" * 32, 30, REV, {".env": "secret"}, [])
+
+    def test_request_budget_uses_remaining_known_daily_quota(self):
+        with patch("storage.get_daily_usage", return_value=[]):
+            self.assertEqual(request_budget_for("gemini", "gemini-4-hydrogen"), 20)
+        with patch("storage.get_daily_usage", return_value=[{
+            "provider": "gemini", "model": "gemini-4-hydrogen",
+            "rpd_limit": 20, "requests_remaining": 6,
+        }]):
+            self.assertEqual(request_budget_for("gemini", "gemini-4-hydrogen"), 6)
+        with patch("storage.get_daily_usage", return_value=[{
+            "provider": "gemini", "model": "gemini-4-hydrogen",
+            "rpd_limit": 20, "requests_remaining": 0,
+        }]):
+            self.assertEqual(request_budget_for("gemini", "gemini-4-hydrogen"), 0)
+        with patch("storage.get_daily_usage", return_value=[]):
+            self.assertEqual(request_budget_for("groq", "unlisted-free-model"), MAX_REQUESTS)
 
 
 if __name__ == "__main__":

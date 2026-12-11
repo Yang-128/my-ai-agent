@@ -1,7 +1,8 @@
 """Bounded, explicitly authorized free-model continuation for the coding runner."""
+import hashlib
 import uuid
 
-from coding_agent import PROVIDER, MODEL, run_issue
+from coding_agent import MAX_REQUESTS, PROVIDER, MODEL, run_issue
 from coding_checkpoints import CheckpointStore
 from terminal_runner import CodingError, CodingCancelled, committed_source
 
@@ -60,6 +61,28 @@ def model_interval(provider, model):
     return 13.0
 
 
+def request_budget_for(provider, model):
+    """Bound a stage by the remaining known daily request allowance."""
+    from storage import get_daily_usage, get_gemini_limits
+
+    reference = get_gemini_limits(model) if provider == "gemini" else None
+    limit = reference.get("rpd") if reference else None
+    remaining = None
+    for row in get_daily_usage():
+        if row["provider"] != provider or row["model"] != model:
+            continue
+        if row.get("rpd_limit") is not None:
+            limit = row["rpd_limit"]
+        if row.get("requests_remaining") is not None:
+            remaining = row["requests_remaining"]
+        elif row.get("rpd_used") is not None and limit is not None:
+            remaining = max(0, limit - row["rpd_used"])
+        break
+    if remaining is None:
+        remaining = limit
+    return min(MAX_REQUESTS, max(0, int(remaining))) if remaining is not None else MAX_REQUESTS
+
+
 def client_for(provider):
     from providers import get_provider_client
     # Prevent implicit SDK retries (all attempts belong to our bounded stage).
@@ -67,9 +90,18 @@ def client_for(provider):
 
 
 def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
-              store=None, source=committed_source, stage=run_issue,
-              validate=authorize, interval_for=model_interval, client=client_for):
+              task_request="", store=None, source=committed_source, stage=run_issue,
+              validate=authorize, interval_for=model_interval, budget_for=request_budget_for,
+              client=client_for):
     """Each stage starts fresh model context, but restores the same verified source."""
+    if type(number) is not int or number < 0:
+        raise CodingError("Invalid issue or prompt-task reference.")
+    if not isinstance(task_request, str) or len(task_request) > 8_000:
+        raise CodingError("Change request must be 8,000 characters or fewer.")
+    task_request = task_request.strip()
+    if number == 0 and not task_request:
+        raise CodingError("Enter a change request.")
+    task_digest = hashlib.sha256(task_request.encode("utf-8")).hexdigest() if task_request else ""
     store = store if store is not None else CheckpointStore()
     selections = selections or [{"provider": PROVIDER, "model": MODEL}]
     if len(selections) > MAX_STAGES or len({(s["provider"], s["model"]) for s in selections}) != len(selections):
@@ -82,8 +114,11 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
     history = []
     if checkpoint_id:
         record = store.read(checkpoint_id)
-        if record["issue"] != number or record["revision"] != revision:
-            raise CodingError("Checkpoint issue or base commit does not match this checkout.")
+        if (record["issue"] != number or record["revision"] != revision
+                or record.get("task_digest", "") != task_digest):
+            raise CodingError("Checkpoint request, issue or base commit does not match this task and checkout.")
+        if record.get("apply_state", "not_applied") != "not_applied":
+            raise CodingError("This checkpoint's patch is applied or needs recovery; revert it before resuming.")
         current = record["files"]
         history = record["history"]
     emit("checkpoint", {"id": identifier, "issue": number, "source_commit": revision})
@@ -96,18 +131,26 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
             # Recheck the current published free listing, even for the default.
             validate(selection)
             interval = interval_for(provider, model)
+            request_budget = budget_for(provider, model)
+            if type(request_budget) is not int or request_budget < 0:
+                raise CodingError("Provider daily request allowance is invalid.")
+            if request_budget == 0:
+                raise CodingError("No verified requests remain for this model today.")
         except Exception as error:
-            emit("status", {"message": f"Skipping {provider}/{model}: free eligibility or quota could not be confirmed.",
+            detail = str(error) if isinstance(error, CodingError) else "free eligibility or quota could not be confirmed"
+            emit("status", {"message": f"Skipping {provider}/{model}: {detail}.",
                             "type": type(error).__name__})
             continue
-        emit("status", {"message": f"Stage {index + 1}/{len(selections)}: {provider}/{model}"})
+        emit("status", {"message": f"Stage {index + 1}/{len(selections)}: {provider}/{model}; "
+                                   f"up to {request_budget} inference attempts by local daily quota accounting."})
         stage_history = list(history)
 
         def save_stage(rev, files, progress):
             nonlocal current, history
             if rev != revision:
                 raise CodingError("Stage source commit changed.")
-            store.save(identifier, number, revision, files, stage_history + [progress])
+            store.save(identifier, number, revision, files, stage_history + [progress],
+                       task_digest=task_digest)
             current = files
             history = (stage_history + [progress])[-12:]
             emit("checkpoint", {"id": identifier, "changed_paths": progress.get("changed_paths", []),
@@ -116,6 +159,7 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
         result = stage(number, stop, emit, source=lambda: (revision, original),
                        initial=current if history else None, handoff=history[-3:] if history else None,
                        provider=provider, model=model, interval=interval,
+                       task_request=task_request, max_requests=request_budget,
                        client_factory=lambda: client(provider), checkpoint=save_stage)
         last = result
         if result["status"] == "review":

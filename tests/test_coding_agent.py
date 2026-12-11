@@ -153,6 +153,9 @@ class CodingTests(unittest.TestCase):
         self.assertIn("error", execute_action(workspace, {"operation": "snapshot"}))
         self.assertIn("error", execute_action(workspace, {
             "operation": "replace", "path": "scripts/check.py", "old": "a", "new": "b"}))
+        self.assertIn("error", execute_action(workspace, {
+            "operation": "replace", "path": "docs/DEVELOPMENT_LOG.md",
+            "old": "old", "new": "unverified"}))
         workspace.action.assert_not_called()
 
     def test_flash_lite_issue_to_patch(self):
@@ -180,6 +183,35 @@ class CodingTests(unittest.TestCase):
         self.assertTrue(all(c.kwargs["model"] == MODEL
                             for c in client.chat.completions.create.call_args_list))
         usage.assert_called_with(40, 20, final=True)
+
+    def test_prompt_only_task_is_primary_and_does_not_fetch_an_issue(self):
+        before = {"chat.py": "return False\n", "scripts/check.py": "pass\n"}
+        client = Mock()
+        client.chat.completions.create.side_effect = [
+            completion({"path": "chat.py", "old": "False", "new": "True"}, tool="coding_replace"),
+            completion(text="Implemented the requested change."),
+        ]
+        result = run_issue(
+            0, threading.Event(), Mock(),
+            fetch=Mock(side_effect=AssertionError("prompt-only tasks do not fetch GitHub issues")),
+            source=lambda: ("a" * 40, before),
+            workspace_factory=FakeWorkspace, client_factory=lambda: client,
+            usage=Mock(), pause=Mock(return_value=True),
+            task_request="Add a personal dashboard and preserve it across logins.",
+            max_requests=2,
+        )
+        self.assertEqual(result["status"], "partial_review")
+        self.assertIn("+return True", result["patch"])
+        first_request = client.chat.completions.create.call_args_list[0].kwargs["messages"][1]["content"]
+        self.assertIn("Add a personal dashboard", first_request)
+        self.assertIn("primary product goal", first_request)
+
+    def test_prompt_only_task_requires_a_nonempty_bounded_request(self):
+        for request in ("", "   "):
+            with self.assertRaisesRegex(CodingError, "Enter a change request"):
+                run_issue(0, threading.Event(), Mock(), task_request=request)
+        with self.assertRaisesRegex(CodingError, "8,000 characters"):
+            run_issue(0, threading.Event(), Mock(), task_request="x" * 8_001)
 
     def test_rate_limit_retry_keeps_edits_and_does_not_replay_tools(self):
         before = {"chat.py": "return False\n", "scripts/check.py": "pass\n"}

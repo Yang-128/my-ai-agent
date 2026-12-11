@@ -36,6 +36,7 @@
     .environment-pill i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(122,216,180,.45)}
     .workspace-grid{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);align-items:start;gap:19px}
     .coding-rail,.coding-workspace{min-width:0;display:grid;gap:18px}
+    .coding-workspace #api-development{order:-1}
     .panel{min-width:0;margin:0;padding:22px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(150deg,rgba(22,33,48,.96),rgba(15,24,36,.97));box-shadow:0 17px 45px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.025)}
     .panel-heading{margin-bottom:18px}
     .panel-heading h2,.panel-top h2{margin:6px 0;color:#eef2fa;font-size:17px;line-height:1.25;font-weight:650;letter-spacing:-.035em}
@@ -93,6 +94,13 @@
     #result,#commit{color:#afc5ba;font-size:10px;line-height:1.65}
     #patch{max-height:420px}
     #download{margin-top:12px}
+    .patch-apply-actions{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+    .patch-apply-actions .check-line{margin:0}
+    #apply-status{margin:0;color:#9baac0;font-size:10px;line-height:1.6}
+    .github-publish{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+    .github-publish .check-line{margin:0}
+    #github-status,#github-result{margin:0;color:#9baac0;font-size:10px;line-height:1.6}
+    #github-url{overflow-wrap:anywhere}
     .advanced-panel{padding:0;overflow:hidden}
     .advanced-panel>summary{display:block;padding:19px 22px;list-style-position:inside;background:rgba(126,146,177,.035)}
     .advanced-panel[open]>summary{border-bottom:1px solid var(--line)}
@@ -123,7 +131,7 @@
         <div>
           <span class="eyebrow" hidden></span>
           <h1>Developer workspace</h1>
-          <p hidden></p>
+          <p>Describe a product change, or use the combined pilot prompt. Review the isolated patch, then either apply it locally or create a GitHub pull request. The local coding server and worker image must already be running.</p>
         </div>
         <div class="environment-pill"><i></i> Local review · No automatic apply</div>
       </section>
@@ -131,9 +139,13 @@
       <div class="workspace-grid">
         <aside class="coding-rail">
           <section class="panel session-panel">
-            <div class="panel-heading"><span class="step-label">SESSION SETUP</span><h2>Choose an issue</h2><p hidden></p></div>
+            <div class="panel-heading"><span class="step-label">SESSION SETUP</span><h2>Describe a change</h2><p hidden></p></div>
             <label class="field">Local coding session token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
-            <label class="field">Open GitHub issue number<input id="issue" type="number" min="1" max="1000000" inputmode="numeric"></label>
+            <label class="field">Change request<textarea id="request" maxlength="8000" placeholder="Describe one product change, or combine related goals in one request."></textarea>
+              <span class="field-note">Changes stay isolated until you review the patch and separately apply it locally or publish a pull request. A development-log record is included before either option.</span>
+            </label>
+            <button id="pilot-request" type="button">Fill four-feature pilot request</button>
+            <label class="field">Optional open GitHub issue for background<input id="issue" type="number" min="1" max="1000000" inputmode="numeric" placeholder="Leave blank for a prompt-only task"></label>
             <div class="session-actions">
               <button id="external-sessions" type="button">Load saved sessions</button>
               <button id="saved-patch" type="button" disabled>Download latest patch</button>
@@ -149,6 +161,24 @@
             <p id="result"></p><p id="commit"></p>
             <details><summary>View full patch</summary><pre id="patch"></pre></details>
             <button id="download" type="button">Download patch</button>
+            <div class="patch-apply-actions">
+              <label class="check-line" id="apply-approval-line" hidden><input type="checkbox" id="apply-approved"><span>I reviewed this exact patch and approve applying it to the current clean checkout.</span></label>
+              <button id="apply-patch" type="button" hidden disabled>Apply reviewed patch</button>
+              <button id="revert-patch" type="button" hidden>Revert applied patch</button>
+              <p id="apply-status" role="status"></p>
+            </div>
+            <div class="github-publish">
+              <h3>Publish for GitHub review</h3>
+              <p class="muted-note">Creates a new branch and pull request. The model never receives GitHub credentials. Nothing is merged or deployed automatically.</p>
+              <button id="github-status-check" type="button">Check GitHub write access</button>
+              <p id="github-status" role="status">GitHub access has not been checked.</p>
+              <label class="field">Pull request title<input id="github-title" maxlength="120" placeholder="Describe this change"></label>
+              <label class="field">Pull request description<textarea id="github-body" maxlength="12000" placeholder="Summarize the change, validation, and review risks"></textarea></label>
+              <label class="check-line"><input id="github-approved" type="checkbox"><span>I reviewed the exact patch and pull request details, and authorize creating a GitHub branch and pull request.</span></label>
+              <button id="github-publish" type="button" disabled>Create GitHub pull request</button>
+              <p id="github-result" role="status"></p>
+              <a id="github-url" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+            </div>
             <p class="muted-note" hidden></p>
           </section>
         </aside>
@@ -197,17 +227,16 @@
             </div>
           </section>
 
-          <details class="panel advanced-panel" id="api-development">
-            <summary><span class="step-label">OPTIONAL / ADVANCED</span><h2>Autonomous API development</h2><p class="muted-note">Experimental. External web development remains the recommended workflow. Review account billing before enabling an API run.</p></summary>
+          <details class="panel advanced-panel" id="api-development" open>
+            <summary><span class="step-label">PROMPT-DRIVEN DEVELOPMENT</span><h2>Run your change request</h2><p class="muted-note">The selected free model works in an isolated workspace. Review account billing and source-sharing approval before each run. GitHub publishing is a separate, user-approved pull request.</p></summary>
             <div class="advanced-content">
-              <p>Default: Gemini 3.5 Flash-Lite.</p>
-              <button id="discover" type="button">Load API models and saved sessions</button>
+              <button id="discover" type="button">Load verified free models and saved sessions</button>
               <div id="models" hidden><p>Fallback order:</p>
                 <label class="field">First model<select id="model-1"></select></label><label class="field">Fallback model<select id="model-2"></select></label><label class="field">Final fallback model<select id="model-3"></select></label>
               </div>
-              <label class="check-line"><input id="approved" type="checkbox"><span>I approve sending the selected issue and committed source to these providers, running isolated tests, and saving local checkpoints. Nothing is applied or pushed. I have checked provider billing.</span></label>
+              <label class="check-line"><input id="approved" type="checkbox"><span>I approve sending my request, optional issue, and selected committed source to these providers, running isolated tests, and saving local checkpoints. Nothing is applied or published automatically. I have checked provider billing.</span></label>
               <p>Only selected committed text is sent. Local edits, credentials, and runtime files are excluded. Check source for secrets before starting.</p>
-              <div class="advanced-actions"><button id="start" type="button">Fix or resume issue</button><button id="stop" type="button" disabled>Stop</button></div>
+              <div class="advanced-actions"><button id="start" type="button">Build from prompt / issue</button><button id="stop" type="button" disabled>Stop</button></div>
               <p id="status" role="status">Ready. Start the dedicated local coding server and build the worker image first.</p>
               <h3>API activity</h3><pre id="activity" aria-live="polite"></pre>
             </div>

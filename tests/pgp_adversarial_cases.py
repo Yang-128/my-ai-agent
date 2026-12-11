@@ -934,4 +934,121 @@ def adversarial_pgp_fixtures():
             include_safe_tail=False,
         ))
 
+
+    # H-04: multiline inline-code spans, raw HTML blocks and inline HTML
+    # preformatted containers cannot establish private armor boundaries.
+    h04_open = "-----BEGIN PGP PRIVATE KEY BLOCK-----"
+    h04_close = "-----END PGP PRIVATE KEY BLOCK-----"
+    for line_name, newline in (
+        ("lf", "\n"), ("crlf", "\r\n"), ("bare-cr", "\r")
+    ):
+        tag = line_name.upper().replace("-", "_")
+        inline_before = f"H04_INLINE_{tag}_PRIVATE_BEFORE_SENTINEL"
+        inline_between = f"H04_INLINE_{tag}_PRIVATE_BETWEEN_FALSE_FOOTERS_SENTINEL"
+        inline_after = f"H04_INLINE_{tag}_PRIVATE_AFTER_FALSE_FOOTERS_SENTINEL"
+        inline_body = (
+            h04_open + newline + inline_before + newline
+            + chr(96) + "multiline inline code begins" + newline
+            + h04_close + newline + inline_between + newline
+            + h04_close + newline + "multiline inline code ends" + chr(96) + newline
+            + inline_after + newline + h04_close + newline
+            + f"SAFE_AFTER_H04_INLINE_{tag}_VALID_FOOTER" + newline
+        )
+        cases.append(_case(
+            "h04-multiline-inline-code-" + line_name,
+            inline_body,
+            (
+                h04_open, inline_before, "multiline inline code begins",
+                h04_close, inline_between, "multiline inline code ends",
+                inline_after,
+            ),
+            (f"SAFE_AFTER_H04_INLINE_{tag}_VALID_FOOTER",),
+            newline=newline,
+        ))
+
+        html_before = f"H04_HTML_BLOCK_{tag}_PRIVATE_BEFORE_SENTINEL"
+        html_inside = f"H04_HTML_BLOCK_{tag}_PRIVATE_INSIDE_SENTINEL"
+        html_after = f"H04_HTML_BLOCK_{tag}_PRIVATE_AFTER_FALSE_FOOTER_SENTINEL"
+        html_body = (
+            h04_open + newline + html_before + newline
+            + "<pre><code>" + newline + h04_close + newline
+            + html_inside + newline + h04_close + newline
+            + "</code></pre>" + newline + html_after + newline
+            + h04_close + newline
+            + f"SAFE_AFTER_H04_HTML_BLOCK_{tag}_VALID_FOOTER" + newline
+        )
+        cases.append(_case(
+            "h04-raw-html-pre-block-" + line_name,
+            html_body,
+            (
+                h04_open, html_before, "<pre><code>", h04_close,
+                html_inside, "</code></pre>", html_after,
+            ),
+            (f"SAFE_AFTER_H04_HTML_BLOCK_{tag}_VALID_FOOTER",),
+            newline=newline,
+        ))
+
+        inline_html_before = f"H04_INLINE_HTML_{tag}_PRIVATE_BEFORE_SENTINEL"
+        inline_html_inside = f"H04_INLINE_HTML_{tag}_PRIVATE_INSIDE_SENTINEL"
+        inline_html_after = f"H04_INLINE_HTML_{tag}_PRIVATE_AFTER_FALSE_FOOTER_SENTINEL"
+        inline_html_body = (
+            h04_open + newline + inline_html_before + newline
+            + "prose opens <pre>" + newline
+            + h04_close + newline + inline_html_inside + newline
+            + "</pre> and closes the container" + newline
+            + inline_html_after + newline + h04_close + newline
+            + f"SAFE_AFTER_H04_INLINE_HTML_{tag}_VALID_FOOTER" + newline
+        )
+        cases.append(_case(
+            "h04-inline-html-pre-container-" + line_name,
+            inline_html_body,
+            (
+                h04_open, inline_html_before, "prose opens <pre>",
+                h04_close, inline_html_inside, "</pre> and closes the container",
+                inline_html_after,
+            ),
+            (f"SAFE_AFTER_H04_INLINE_HTML_{tag}_VALID_FOOTER",),
+            newline=newline,
+        ))
+
+        unclosed_html_before = f"H04_UNCLOSED_HTML_{tag}_PRIVATE_BEFORE_SENTINEL"
+        unclosed_html_inside = f"H04_UNCLOSED_HTML_{tag}_PRIVATE_INSIDE_SENTINEL"
+        unclosed_html_after = f"H04_UNCLOSED_HTML_{tag}_PRIVATE_AFTER_FALSE_FOOTER_SENTINEL"
+        unclosed_html_body = (
+            h04_open + newline + unclosed_html_before + newline
+            + "<pre><code>" + newline + h04_close + newline
+            + unclosed_html_inside + newline + h04_close + newline
+            + unclosed_html_after + newline
+        )
+        cases.append(_case(
+            "h04-unclosed-raw-html-pre-block-" + line_name,
+            unclosed_html_body,
+            (
+                h04_open, unclosed_html_before, "<pre><code>", h04_close,
+                unclosed_html_inside, unclosed_html_after,
+            ),
+            newline=newline,
+            include_safe_tail=False,
+        ))
+
+        unclosed_inline_before = f"H04_UNCLOSED_INLINE_HTML_{tag}_PRIVATE_BEFORE_SENTINEL"
+        unclosed_inline_inside = f"H04_UNCLOSED_INLINE_HTML_{tag}_PRIVATE_INSIDE_SENTINEL"
+        unclosed_inline_after = f"H04_UNCLOSED_INLINE_HTML_{tag}_PRIVATE_AFTER_FALSE_FOOTER_SENTINEL"
+        unclosed_inline_body = (
+            h04_open + newline + unclosed_inline_before + newline
+            + "prose opens <pre>" + newline + h04_close + newline
+            + unclosed_inline_inside + newline + h04_close + newline
+            + unclosed_inline_after + newline
+        )
+        cases.append(_case(
+            "h04-unclosed-inline-html-pre-container-" + line_name,
+            unclosed_inline_body,
+            (
+                h04_open, unclosed_inline_before, "prose opens <pre>",
+                h04_close, unclosed_inline_inside, unclosed_inline_after,
+            ),
+            newline=newline,
+            include_safe_tail=False,
+        ))
+
     return cases

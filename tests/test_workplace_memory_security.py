@@ -12,10 +12,12 @@ from workplace_memory import (
     _PGP_PRIVATE_CLOSE_LINE,
     _pgp_candidate_lines,
     _pgp_line_spans,
+    _pgp_markdown_code_line_sets,
     _pgp_markdown_fenced_lines,
     _pgp_markdown_indented_code_lines,
     _pgp_parse_independent_armor,
     _redact,
+    _redact_pgp_private_key_armor,
     _snippet,
     search_project_memory,
 )
@@ -4347,14 +4349,14 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             ),
             (
                 "CRLF source mapping",
-                "## heading\\r\n"
+                "## heading\r\n"
                 "    CRLF code\\r\n"
                 "paragraph\\r\n"
                 "    CRLF paragraph continuation\\r\n",
             ),
             (
                 "bare CR source mapping",
-                "> heading\\r"
+                "> heading\r"
                 ">     bare CR code\\r",
             ),
             (
@@ -4478,7 +4480,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     f"CommonMark interpretation for {name}: {source!r}",
                 )
 
-    def test_pgp_markdown_h02_h03_and_generated_container_cases_fail_closed(self):
+    def test_pgp_markdown_h02_h03_h04_and_generated_container_cases_fail_closed(self):
         required = {
             "markdown-h02-ordered-list-sibling-transition",
             "markdown-h03-nested-heading-followed-by-code",
@@ -4506,6 +4508,118 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             self.assertIn(footer_index, indented, fixture["name"])
 
         self._assert_pgp_fixture_retrieval_boundaries(selected)
+
+
+        # H-04: inline code spans and raw HTML preformatted content must not
+        # allow an embedded PGP END to terminate the enclosing private block.
+        h04_fixtures = [
+            fixture for fixture in adversarial_pgp_fixtures()
+            if fixture["name"].startswith("h04-")
+        ]
+        self.assertGreaterEqual(len(h04_fixtures), 15)
+        closed_fixtures = [
+            fixture for fixture in h04_fixtures
+            if not fixture["name"].startswith("h04-unclosed-")
+        ]
+        for fixture in closed_fixtures:
+            with self.subTest(h04_fixture=fixture["name"]):
+                source = fixture["content"]
+                spans = _pgp_line_spans(source)
+                lines = [source[start:end] for start, end, _ in spans]
+                fenced, indented, additional = _pgp_markdown_code_line_sets(
+                    source, spans
+                )
+                markdown_code = fenced | indented | additional
+                opening_index = next(
+                    index for index, line in enumerate(lines)
+                    if _PGP_PRIVATE_OPEN_LINE.fullmatch(line) is not None
+                )
+                end_lines = _pgp_candidate_lines(
+                    _PGP_ANY_END_CANDIDATE, source, spans
+                )
+                private_ends = [
+                    index for index in end_lines
+                    if index > opening_index
+                    and _PGP_PRIVATE_CLOSE_LINE.fullmatch(lines[index]) is not None
+                ]
+                code_ends = [
+                    index for index in private_ends if index in markdown_code
+                ]
+                trusted_ends = [
+                    index for index in private_ends if index not in markdown_code
+                ]
+                self.assertGreaterEqual(len(code_ends), 1, fixture["name"])
+                self.assertEqual(len(trusted_ends), 1, fixture["name"])
+                begin_lines = _pgp_candidate_lines(
+                    _PGP_ANY_BEGIN_CANDIDATE, source, spans
+                )
+                self.assertEqual(
+                    _pgp_parse_independent_armor(
+                        source, spans, opening_index, begin_lines, end_lines,
+                        markdown_code,
+                    ),
+                    trusted_ends[0],
+                    f"{fixture['name']} accepted a code-contained false footer",
+                )
+                direct = _redact_pgp_private_key_armor(source)
+                rendered = _redact(source)
+                for sentinel in fixture["hidden"]:
+                    self.assertNotIn(sentinel, direct)
+                    self.assertNotIn(sentinel, rendered)
+                for safe in fixture["retained"]:
+                    self.assertIn(safe, direct)
+                    self.assertIn(safe, rendered)
+
+        unclosed_fixtures = [
+            fixture for fixture in h04_fixtures
+            if fixture["name"].startswith("h04-unclosed-")
+        ]
+        self.assertGreaterEqual(len(unclosed_fixtures), 6)
+        for fixture in unclosed_fixtures:
+            source = fixture["content"]
+            spans = _pgp_line_spans(source)
+            lines = [source[start:end] for start, end, _ in spans]
+            fenced, indented, additional = _pgp_markdown_code_line_sets(
+                source, spans
+            )
+            markdown_code = fenced | indented | additional
+            opening_index = next(
+                index for index, line in enumerate(lines)
+                if _PGP_PRIVATE_OPEN_LINE.fullmatch(line) is not None
+            )
+            end_lines = _pgp_candidate_lines(
+                _PGP_ANY_END_CANDIDATE, source, spans
+            )
+            for index in end_lines:
+                if index > opening_index:
+                    self.assertIn(index, markdown_code, fixture["name"])
+            rendered = _redact_pgp_private_key_armor(source)
+            self.assertTrue(rendered.endswith("[REDACTED_PRIVATE_KEY]"))
+            for sentinel in fixture["hidden"]:
+                self.assertNotIn(sentinel, rendered)
+            for safe in fixture["retained"][:3]:
+                self.assertIn(safe, rendered)
+
+        self._assert_pgp_fixture_retrieval_boundaries(h04_fixtures)
+
+        # Parser exceptions and unavailable source maps remain fail-closed.
+        parser_failure_source = closed_fixtures[0]["content"]
+        with patch(
+            "markdown_it.MarkdownIt.parse",
+            side_effect=RuntimeError("injected CommonMark parser failure"),
+        ):
+            parser_failure_result = _redact_pgp_private_key_armor(
+                parser_failure_source
+            )
+        self.assertTrue(
+            parser_failure_result.endswith("[REDACTED_PRIVATE_KEY]")
+        )
+        self.assertIn(
+            closed_fixtures[0]["baseline_public_material"],
+            parser_failure_result,
+        )
+        for sentinel in closed_fixtures[0]["hidden"]:
+            self.assertNotIn(sentinel, parser_failure_result)
 
 
 if __name__ == "__main__":

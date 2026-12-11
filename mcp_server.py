@@ -882,7 +882,7 @@ def mac_search_file_contents(query: str, path: str = ".", limit: int = 20, max_f
 @mcp.tool()
 def mac_get_system_info() -> str:
     """Get basic read-only information about this Mac."""
-    usage = shutil.disk_usage(MAC_HOME)
+    usage = shutil.disk_usage(Path(MAC_HOME).expanduser().resolve())
     gib = 1024 ** 3
     return (
         f"System: {platform.system()} {platform.release()}\n"
@@ -920,8 +920,9 @@ def mac_create_document(
     if not filename.lower().endswith(f".{fmt}"):
         filename = f"{filename}.{fmt}"
 
-    destination_folder = (MAC_HOME / folder).resolve()
-    if not destination_folder.is_relative_to(MAC_HOME):
+    mac_home = Path(MAC_HOME).expanduser().resolve()
+    destination_folder = (mac_home / folder).resolve()
+    if not destination_folder.is_relative_to(mac_home):
         raise ValueError("The save folder must be inside the Mac home folder.")
 
     destination_folder.mkdir(parents=True, exist_ok=True)
@@ -929,7 +930,7 @@ def mac_create_document(
         raise ValueError("Saving through a symbolic-link folder is not allowed.")
 
     target = (destination_folder / filename).resolve()
-    if not target.is_relative_to(MAC_HOME) or target.parent != destination_folder:
+    if not target.is_relative_to(mac_home) or target.parent != destination_folder:
         raise ValueError("The output file must be directly inside the selected folder.")
     if target.exists() and not overwrite:
         raise FileExistsError(

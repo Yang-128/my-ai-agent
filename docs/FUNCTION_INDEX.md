@@ -16,52 +16,83 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 71 | constant | `BASE_DIR` |
-| 83 | async function | `service_worker` |
-| 98 | function | `record_execution_approval` |
-| 117 | async function | `home` |
-| 127 | constant | `FILE_BROWSER_ROOT` |
-| 128 | constant | `DOCUMENTS_ROOT` |
-| 131 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
-| 136 | constant | `FILE_BROWSER_MAX_SIZE` |
-| 139 | function | `resolve_browser_path` |
-| 159 | function | `resolve_documents_path` |
-| 169 | function | `browse_documents` |
-| 205 | function | `download_document` |
-| 216 | function | `preview_pdf` |
-| 228 | function | `read_document_content` |
-| 337 | function | `browse_files` |
-| 379 | function | `read_browser_file` |
-| 405 | async function | `health` |
-| 410 | function | `conversations` |
-| 415 | function | `new_conversation` |
-| 421 | function | `conversation_detail` |
-| 431 | function | `check_free_models` |
-| 445 | function | `check_free_providers` |
-| 453 | function | `require_local_provider_request` |
-| 476 | function | `connect_provider` |
-| 512 | function | `disconnect_provider` |
-| 531 | function | `export_provider_configuration` |
-| 539 | function | `import_provider_configuration` |
-| 549 | function | `provider_status` |
-| 573 | function | `tools_status` |
-| 590 | function | `tools_server_status` |
-| 607 | function | `run_tool` |
-| 623 | function | `daily_usage` |
-| 629 | function | `refresh_openrouter_usage` |
-| 643 | function | `refresh_usage` |
-| 704 | function | `_int_header` |
-| 713 | function | `google_calendar_connection_status` |
-| 717 | function | `_calendar_signin_cookie` |
-| 724 | function | `connect_additional_calendar_account` |
-| 739 | function | `google_calendar_connect` |
-| 747 | function | `google_calendar_callback` |
-| 788 | function | `google_calendar_approve_event` |
-| 993 | function | `google_gmail_connection_status` |
-| 998 | function | `google_gmail_available_attachments` |
-| 1026 | function | `google_tasks_approve` |
-| 1084 | function | `google_gmail_approve_message` |
-| 1151 | function | `google_calendar_disconnect` |
+| 102 | constant | `BASE_DIR` |
+| 114 | async function | `service_worker` |
+| 129 | function | `record_execution_approval` |
+| 152 | async function | `home` |
+| 162 | constant | `FILE_BROWSER_ROOT` |
+| 163 | constant | `DOCUMENTS_ROOT` |
+| 166 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
+| 171 | constant | `FILE_BROWSER_MAX_SIZE` |
+| 174 | function | `resolve_browser_path` |
+| 194 | function | `_documents_root` |
+| 198 | function | `resolve_documents_path` |
+| 209 | function | `browse_documents` |
+| 248 | function | `download_document` |
+| 259 | function | `preview_pdf` |
+| 271 | function | `read_document_content` |
+| 380 | function | `browse_files` |
+| 422 | function | `read_browser_file` |
+| 448 | async function | `health` |
+| 453 | function | `conversations` |
+| 458 | function | `new_conversation` |
+| 464 | function | `conversation_detail` |
+| 474 | function | `check_free_models` |
+| 488 | function | `check_free_providers` |
+| 496 | function | `require_local_provider_request` |
+| 519 | function | `connect_provider` |
+| 555 | function | `disconnect_provider` |
+| 574 | function | `export_provider_configuration` |
+| 582 | function | `import_provider_configuration` |
+| 592 | function | `export_app_configuration_endpoint` |
+| 602 | function | `preferences_endpoint` |
+| 611 | function | `update_preferences_endpoint` |
+| 624 | function | `reset_preferences_endpoint` |
+| 635 | function | `preview_app_configuration_endpoint` |
+| 647 | function | `import_app_configuration_endpoint` |
+| 664 | function | `workflows_endpoint` |
+| 669 | function | `recent_workflow_runs_endpoint` |
+| 674 | function | `create_workflow_endpoint` |
+| 695 | function | `get_workflow_endpoint` |
+| 703 | function | `update_workflow_endpoint` |
+| 734 | function | `delete_workflow_endpoint` |
+| 745 | function | `workflow_runs_endpoint` |
+| 752 | function | `start_workflow_endpoint` |
+| 794 | function | `workflow_run_endpoint` |
+| 809 | function | `provider_status` |
+| 833 | function | `tools_status` |
+| 860 | function | `apps_status` |
+| 865 | function | `tools_server_status` |
+| 882 | function | `run_tool` |
+| 898 | function | `daily_usage` |
+| 904 | function | `refresh_openrouter_usage` |
+| 918 | function | `refresh_usage` |
+| 979 | function | `_int_header` |
+| 988 | function | `google_calendar_connection_status` |
+| 992 | function | `_calendar_signin_cookie` |
+| 999 | function | `connect_additional_calendar_account` |
+| 1014 | function | `google_calendar_connect` |
+| 1022 | function | `google_calendar_callback` |
+| 1063 | function | `google_calendar_approve_event` |
+| 1268 | function | `google_gmail_connection_status` |
+| 1273 | function | `google_gmail_available_attachments` |
+| 1301 | function | `google_tasks_approve` |
+| 1359 | function | `google_gmail_approve_message` |
+| 1426 | function | `google_calendar_disconnect` |
+
+### `apps.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 3 | constant | `APP_DEFINITIONS` |
+| 50 | constant | `_APP_TOOL_NAMES` |
+| 87 | constant | `_APPROVAL_REQUIRED` |
+| 97 | function | `_tool_name` |
+| 101 | function | `app_id_for_tool` |
+| 109 | function | `capability_id_for_tool` |
+| 114 | function | `capability_requires_approval` |
+| 118 | function | `get_app_catalog` |
+| 156 | function | `get_app_owned_tool_definitions` |
 
 ### `calculations.py`
 
@@ -93,23 +124,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 49 | constant | `PROJECT_SCOPED_HISTORY_TOOLS` |
-| 55 | function | `_build_execution_messages` |
-| 77 | function | `claims_task_proposal` |
-| 87 | function | `execute_chat_tool` |
-| 135 | function | `format_provider_error` |
-| 176 | class | `ChatRequest` |
-| 188 | function | `validate_images` |
-| 235 | function | `_int_header` |
-| 243 | function | `save_provider_headers` |
-| 255 | function | `ai_decide_extensions` |
-| 525 | class | `ExtensionDecisionRequest` |
-| 533 | function | `decide_extensions` |
-| 561 | function | `chat` |
-| 803 | function | `chat.generate` |
-| 811 | function | `chat.generate.progress` |
-| 2031 | function | `execution_status` |
-| 2039 | function | `latest_conversation_execution` |
+| 61 | constant | `PROJECT_SCOPED_HISTORY_TOOLS` |
+| 67 | function | `_build_execution_messages` |
+| 89 | function | `claims_task_proposal` |
+| 99 | function | `execute_chat_tool` |
+| 154 | function | `format_provider_error` |
+| 195 | class | `ChatRequest` |
+| 208 | function | `validate_images` |
+| 255 | function | `_int_header` |
+| 263 | function | `save_provider_headers` |
+| 275 | function | `ai_decide_extensions` |
+| 545 | class | `ExtensionDecisionRequest` |
+| 553 | function | `decide_extensions` |
+| 581 | function | `chat` |
+| 863 | function | `chat.generate` |
+| 871 | function | `chat.generate.progress` |
+| 2147 | function | `execution_status` |
+| 2155 | function | `latest_conversation_execution` |
 
 ### `coding_agent.py`
 
@@ -406,24 +437,50 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 745 | function | `mac_search_file_contents.extract_sections` |
 | 883 | function | `mac_get_system_info` |
 | 898 | function | `mac_create_document` |
-| 1110 | function | `web_search` |
-| 1116 | function | `web_fetch` |
+| 1111 | function | `web_search` |
+| 1117 | function | `web_fetch` |
+
+### `preferences.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 9 | constant | `PREFERENCES_VERSION` |
+| 10 | constant | `DEFAULT_PREFERENCES` |
+| 11 | constant | `RESPONSE_VERBOSITIES` |
+| 14 | class | `PreferencesError` |
+| 18 | class | `PreferencesConflict` |
+| 22 | function | `validate_preferences` |
+| 43 | function | `_revision` |
+| 50 | function | `load_preferences` |
+| 62 | function | `save_preferences` |
+| 88 | function | `reset_preferences` |
 
 ### `provider_configuration.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 11 | constant | `CONFIG_PATH` |
-| 12 | constant | `MAX_BYTES` |
-| 13 | constant | `LOCK` |
-| 14 | constant | `MODES` |
-| 17 | class | `ConfigurationError` |
-| 21 | function | `default_preference` |
-| 25 | function | `validate_configuration` |
-| 70 | function | `load_configuration` |
-| 95 | function | `save_configuration` |
-| 129 | function | `preference` |
-| 135 | function | `is_enabled` |
+| 20 | constant | `CONFIG_PATH` |
+| 21 | constant | `MAX_BYTES` |
+| 22 | constant | `MAX_APP_CONFIGURATION_BYTES` |
+| 23 | constant | `LOCK` |
+| 24 | constant | `MODES` |
+| 25 | constant | `APP_CONFIGURATION_FORMAT` |
+| 26 | constant | `APP_CONFIGURATION_VERSION` |
+| 29 | class | `ConfigurationError` |
+| 33 | class | `ConfigurationConflict` |
+| 37 | function | `default_preference` |
+| 41 | function | `validate_configuration` |
+| 86 | function | `validate_app_configuration` |
+| 159 | function | `validate_portable_workflows` |
+| 193 | function | `export_app_configuration` |
+| 214 | function | `preview_app_configuration` |
+| 290 | function | `configuration_revision` |
+| 297 | function | `_restore_configuration_file` |
+| 327 | function | `apply_app_configuration` |
+| 381 | function | `load_configuration` |
+| 406 | function | `save_configuration` |
+| 440 | function | `preference` |
+| 446 | function | `is_enabled` |
 
 ### `provider_credentials.py`
 
@@ -539,20 +596,20 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 26 | function | `git_output` |
 | 33 | function | `safe_path` |
 | 41 | function | `file_purpose` |
-| 167 | function | `inventory` |
-| 200 | function | `python_symbols` |
-| 208 | function | `python_symbols.walk` |
-| 231 | function | `js_symbols` |
-| 266 | function | `rust_symbols` |
-| 299 | function | `imports` |
-| 313 | function | `javascript_imports` |
-| 329 | function | `rust_imports` |
-| 338 | function | `frontend_external_assets` |
-| 345 | function | `declared_dependencies` |
-| 377 | function | `generate_feature_code_map` |
-| 400 | function | `generate_feature_code_map.read_lines` |
-| 407 | function | `generate_feature_code_map.section` |
-| 513 | function | `main` |
+| 174 | function | `inventory` |
+| 207 | function | `python_symbols` |
+| 215 | function | `python_symbols.walk` |
+| 238 | function | `js_symbols` |
+| 273 | function | `rust_symbols` |
+| 306 | function | `imports` |
+| 320 | function | `javascript_imports` |
+| 336 | function | `rust_imports` |
+| 345 | function | `frontend_external_assets` |
+| 352 | function | `declared_dependencies` |
+| 384 | function | `generate_feature_code_map` |
+| 407 | function | `generate_feature_code_map.read_lines` |
+| 414 | function | `generate_feature_code_map.section` |
+| 520 | function | `main` |
 
 ### `scripts/smoke_coding_sandbox.py`
 
@@ -573,27 +630,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `get_gemini_limits` |
 | 73 | function | `get_default_gemini_rpd` |
 | 78 | function | `init_db` |
-| 263 | function | `create_conversation` |
-| 278 | function | `list_conversations` |
-| 302 | function | `get_conversation` |
-| 342 | function | `get_latest_user_message` |
-| 368 | function | `get_project_conversation` |
-| 407 | function | `list_project_memory_messages` |
-| 424 | function | `save_message` |
-| 472 | function | `parse_reset_seconds` |
-| 492 | function | `record_usage` |
-| 555 | function | `record_provider_request` |
-| 618 | function | `get_daily_usage` |
-| 858 | function | `record_turn_usage` |
-| 875 | function | `get_turn_usage` |
-| 924 | function | `get_tool_settings` |
-| 933 | function | `set_tools_enabled` |
-| 946 | function | `set_tool_enabled` |
-| 951 | function | `start_execution` |
-| 964 | function | `append_execution_event` |
-| 1007 | function | `resolve_execution_approval` |
-| 1052 | function | `get_execution` |
-| 1076 | function | `get_latest_execution` |
+| 320 | function | `create_conversation` |
+| 335 | function | `list_conversations` |
+| 359 | function | `get_conversation` |
+| 399 | function | `get_latest_user_message` |
+| 425 | function | `get_project_conversation` |
+| 464 | function | `list_project_memory_messages` |
+| 481 | function | `save_message` |
+| 529 | function | `parse_reset_seconds` |
+| 549 | function | `record_usage` |
+| 612 | function | `record_provider_request` |
+| 675 | function | `get_daily_usage` |
+| 915 | function | `record_turn_usage` |
+| 932 | function | `get_turn_usage` |
+| 981 | function | `get_tool_settings` |
+| 990 | function | `set_tools_enabled` |
+| 1003 | function | `set_tool_enabled` |
+| 1007 | function | `get_user_preferences` |
+| 1018 | function | `set_user_preferences` |
+| 1036 | function | `list_workflows` |
+| 1059 | function | `get_workflow` |
+| 1082 | function | `save_workflow` |
+| 1125 | function | `replace_workflows` |
+| 1154 | function | `delete_workflow` |
+| 1177 | function | `create_workflow_run` |
+| 1206 | function | `update_workflow_run` |
+| 1217 | function | `activate_workflow_run` |
+| 1236 | function | `finish_workflow_run_for_execution` |
+| 1256 | function | `list_workflow_runs` |
+| 1270 | function | `list_recent_workflow_runs` |
+| 1288 | function | `save_workflow_run_step` |
+| 1326 | function | `get_workflow_run` |
+| 1366 | function | `start_execution` |
+| 1379 | function | `append_execution_event` |
+| 1422 | function | `resolve_execution_approval` |
+| 1467 | function | `get_execution` |
+| 1491 | function | `get_latest_execution` |
 
 ### `task_approval.py`
 
@@ -642,6 +714,16 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 4 | function | `_case` |
 | 39 | function | `_private` |
 | 49 | function | `adversarial_pgp_fixtures` |
+
+### `tests/test_apps.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 10 | class | `AppRegistryTests` |
+| 12 | function | `AppRegistryTests.test_existing_mcp_capabilities_belong_to_app_owned_apps` |
+| 49 | function | `AppRegistryTests.test_unknown_tools_are_not_implicitly_workflow_safe` |
+| 62 | function | `AppRegistryTests.test_apps_endpoint_exposes_registered_app_and_capability_metadata` |
+| 82 | function | `AppRegistryTests.test_app_owned_writing_capabilities_are_registered_and_executable` |
 
 ### `tests/test_calculations.py`
 
@@ -940,6 +1022,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 166 | class | `DocumentRetryRegressionTests` |
 | 167 | function | `DocumentRetryRegressionTests.test_unsaved_retry_document_is_attached_to_execution_history` |
 
+### `tests/test_preferences.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 10 | class | `PreferencesTests` |
+| 12 | function | `PreferencesTests.setUp` |
+| 22 | function | `PreferencesTests.payload` |
+| 28 | function | `PreferencesTests.test_defaults_are_stable_and_versioned` |
+| 38 | function | `PreferencesTests.test_preferences_persist_and_reset` |
+| 54 | function | `PreferencesTests.test_unknown_fields_and_values_are_rejected` |
+| 63 | function | `PreferencesTests.test_stale_tab_cannot_overwrite_a_newer_preference` |
+
 ### `tests/test_project_memory_ui.py`
 
 | Line | Kind | Symbol |
@@ -965,31 +1059,47 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 30 | class | `ProviderConfigurationTests` |
-| 32 | function | `ProviderConfigurationTests.setUp` |
-| 56 | function | `ProviderConfigurationTests.payload` |
-| 64 | function | `ProviderConfigurationTests.save` |
-| 69 | function | `ProviderConfigurationTests.test_default_configuration` |
-| 76 | function | `ProviderConfigurationTests.test_configuration_persists` |
-| 85 | function | `ProviderConfigurationTests.test_configuration_file_permissions` |
-| 93 | function | `ProviderConfigurationTests.test_disabled_provider_blocks_client` |
-| 101 | function | `ProviderConfigurationTests.test_disabled_provider_blocks_model` |
-| 108 | function | `ProviderConfigurationTests.test_disabled_provider_blocks_model_discovery` |
-| 117 | function | `ProviderConfigurationTests.test_removed_provider_is_disabled` |
-| 126 | function | `ProviderConfigurationTests.test_removed_provider_can_be_restored` |
-| 132 | function | `ProviderConfigurationTests.test_unknown_provider_rejected` |
-| 144 | function | `ProviderConfigurationTests.test_invalid_modes_rejected` |
-| 150 | function | `ProviderConfigurationTests.test_invalid_labels_rejected` |
-| 156 | function | `ProviderConfigurationTests.test_api_key_field_rejected` |
-| 163 | function | `ProviderConfigurationTests.test_endpoint_override_rejected` |
-| 172 | function | `ProviderConfigurationTests.test_invalid_import_preserves_previous_configuration` |
-| 184 | function | `ProviderConfigurationTests.test_corrupted_configuration_does_not_enable_provider` |
-| 190 | function | `ProviderConfigurationTests.test_configuration_size_limit` |
-| 198 | function | `ProviderConfigurationTests.test_export_does_not_include_stored_credentials` |
-| 210 | function | `ProviderConfigurationTests.test_import_preserves_credentials` |
-| 221 | function | `ProviderConfigurationTests.test_remote_import_rejected` |
-| 232 | function | `ProviderConfigurationTests.test_cross_origin_import_rejected` |
-| 243 | function | `ProviderConfigurationTests.test_import_export_roundtrip` |
+| 38 | class | `ProviderConfigurationTests` |
+| 40 | function | `ProviderConfigurationTests.setUp` |
+| 90 | function | `ProviderConfigurationTests.payload` |
+| 98 | function | `ProviderConfigurationTests.save` |
+| 103 | function | `ProviderConfigurationTests.import_app_configuration` |
+| 115 | function | `ProviderConfigurationTests.test_default_configuration` |
+| 122 | function | `ProviderConfigurationTests.test_configuration_persists` |
+| 131 | function | `ProviderConfigurationTests.test_configuration_file_permissions` |
+| 139 | function | `ProviderConfigurationTests.test_disabled_provider_blocks_client` |
+| 147 | function | `ProviderConfigurationTests.test_disabled_provider_blocks_model` |
+| 154 | function | `ProviderConfigurationTests.test_disabled_provider_blocks_model_discovery` |
+| 163 | function | `ProviderConfigurationTests.test_removed_provider_is_disabled` |
+| 172 | function | `ProviderConfigurationTests.test_removed_provider_can_be_restored` |
+| 178 | function | `ProviderConfigurationTests.test_unknown_provider_rejected` |
+| 190 | function | `ProviderConfigurationTests.test_invalid_modes_rejected` |
+| 196 | function | `ProviderConfigurationTests.test_invalid_labels_rejected` |
+| 202 | function | `ProviderConfigurationTests.test_api_key_field_rejected` |
+| 209 | function | `ProviderConfigurationTests.test_endpoint_override_rejected` |
+| 218 | function | `ProviderConfigurationTests.test_invalid_import_preserves_previous_configuration` |
+| 230 | function | `ProviderConfigurationTests.test_app_configuration_import_rejects_stale_preview` |
+| 251 | function | `ProviderConfigurationTests.test_corrupted_configuration_does_not_enable_provider` |
+| 257 | function | `ProviderConfigurationTests.test_configuration_size_limit` |
+| 265 | function | `ProviderConfigurationTests.test_export_does_not_include_stored_credentials` |
+| 277 | function | `ProviderConfigurationTests.test_app_configuration_export_does_not_include_credentials` |
+| 287 | function | `ProviderConfigurationTests.test_import_preserves_credentials` |
+| 298 | function | `ProviderConfigurationTests.test_remote_import_rejected` |
+| 309 | function | `ProviderConfigurationTests.test_cross_origin_import_rejected` |
+| 320 | function | `ProviderConfigurationTests.test_import_export_roundtrip` |
+| 329 | function | `ProviderConfigurationTests.test_versioned_app_configuration_roundtrip` |
+| 420 | function | `ProviderConfigurationTests.test_app_configuration_preview_shows_changes_without_writing` |
+| 448 | function | `ProviderConfigurationTests.test_app_bundle_accepts_provider_only_v1` |
+| 455 | function | `ProviderConfigurationTests.test_app_bundle_rejects_unknown_sections_and_secret_fields` |
+| 479 | function | `ProviderConfigurationTests.test_failed_app_bundle_write_preserves_previous_configuration` |
+| 498 | function | `ProviderConfigurationTests.test_failed_v3_write_preserves_all_sections_and_credentials` |
+| 564 | function | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file` |
+| 584 | class | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file.FailingCommitConnection` |
+| 585 | function | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file.FailingCommitConnection.__init__` |
+| 588 | function | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file.FailingCommitConnection.__enter__` |
+| 592 | function | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file.FailingCommitConnection.__exit__` |
+| 597 | function | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file.FailingCommitConnection.commit` |
+| 600 | function | `ProviderConfigurationTests.test_database_commit_failure_atomically_restores_provider_file.FailingCommitConnection.__getattr__` |
 
 ### `tests/test_provider_credentials.py`
 
@@ -1095,21 +1205,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 11 | class | `ToolLoadingTests` |
-| 13 | function | `ToolLoadingTests.setUp` |
-| 42 | function | `ToolLoadingTests.names` |
-| 45 | function | `ToolLoadingTests.test_general_question_has_no_tools` |
-| 52 | function | `ToolLoadingTests.test_email_read_does_not_load_send` |
-| 64 | function | `ToolLoadingTests.test_email_send_loads_proposal_tool` |
-| 72 | function | `ToolLoadingTests.test_web_search_is_scoped` |
-| 82 | function | `ToolLoadingTests.test_multi_service_request` |
-| 92 | function | `ToolLoadingTests.test_ambiguous_followup_has_full_access` |
-| 99 | function | `ToolLoadingTests.test_dynamic_expansion` |
-| 111 | function | `ToolLoadingTests.test_full_expansion_removes_virtual_tool` |
-| 121 | function | `ToolLoadingTests.test_digest_remains_read_only` |
-| 134 | function | `ToolLoadingTests.test_image_request_remains_unrestricted` |
-| 143 | function | `ToolLoadingTests.test_external_information_not_treated_as_general` |
-| 149 | function | `ToolLoadingTests.test_invalid_group_rejected` |
+| 12 | class | `ToolLoadingTests` |
+| 14 | function | `ToolLoadingTests.setUp` |
+| 45 | function | `ToolLoadingTests.names` |
+| 48 | function | `ToolLoadingTests.test_general_question_has_no_tools` |
+| 55 | function | `ToolLoadingTests.test_initial_selection_returns_app_ids` |
+| 62 | function | `ToolLoadingTests.test_email_read_does_not_load_send` |
+| 74 | function | `ToolLoadingTests.test_email_send_loads_proposal_tool` |
+| 82 | function | `ToolLoadingTests.test_web_search_is_scoped` |
+| 92 | function | `ToolLoadingTests.test_summarize_request_selects_writing_app` |
+| 99 | function | `ToolLoadingTests.test_multi_service_request` |
+| 109 | function | `ToolLoadingTests.test_ambiguous_followup_has_full_access` |
+| 116 | function | `ToolLoadingTests.test_dynamic_expansion` |
+| 128 | function | `ToolLoadingTests.test_full_expansion_removes_virtual_tool` |
+| 138 | function | `ToolLoadingTests.test_digest_remains_read_only` |
+| 151 | function | `ToolLoadingTests.test_image_request_remains_unrestricted` |
+| 160 | function | `ToolLoadingTests.test_external_information_not_treated_as_general` |
+| 166 | function | `ToolLoadingTests.test_invalid_group_rejected` |
 
 ### `tests/test_tool_routing.py`
 
@@ -1126,6 +1238,20 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 113 | function | `ToolRoutingTests.test_gmail_read_fallback` |
 | 124 | function | `ToolRoutingTests.test_gmail_send_routing` |
 | 135 | function | `ToolRoutingTests.test_no_available_tools` |
+
+### `tests/test_workflows.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 17 | constant | `TOOL_DEFINITIONS` |
+| 32 | function | `workflow_definition` |
+| 64 | class | `WorkflowDefinitionTests` |
+| 66 | function | `WorkflowDefinitionTests.test_validates_ordered_dependencies_and_output_mappings` |
+| 82 | function | `WorkflowDefinitionTests.test_rejects_unknown_capability_and_non_prior_mapping` |
+| 93 | function | `WorkflowDefinitionTests.test_rejects_duplicate_and_unknown_step_dependencies` |
+| 103 | function | `WorkflowDefinitionTests.test_run_inputs_are_typed_and_prompt_references_are_resolved` |
+| 123 | function | `WorkflowDefinitionTests.test_referenced_optional_parameters_are_rejected` |
+| 130 | function | `WorkflowDefinitionTests.test_workflow_persistence_uses_revision_and_tracks_approval_resume` |
 
 ### `tests/test_workplace_memory.py`
 
@@ -1256,26 +1382,26 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 6 | constant | `EXPAND_TOOL_NAME` |
-| 8 | constant | `GROUPS` |
-| 21 | constant | `EXPAND_TOOL` |
-| 51 | function | `tool_name` |
-| 55 | function | `tool_group` |
-| 80 | constant | `PATTERNS` |
-| 122 | constant | `GENERAL_START` |
-| 131 | constant | `EXTERNAL_HINT` |
-| 143 | function | `scoped_tools` |
-| 161 | function | `select_initial_tools` |
-| 229 | function | `expand_tool_groups` |
+| 8 | constant | `EXPAND_TOOL_NAME` |
+| 10 | constant | `EXPAND_TOOL` |
+| 40 | function | `tool_name` |
+| 44 | constant | `PATTERNS` |
+| 90 | constant | `GENERAL_START` |
+| 99 | constant | `EXTERNAL_HINT` |
+| 111 | function | `scoped_tools` |
+| 129 | function | `select_initial_apps` |
+| 193 | function | `select_initial_tools` |
+| 246 | function | `expand_apps` |
 
 ### `tools.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 5 | constant | `MCP_CACHE_TTL` |
-| 11 | constant | `TOOL_DEFINITIONS` |
-| 13 | function | `get_all_tool_definitions` |
-| 28 | function | `execute_tool` |
+| 6 | constant | `MCP_CACHE_TTL` |
+| 12 | constant | `TOOL_DEFINITIONS` |
+| 14 | function | `get_all_tool_definitions` |
+| 29 | function | `_execute_app_tool` |
+| 115 | function | `execute_tool` |
 
 ### `web_search.py`
 
@@ -1287,6 +1413,28 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 54 | function | `_validate_public_url` |
 | 88 | function | `_download` |
 | 123 | function | `fetch_webpage` |
+
+### `workflows.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 11 | constant | `WORKFLOW_VERSION` |
+| 12 | constant | `MAX_WORKFLOWS` |
+| 13 | constant | `MAX_STEPS` |
+| 14 | constant | `MAX_PARAMETERS` |
+| 15 | constant | `ID_PATTERN` |
+| 16 | constant | `INPUT_REFERENCE` |
+| 19 | class | `WorkflowError` |
+| 23 | class | `WorkflowConflict` |
+| 27 | function | `_json_value_matches` |
+| 66 | function | `_validate_schema_value` |
+| 83 | function | `capability_lookup` |
+| 95 | function | `validate_workflow` |
+| 283 | function | `workflow_revision` |
+| 290 | function | `validate_workflow_inputs` |
+| 323 | function | `workflow_apps` |
+| 331 | function | `build_workflow_prompt` |
+| 332 | function | `build_workflow_prompt.replace_reference` |
 
 ### `workplace_memory.py`
 
@@ -1401,73 +1549,93 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 22 | constant | `MAX_IMAGE_SIZE` |
 | 24 | function | `renderImagePreview` |
 | 79 | function | `fileToDataUrl` |
-| 89 | function | `capability` |
-| 102 | function | `groupTools` |
-| 138 | function | `openModelDiscovery` |
-| 191 | function | `credentialLabel` |
-| 238 | function | `getSelectedModelInfo` |
-| 252 | function | `renderDiscoveredModels` |
-| 254 | function | `score` |
-| 314 | function | `checkCatalog` |
-| 354 | function | `populateModelSelector` |
-| 384 | function | `updateModelDisplay` |
-| 395 | function | `providerDisplayName` |
-| 399 | function | `rebuildProviderPicker` |
-| 432 | function | `configurationRequest` |
-| 457 | function | `showProviderManagerTab` |
-| 488 | function | `openProviderSetup` |
-| 535 | function | `openProviderManagement` |
-| 601 | function | `applyProviderConfiguration` |
-| 686 | function | `selectProvider` |
-| 704 | function | `findProviders` |
-| 769 | function | `refreshProviderStatus` |
-| 821 | function | `scrollToBottom` |
-| 826 | function | `renderTaskApprovalCard` |
-| 841 | function | `addDetail` |
-| 849 | function | `display` |
-| 884 | function | `decide` |
-| 915 | function | `renderMessageContent` |
-| 982 | constant | `CALENDAR_TIME_ZONE` |
-| 984 | function | `getCalendarDateParts` |
-| 999 | function | `formatDate` |
-| 1020 | function | `toDateTimeLocal` |
-| 1129 | function | `getDateAndTime` |
-| 1165 | function | `makeTimePicker` |
-| 1169 | function | `makeSelect` |
-| 1279 | function | `updateWeekdayVisibility` |
-| 1329 | function | `updateTimeVisibility` |
-| 1348 | function | `refreshDetails` |
-| 1438 | function | `decide` |
-| 1461 | function | `markInvalid` |
-| 1620 | function | `addField` |
-| 1664 | function | `renderAttachments` |
-| 1733 | function | `decide` |
-| 1779 | function | `addMessage` |
-| 1823 | function | `refreshHistory` |
-| 1846 | function | `openConversation` |
-| 1883 | function | `newChat` |
-| 1897 | function | `updateExecutionProgress` |
-| 1913 | function | `pollExecutionProgress` |
-| 1941 | function | `restoreExecutionProgress` |
-| 1984 | function | `sendMessage` |
-| 2137 | function | `useSuggestion` |
-| 2141 | function | `initialize` |
-| 2168 | function | `showUsage` |
-| 2183 | function | `showChat` |
-| 2198 | function | `updateResetCountdowns` |
-| 2242 | function | `refreshUsage` |
-| 2312 | function | `isDailyLimitReached` |
-| 2325 | function | `hasKnownDailyLimit` |
-| 2432 | function | `quotaText` |
-| 2576 | function | `refreshTools` |
-| 2751 | function | `showTools` |
-| 2773 | function | `loadFiles` |
-| 2838 | function | `formatFileSize` |
-| 2845 | function | `renderDocumentLayout` |
-| 2883 | function | `previewFile` |
-| 2958 | function | `showFiles` |
-| 2981 | function | `refreshGoogleCalendarStatus` |
-| 3004 | function | `refreshGoogleGmailStatus` |
+| 89 | function | `groupTools` |
+| 129 | function | `openModelDiscovery` |
+| 182 | function | `credentialLabel` |
+| 229 | function | `getSelectedModelInfo` |
+| 243 | function | `renderDiscoveredModels` |
+| 245 | function | `score` |
+| 305 | function | `checkCatalog` |
+| 345 | function | `populateModelSelector` |
+| 375 | function | `updateModelDisplay` |
+| 386 | function | `providerDisplayName` |
+| 390 | function | `rebuildProviderPicker` |
+| 423 | function | `configurationRequest` |
+| 441 | function | `appConfigurationRequest` |
+| 469 | function | `showProviderManagerTab` |
+| 500 | function | `openProviderSetup` |
+| 547 | function | `openProviderManagement` |
+| 613 | function | `applyProviderConfiguration` |
+| 748 | function | `selectProvider` |
+| 766 | function | `findProviders` |
+| 831 | function | `refreshProviderStatus` |
+| 883 | function | `scrollToBottom` |
+| 888 | function | `renderTaskApprovalCard` |
+| 903 | function | `addDetail` |
+| 911 | function | `display` |
+| 946 | function | `decide` |
+| 977 | function | `renderMessageContent` |
+| 1044 | constant | `CALENDAR_TIME_ZONE` |
+| 1046 | function | `getCalendarDateParts` |
+| 1061 | function | `formatDate` |
+| 1082 | function | `toDateTimeLocal` |
+| 1191 | function | `getDateAndTime` |
+| 1227 | function | `makeTimePicker` |
+| 1231 | function | `makeSelect` |
+| 1341 | function | `updateWeekdayVisibility` |
+| 1391 | function | `updateTimeVisibility` |
+| 1410 | function | `refreshDetails` |
+| 1500 | function | `decide` |
+| 1523 | function | `markInvalid` |
+| 1682 | function | `addField` |
+| 1726 | function | `renderAttachments` |
+| 1795 | function | `decide` |
+| 1841 | function | `addMessage` |
+| 1885 | function | `refreshHistory` |
+| 1908 | function | `openConversation` |
+| 1945 | function | `newChat` |
+| 1959 | function | `updateExecutionProgress` |
+| 1975 | function | `pollExecutionProgress` |
+| 2003 | function | `restoreExecutionProgress` |
+| 2046 | function | `sendMessage` |
+| 2192 | function | `sendWorkflowMessage` |
+| 2198 | function | `assertWorkflowChatReady` |
+| 2218 | function | `useSuggestion` |
+| 2222 | function | `initialize` |
+| 2249 | function | `showUsage` |
+| 2264 | function | `showChat` |
+| 2279 | function | `updateResetCountdowns` |
+| 2323 | function | `refreshUsage` |
+| 2393 | function | `isDailyLimitReached` |
+| 2406 | function | `hasKnownDailyLimit` |
+| 2513 | function | `quotaText` |
+| 2676 | function | `savePreferences` |
+| 2723 | function | `loadWorkflowCapabilities` |
+| 2730 | function | `addWorkflowParameter` |
+| 2753 | function | `selectedWorkflowStepIds` |
+| 2760 | function | `stepCapability` |
+| 2766 | function | `refreshWorkflowStepChoices` |
+| 2796 | function | `addWorkflowMapping` |
+| 2826 | function | `nextWorkflowStepId` |
+| 2836 | function | `addWorkflowStep` |
+| 2914 | function | `readWorkflowDefinition` |
+| 2966 | function | `openWorkflowEditor` |
+| 2992 | function | `refreshWorkflows` |
+| 3034 | function | `button` |
+| 3090 | function | `cloneWorkflow` |
+| 3107 | function | `removeWorkflow` |
+| 3121 | function | `openWorkflowRun` |
+| 3148 | function | `startWorkflowRun` |
+| 3169 | function | `resumeWorkflow` |
+| 3259 | function | `refreshTools` |
+| 3434 | function | `showTools` |
+| 3456 | function | `loadFiles` |
+| 3521 | function | `formatFileSize` |
+| 3528 | function | `renderDocumentLayout` |
+| 3566 | function | `previewFile` |
+| 3641 | function | `showFiles` |
+| 3664 | function | `refreshGoogleCalendarStatus` |
+| 3687 | function | `refreshGoogleGmailStatus` |
 
 ### `static/coding.js`
 

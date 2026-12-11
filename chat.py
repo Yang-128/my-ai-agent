@@ -25,12 +25,24 @@ from storage import (
     append_execution_event,
     get_execution,
     get_latest_execution,
+    activate_workflow_run,
+    get_workflow_run,
+    update_workflow_run,
 )
 from tools import get_all_tool_definitions, execute_tool
 from tool_loading import (
     EXPAND_TOOL_NAME,
     select_initial_tools,
-    expand_tool_groups,
+    expand_apps,
+)
+from apps import app_id_for_tool
+from preferences import load_preferences
+from workflows import (
+    WorkflowError,
+    build_workflow_prompt,
+    validate_workflow,
+    validate_workflow_inputs,
+    workflow_apps,
 )
 from providers import get_provider_client, get_provider_model
 from intent_assessment import assess_intent, assess_intent_with_model
@@ -84,7 +96,14 @@ def claims_task_proposal(text):
     ))
 
 
-def execute_chat_tool(name, arguments, user_message, reference_time=None):
+def execute_chat_tool(
+    name,
+    arguments,
+    user_message,
+    reference_time=None,
+    provider=None,
+    model=None,
+):
     arguments = dict(arguments)
 
     if name == "mcp_search_calendar_events":
@@ -129,7 +148,7 @@ def execute_chat_tool(name, arguments, user_message, reference_time=None):
                 flush=True,
             )
 
-    return execute_tool(name, arguments)
+    return execute_tool(name, arguments, provider=provider, model=model)
 
 
 def format_provider_error(error):
@@ -183,6 +202,7 @@ class ChatRequest(BaseModel):
     retry_without_saving: bool = False
     document_path: str | None = None
     project_key: Literal["my-ai-agent"] | None = None
+    workflow_run_id: str | None = None
 
 
 def validate_images(images):
@@ -595,6 +615,34 @@ def chat(request: ChatRequest):
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
+    workflow_run = None
+    workflow_app_ids = None
+    workflow_definitions = None
+    if request.workflow_run_id:
+        workflow_run = get_workflow_run(request.workflow_run_id)
+        if not workflow_run:
+            raise HTTPException(404, "Workflow run not found.")
+        if workflow_run["conversation_id"] != request.conversation_id:
+            raise HTTPException(403, "Workflow run belongs to another conversation.")
+        if workflow_run["status"] not in {"queued", "paused"}:
+            raise HTTPException(409, "Workflow run is not ready to start or resume.")
+        workflow_definitions = get_all_tool_definitions()
+        try:
+            workflow_definition = validate_workflow(
+                workflow_run["definition_snapshot"],
+                workflow_definitions,
+            )
+            workflow_inputs = validate_workflow_inputs(
+                workflow_definition, workflow_run["inputs"]
+            )
+            workflow_app_ids = workflow_apps(
+                workflow_definition, workflow_definitions
+            )
+        except WorkflowError as error:
+            raise HTTPException(409, str(error)) from None
+        message = build_workflow_prompt(
+            workflow_definition, workflow_inputs
+        )
     images = validate_images(request.images)
 
     if not message and not images:
@@ -649,11 +697,24 @@ def chat(request: ChatRequest):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
+    response_verbosity = load_preferences()["preferences"][
+        "response_verbosity"
+    ]
+    run_id = str(uuid.uuid4())
+    if workflow_run and not activate_workflow_run(
+        request.workflow_run_id,
+        request.conversation_id,
+        run_id,
+    ):
+        raise HTTPException(
+            409, "Workflow run changed before it could start. Reload and retry."
+        )
+
     # Assess before persisting the new turn so transcript recovery sees the
     # previous assistant question as the latest message.
     prior_history = conversation.get("messages", [])
     intent_result = {"needs_clarification": False, "intent_type": "direct"}
-    if not request.retry_without_saving:
+    if not request.retry_without_saving and not workflow_run:
         try:
             intent_result = assess_intent(message, prior_history)
             if intent_result.get("intent_type") != "clarification_answer":
@@ -797,7 +858,6 @@ def chat(request: ChatRequest):
         raise HTTPException(status_code=404, detail="Conversation not found")
     messages = _build_execution_messages(updated)
 
-    run_id = str(uuid.uuid4())
     start_execution(run_id, request.conversation_id)
 
     def generate():
@@ -819,7 +879,7 @@ def chat(request: ChatRequest):
             progress("run_start", "running", detail="Request accepted")
             progress(
                 "tool_start", "running",
-                step_id="tool-selection", detail="Select relevant capabilities",
+                step_id="app-selection", detail="Select relevant apps",
             )
             all_tool_definitions = get_all_tool_definitions()
             if project_key_for_turn:
@@ -837,11 +897,12 @@ def chat(request: ChatRequest):
                 all_tool_definitions,
                 has_images=bool(images),
                 daily_digest=is_daily_digest(message),
+                required_apps=workflow_app_ids,
             )
             tool_calling_supported = bool(available_tools)
             progress(
                 "tool_end", "completed",
-                step_id="tool-selection", detail="Select relevant capabilities",
+                step_id="app-selection", detail="Select relevant apps",
             )
 
             print(
@@ -906,11 +967,12 @@ def chat(request: ChatRequest):
                     'Never delete, archive, mark as read, or otherwise modify emails merely because they are unimportant. '
                     "Tools may be loaded dynamically to reduce token usage. "
                     "If a required tool is not currently supplied and "
-                    "request_tool_groups is available, call it to load the "
-                    "necessary capabilities, then continue the task. "
+                    "request_apps is available, call it with the IDs of any "
+                    "additional apps needed, then continue using their "
+                    "capabilities. "
                     "Never conclude that a connected service is unavailable "
-                    "merely because its tools have not yet been loaded. "
-                    "Loading tools never authorizes an external change. "
+                    "merely because its app has not yet been loaded. "
+                    "Selecting an app never authorizes an external change. "
                     "Use available tools when useful. "
                     "AUTHORITATIVE CURRENT LOCAL DATE/TIME: "
                     + calendar_reference_time
@@ -1039,6 +1101,26 @@ def chat(request: ChatRequest):
                     "explicitly approve sending. Never claim an email was sent before approval."
                 ),
             }
+            response_style = {
+                "concise": (
+                    "Prefer brief, direct answers. Keep essential context, "
+                    "important caveats, and required steps."
+                ),
+                "balanced": (
+                    "Use a clear, appropriately detailed answer. Include "
+                    "useful context without unnecessary repetition."
+                ),
+                "detailed": (
+                    "Explain the reasoning and relevant context in detail. "
+                    "Organize complex answers clearly and include important "
+                    "caveats and steps."
+                ),
+            }[response_verbosity]
+            system_message["content"] += (
+                "\n\nUSER RESPONSE PREFERENCE: " + response_style
+                + " Never omit safety, accuracy, approval, or verification "
+                "requirements to satisfy a style preference."
+            )
 
             if project_key_for_turn:
                 system_message["content"] += (
@@ -1348,10 +1430,11 @@ def chat(request: ChatRequest):
 
                         try:
                             arguments = json.loads(call.function.arguments)
-                            available_tools = expand_tool_groups(
+                            available_tools = expand_apps(
                                 available_tools,
                                 all_tool_definitions,
-                                arguments.get("groups"),
+                                arguments.get("apps"),
+                                allowed_apps=workflow_app_ids,
                             )
                             enabled_names = {
                                 tool["function"]["name"]
@@ -1359,15 +1442,22 @@ def chat(request: ChatRequest):
                             }
 
                             expansion_results[call.id] = json.dumps({
-                                "available_tools": sorted(enabled_names),
+                                "available_apps": sorted({
+                                    app_id_for_tool(name)
+                                    for name in enabled_names
+                                    if name != EXPAND_TOOL_NAME
+                                }),
+                                "available_capabilities": sorted(enabled_names),
                                 "instruction": (
-                                    "Continue using the newly loaded tools."
+                                    "Continue using capabilities from the selected apps."
                                 ),
                             })
                         except Exception:
                             expansion_results[call.id] = (
-                                "Invalid tool group request. "
-                                "Use a listed group or all."
+                                "Invalid app request. Use only a listed "
+                                "workflow app ID."
+                                if workflow_app_ids
+                                else "Invalid app request. Use a listed app ID or all."
                             )
 
                     for call in tool_calls:
@@ -1390,7 +1480,7 @@ def chat(request: ChatRequest):
                         if call.function.name == EXPAND_TOOL_NAME:
                             progress(
                                 "tool_end", "completed",
-                                step_id=call.id, detail="Load additional capabilities",
+                                step_id=call.id, detail="Load additional apps",
                             )
                     print(
                         f"[TOOL LOADING] Expanded to "
@@ -1504,7 +1594,14 @@ def chat(request: ChatRequest):
                             else:
                                 try:
                                     arguments = json.loads(call.function.arguments)
-                                    output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                                    output = execute_chat_tool(
+                                        call.function.name,
+                                        arguments,
+                                        message,
+                                        calendar_reference_time,
+                                        request.provider,
+                                        selected_model,
+                                    )
                                     progress(
                                         "tool_end", "completed",
                                         step_id=call.id, detail=call.function.name,
@@ -1804,7 +1901,14 @@ def chat(request: ChatRequest):
                 for call in tool_calls:
                     try:
                         arguments = json.loads(call.function.arguments)
-                        output = execute_chat_tool(call.function.name, arguments, message, calendar_reference_time)
+                        output = execute_chat_tool(
+                            call.function.name,
+                            arguments,
+                            message,
+                            calendar_reference_time,
+                            request.provider,
+                            selected_model,
+                        )
                         progress(
                             "tool_end", "completed",
                             step_id=call.id, detail=call.function.name,
@@ -1969,10 +2073,22 @@ def chat(request: ChatRequest):
                 or (task_proposal and not task_proposal.get("error"))
                 or (gmail_proposal and not gmail_proposal.get("error"))
             )
+            if workflow_run:
+                update_workflow_run(
+                    request.workflow_run_id,
+                    "waiting_for_approval" if pending_approval else "completed",
+                    error=None,
+                )
             if not pending_approval:
                 progress("run_completed", "completed", detail="Response ready")
 
         except Exception as error:
+            if workflow_run:
+                update_workflow_run(
+                    request.workflow_run_id,
+                    "failed",
+                    error="Workflow execution failed.",
+                )
             try:
                 progress("run_failed", "failed", detail="The request could not be completed")
             except Exception:

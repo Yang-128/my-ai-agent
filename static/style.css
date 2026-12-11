@@ -2168,7 +2168,8 @@ a { color: #c6bbff; text-underline-offset: 3px; }
 .profile { gap: 4px; font-size: 11px; }
 .profile strong { color: #e5eaf3; font-weight: 620; }
 .profile span { color: #7e8da2; font-size: 10px; }
-.settings { display: grid; place-items: center; margin-left: auto; color: #73829a; }
+.settings { display: grid; place-items: center; margin-left: auto; padding: 0; border: 0; background: transparent; color: #73829a; cursor: pointer; }
+.settings:hover { color: #c5baff; }
 .settings svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Main workspace shell */
@@ -2406,6 +2407,124 @@ dialog input:not([type="checkbox"]), dialog select, dialog textarea, .tool-selec
 dialog button:not([type="submit"]), dialog button[type="submit"], #history-dialog button:not(.history-item) {
   min-height: 35px; padding: 0 12px; border: 1px solid rgba(142, 158, 185, .2);
   border-radius: 9px; background: rgba(126, 146, 177, .09); color: #d4ddec; font-size: 10px;
+}
+.workflow-editor-dialog,
+#workflow-editor,
+#workflow-run-dialog,
+#settings-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: min(88vh, 900px);
+  overflow: auto;
+  padding: 22px;
+}
+#workflow-editor header,
+#workflow-run-dialog header,
+#settings-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+#workflow-editor form,
+#workflow-run-form {
+  display: grid;
+  gap: 14px;
+}
+#workflow-editor label,
+#workflow-run-fields label {
+  display: grid;
+  gap: 6px;
+}
+#workflow-editor section {
+  margin: 8px 0;
+  padding: 14px;
+  border: 1px solid rgba(125, 145, 176, .15);
+  border-radius: 12px;
+  background: rgba(8, 14, 22, .2);
+}
+#workflow-editor section h3 {
+  margin: 0 0 10px;
+  color: #e5eaf3;
+  font-size: 13px;
+}
+.workflow-parameter-row,
+.workflow-step-row {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 14px;
+  border: 1px solid rgba(125, 145, 176, .15);
+  border-radius: 12px;
+  background: rgba(8, 14, 22, .24);
+}
+.workflow-parameter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.workflow-parameter-row label:last-of-type {
+  display: flex !important;
+  align-items: center;
+}
+.workflow-step-row h4 {
+  margin: 0;
+  color: #e5eaf3;
+  font-size: 12px;
+}
+.workflow-step-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.workflow-step-fields label:nth-child(3),
+.workflow-step-fields label:nth-child(4) {
+  grid-column: 1 / -1;
+}
+.workflow-step-fields select[multiple] { min-height: 82px; }
+.workflow-mappings {
+  display: grid;
+  gap: 8px;
+}
+.workflow-mapping-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+.saved-workflow-card {
+  padding: 16px;
+  border: 1px solid rgba(125, 145, 176, .17);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(21, 32, 47, .96), rgba(15, 24, 36, .96));
+}
+.saved-workflow-card h3 {
+  margin: 0 0 6px;
+  color: #e8edf7;
+  font-size: 13px;
+}
+.saved-workflow-card p,
+.saved-workflow-card small {
+  color: #91a0b4;
+  font-size: 11px;
+}
+#workflow-list { display: grid; gap: 10px; }
+#workflow-run-fields { display: grid; gap: 12px; }
+#preferences-status,
+#workflow-status,
+#workflow-editor-status,
+#workflow-run-status { min-height: 1em; }
+.workflow-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+@media (max-width: 680px) {
+  .workflow-parameter-row,
+  .workflow-step-fields { grid-template-columns: minmax(0, 1fr); }
+  .workflow-step-fields label:nth-child(3),
+  .workflow-step-fields label:nth-child(4) { grid-column: auto; }
+  .workflow-mapping-row { grid-template-columns: minmax(0, 1fr); }
+  .workflow-heading { align-items: flex-start; }
 }
 #key-guide, .capability-group, .tool-picker-menu, .tool-selection-dialog { border-color: rgba(125, 145, 176, .2); }
 #key-guide summary, .capability-group summary, .tool-picker-close, .tool-picker-heading { color: #e5eaf3; }

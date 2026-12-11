@@ -18,40 +18,40 @@
 
 ### Page structure — `static/index.html`
 
-- **L83** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
-- **L91** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
-- **L95** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
-- **L100** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
-- **L104** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
+- **L85** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
+- **L93** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
+- **L97** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
+- **L102** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
+- **L106** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
 
 ### Frontend behavior — `static/app.js`
 
-- **L2168** Page navigation: `async function showUsage() {`
-- **L2183** Return navigation: `function showChat() {`
-- **L2198** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2242** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2251** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2260** Usage API request: `const response = await fetch("/api/usage");`
-- **L2312** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2325** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2432** Quota formatting: `function quotaText(used, limit) {`
-- **L2547** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2571** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2249** Page navigation: `async function showUsage() {`
+- **L2264** Return navigation: `function showChat() {`
+- **L2279** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2323** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2332** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2341** Usage API request: `const response = await fetch("/api/usage");`
+- **L2393** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2406** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2513** Quota formatting: `function quotaText(used, limit) {`
+- **L2628** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2652** Refresh event: `.addEventListener("click", refreshUsage);`
 
 ### Backend API and refresh — `app.py`
 
-- **L622** Usage route: `@app.get("/api/usage")`
-- **L623** Usage API handler: `def daily_usage():`
-- **L625** Storage interaction: `"daily": get_daily_usage(),`
-- **L626** Storage interaction: `"turns": get_turn_usage()`
-- **L629** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L642** Usage route: `@app.post("/api/usage/refresh")`
-- **L643** Provider refresh handler: `def refresh_usage():`
-- **L658** Storage interaction: `record_usage(`
-- **L682** Storage interaction: `record_usage(`
-- **L699** Storage interaction: `"usage": get_daily_usage(),`
-- **L700** Storage interaction: `"turns": get_turn_usage()`
-- **L704** Provider header parser: `def _int_header(headers, name):`
+- **L897** Usage route: `@app.get("/api/usage")`
+- **L898** Usage API handler: `def daily_usage():`
+- **L900** Storage interaction: `"daily": get_daily_usage(),`
+- **L901** Storage interaction: `"turns": get_turn_usage()`
+- **L904** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L917** Usage route: `@app.post("/api/usage/refresh")`
+- **L918** Provider refresh handler: `def refresh_usage():`
+- **L933** Storage interaction: `record_usage(`
+- **L957** Storage interaction: `record_usage(`
+- **L974** Storage interaction: `"usage": get_daily_usage(),`
+- **L975** Storage interaction: `"turns": get_turn_usage()`
+- **L979** Provider header parser: `def _int_header(headers, name):`
 
 ### Usage persistence and aggregation — `storage.py`
 
@@ -62,28 +62,28 @@
 - **L136** Rolling usage event table/query: `ON usage_events(created_at);`
 - **L138** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
 - **L139** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L492** Daily quota persistence: `def record_usage(`
-- **L514** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L526** Daily quota table/query: `usage_daily.requests_limit`
-- **L530** Daily quota table/query: `usage_daily.requests_remaining`
-- **L534** Daily quota table/query: `usage_daily.requests_reset`
-- **L538** Daily quota table/query: `usage_daily.tokens_limit`
-- **L540** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L544** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L555** Rolling request event persistence: `def record_provider_request(`
-- **L569** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L589** Daily quota table/query: `FROM usage_daily`
-- **L599** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L618** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L643** Daily quota table/query: `FROM usage_daily AS u`
-- **L661** Rolling usage event table/query: `FROM usage_events`
-- **L668** Rolling usage event table/query: `FROM usage_events`
-- **L680** Rolling usage event table/query: `FROM usage_events`
-- **L858** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L864** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L875** Turn statistics aggregation: `def get_turn_usage():`
-- **L896** Rolling usage event table/query: `FROM usage_events`
-- **L911** Turn statistics table/query: `FROM usage_turns AS t`
+- **L549** Daily quota persistence: `def record_usage(`
+- **L571** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L583** Daily quota table/query: `usage_daily.requests_limit`
+- **L587** Daily quota table/query: `usage_daily.requests_remaining`
+- **L591** Daily quota table/query: `usage_daily.requests_reset`
+- **L595** Daily quota table/query: `usage_daily.tokens_limit`
+- **L597** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L601** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L612** Rolling request event persistence: `def record_provider_request(`
+- **L626** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L646** Daily quota table/query: `FROM usage_daily`
+- **L656** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L675** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L700** Daily quota table/query: `FROM usage_daily AS u`
+- **L718** Rolling usage event table/query: `FROM usage_events`
+- **L725** Rolling usage event table/query: `FROM usage_events`
+- **L737** Rolling usage event table/query: `FROM usage_events`
+- **L915** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L921** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L932** Turn statistics aggregation: `def get_turn_usage():`
+- **L953** Rolling usage event table/query: `FROM usage_events`
+- **L968** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
@@ -107,20 +107,21 @@
 - **L1538** Responsive breakpoint: `@media (max-width: 600px) {`
 - **L1683** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L1924** Responsive breakpoint: `@media (max-width: 380px) {`
-- **L2288** Page layout: `.usage-page, .tools-page, .files-page {`
-- **L2292** Page heading: `.usage-heading, .tools-heading, .files-heading { max-width: 1160px; margin: 0 auto 28px; }`
-- **L2293** Page heading: `.usage-heading h1, .tools-heading h1, .files-heading h1 {`
-- **L2297** Page heading: `.usage-heading p, .tools-heading p, .files-heading p { max-width: 650px; margin: 0; color: #91a0b4; font-size: 13px; line-height: 1.7; }`
-- **L2298** Summary grid: `.usage-summary, .provider-status-grid, .usage-section, .tools-summary, .tools-section, .files-browser { max-width: 1160px; margin-left: auto; margin-right: auto; }`
-- **L2299** Summary grid: `.usage-summary { gap: 12px; margin-top: 26px; margin-bottom: 35px; }`
-- **L2300** Summary cards: `.usage-card {`
-- **L2305** Summary cards: `.usage-card span { color: #8fa0b5; font-size: 10px; font-weight: 570; letter-spacing: .025em; }`
-- **L2306** Summary cards: `.usage-card strong { display: block; margin-top: 9px; color: #edf1fa; font-size: 27px; font-weight: 640; letter-spacing: -.04em; }`
-- **L2307** Section layout: `.usage-section h2, .tools-section h2 { margin: 32px 0 15px; color: #e7ecf6; font-size: 15px; font-weight: 640; letter-spacing: -.02em; }`
-- **L2440** Responsive breakpoint: `@media (max-width: 1050px) {`
-- **L2445** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L2509** Responsive breakpoint: `@media (max-width: 390px) {`
-- **L2515** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
+- **L2289** Page layout: `.usage-page, .tools-page, .files-page {`
+- **L2293** Page heading: `.usage-heading, .tools-heading, .files-heading { max-width: 1160px; margin: 0 auto 28px; }`
+- **L2294** Page heading: `.usage-heading h1, .tools-heading h1, .files-heading h1 {`
+- **L2298** Page heading: `.usage-heading p, .tools-heading p, .files-heading p { max-width: 650px; margin: 0; color: #91a0b4; font-size: 13px; line-height: 1.7; }`
+- **L2299** Summary grid: `.usage-summary, .provider-status-grid, .usage-section, .tools-summary, .tools-section, .files-browser { max-width: 1160px; margin-left: auto; margin-right: auto; }`
+- **L2300** Summary grid: `.usage-summary { gap: 12px; margin-top: 26px; margin-bottom: 35px; }`
+- **L2301** Summary cards: `.usage-card {`
+- **L2306** Summary cards: `.usage-card span { color: #8fa0b5; font-size: 10px; font-weight: 570; letter-spacing: .025em; }`
+- **L2307** Summary cards: `.usage-card strong { display: block; margin-top: 9px; color: #edf1fa; font-size: 27px; font-weight: 640; letter-spacing: -.04em; }`
+- **L2308** Section layout: `.usage-section h2, .tools-section h2 { margin: 32px 0 15px; color: #e7ecf6; font-size: 15px; font-weight: 640; letter-spacing: -.02em; }`
+- **L2521** Responsive breakpoint: `@media (max-width: 680px) {`
+- **L2559** Responsive breakpoint: `@media (max-width: 1050px) {`
+- **L2564** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L2628** Responsive breakpoint: `@media (max-width: 390px) {`
+- **L2634** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
 
 ## Current redesign targets
 

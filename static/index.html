@@ -25,7 +25,7 @@
     <div class="side-label">WORKSPACE</div>
     <button class="nav-item active" id="chat-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.4-.75L4 20l1.75-4.6A7.5 7.5 0 1 1 20 11.5Z"/></svg><span>Chat</span></button>
     <button class="nav-item" id="usage-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-7"/></svg><span>Usage</span></button>
-    <button class="nav-item" id="tools-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17l3 3 5.3-5.3a4 4 0 0 0 5.3-5.3L15 12.1l-3.1-3.1 2.7-2.6Z"/></svg><span>Tools</span></button>
+    <button class="nav-item" id="tools-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.4a4 4 0 0 0-5.3 5.3L4 17l3 3 5.3-5.3a4 4 0 0 0 5.3-5.3L15 12.1l-3.1-3.1 2.7-2.6Z"/></svg><span>Apps</span></button>
     <button class="nav-item" id="files-nav"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v9.7a1.3 1.3 0 0 1-1.3 1.3H4.8a1.3 1.3 0 0 1-1.3-1.3V6.5Z"/><path d="M3.5 9h17"/></svg><span>Files</span></button>
 
     <div class="side-label history-label">RECENT</div>
@@ -39,7 +39,9 @@
         <strong>My AI Agent</strong>
         <span>Personal AI Agent</span>
       </div>
-      <span class="settings" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></span>
+      <button type="button" class="settings" id="settings-button"
+        aria-label="Settings" aria-haspopup="dialog"
+        aria-controls="settings-dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button>
     </div>
   </aside>
 
@@ -107,20 +109,32 @@
     <section class="tools-page" id="tools-page" style="display:none">
       <div class="tools-heading">
         <div>
-          <h1>Tools</h1>
+          <h1>Apps</h1>
           <p hidden></p>
         </div>
-        <button class="refresh-usage" id="refresh-tools">↻ Refresh tools</button>
+        <button class="refresh-usage" id="refresh-tools">↻ Refresh apps</button>
       </div>
 
 
       <div class="tools-summary" id="tools-summary"></div>
 
       <div class="tools-section">
-        <h2>Available tools</h2>
+        <h2>Apps and capabilities</h2>
         <div class="tools-grid" id="tools-list">
           <p class="tools-empty">Loading tools...</p>
         </div>
+        <section class="tools-section saved-workflows">
+          <div class="workflow-heading">
+            <div>
+              <h2>Saved workflows</h2>
+              <p>Save repeatable tasks. Runs use chat's normal approval steps.</p>
+            </div>
+            <button type="button" class="refresh-usage"
+              id="create-workflow">New workflow</button>
+          </div>
+          <div id="workflow-list" aria-live="polite"></div>
+          <p id="workflow-status" role="status"></p>
+        </section>
       </div>
       <details class="tool-connections"><summary>Google connections</summary>
       <section id="google-calendar-panel" class="tools-section" style="margin:24px 0;padding:20px;border:1px solid var(--border-color, #444);border-radius:12px">
@@ -295,6 +309,69 @@
     <p id="provider-management-status" role="status"></p>
   </dialog>
 
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <header>
+      <h2 id="settings-heading">Settings</h2>
+      <form method="dialog"><button class="refresh-usage">Close</button></form>
+    </header>
+    <label for="response-verbosity">Response detail</label>
+    <select id="response-verbosity">
+      <option value="concise">Concise</option>
+      <option value="balanced">Balanced</option>
+      <option value="detailed">Detailed</option>
+    </select>
+    <p>Controls the amount of explanation in responses. Accuracy and approval requirements remain unchanged.</p>
+    <div class="provider-manager-actions">
+      <button type="button" class="refresh-usage"
+        id="save-preferences">Save settings</button>
+      <button type="button" class="refresh-usage"
+        id="reset-preferences">Reset to defaults</button>
+    </div>
+    <p id="preferences-status" role="status"></p>
+  </dialog>
+
+  <dialog id="workflow-editor" aria-labelledby="workflow-editor-heading">
+    <header>
+      <h2 id="workflow-editor-heading">New workflow</h2>
+      <button type="button" class="refresh-usage"
+        id="close-workflow-editor">Close</button>
+    </header>
+    <form id="workflow-editor-form">
+      <label>Name <input id="workflow-name" maxlength="80" required></label>
+      <label>Description <textarea id="workflow-description"
+        maxlength="500" rows="2"></textarea></label>
+      <section>
+        <h3>Run inputs</h3>
+        <p>Use <code>{{input.id}}</code> in a step instruction or fixed input.</p>
+        <div id="workflow-parameters"></div>
+        <button type="button" class="refresh-usage"
+          id="add-workflow-parameter">Add input</button>
+      </section>
+      <section>
+        <h3>Steps</h3>
+        <div id="workflow-steps"></div>
+        <button type="button" class="refresh-usage"
+          id="add-workflow-step">Add step</button>
+      </section>
+      <p id="workflow-editor-status" role="status"></p>
+      <button type="submit" class="refresh-usage"
+        id="save-workflow">Save workflow</button>
+    </form>
+  </dialog>
+
+  <dialog id="workflow-run-dialog" aria-labelledby="workflow-run-heading">
+    <header>
+      <h2 id="workflow-run-heading">Run workflow</h2>
+      <button type="button" class="refresh-usage"
+        id="close-workflow-run">Close</button>
+    </header>
+    <form id="workflow-run-form">
+      <div id="workflow-run-fields"></div>
+      <p id="workflow-run-status" role="status"></p>
+      <button type="submit" class="refresh-usage">Start workflow</button>
+    </form>
+  </dialog>
+
   <dialog id="history-dialog" aria-labelledby="history-heading">
     <header>
       <h2 id="history-heading">History</h2>
@@ -302,7 +379,7 @@
     </header>
   </dialog>
 
-  <script src="/static/app.js?v=premium-ui-20261206-compact-2"></script>
+  <script src="/static/app.js?v=preferences-workflows-v1"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>

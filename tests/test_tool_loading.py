@@ -3,7 +3,8 @@ import unittest
 from tool_loading import (
     EXPAND_TOOL_NAME,
     select_initial_tools,
-    expand_tool_groups,
+    select_initial_apps,
+    expand_apps,
     tool_name,
 )
 
@@ -36,6 +37,8 @@ class ToolLoadingTests(unittest.TestCase):
                 "mcp_mac_create_document",
                 "mcp_search_conversations",
                 "mcp_get_current_time",
+                "app_summarize_text",
+                "app_draft_text",
             )
         ]
 
@@ -48,6 +51,13 @@ class ToolLoadingTests(unittest.TestCase):
         )
         self.assertEqual(tools, [])
         self.assertEqual(mode, "general")
+
+    def test_initial_selection_returns_app_ids(self):
+        apps, mode = select_initial_apps(
+            "Check my emails.", self.registry
+        )
+        self.assertEqual(apps, ["gmail"])
+        self.assertEqual(mode, "scoped")
 
     def test_email_read_does_not_load_send(self):
         tools, mode = select_initial_tools(
@@ -79,6 +89,13 @@ class ToolLoadingTests(unittest.TestCase):
             EXPAND_TOOL_NAME,
         })
 
+    def test_summarize_request_selects_writing_app(self):
+        apps, mode = select_initial_apps(
+            "Summarize this source text.", self.registry
+        )
+        self.assertEqual(apps, ["writing"])
+        self.assertEqual(mode, "scoped")
+
     def test_multi_service_request(self):
         tools, _ = select_initial_tools(
             "Organize my calendar and Google Tasks.",
@@ -100,8 +117,8 @@ class ToolLoadingTests(unittest.TestCase):
         tools, _ = select_initial_tools(
             "Check my emails.", self.registry
         )
-        expanded = expand_tool_groups(
-            tools, self.registry, ["calendar"]
+        expanded = expand_apps(
+            tools, self.registry, ["google_calendar"]
         )
         names = self.names(expanded)
         self.assertIn("mcp_search_gmail_messages", names)
@@ -112,7 +129,7 @@ class ToolLoadingTests(unittest.TestCase):
         tools, _ = select_initial_tools(
             "Check my emails.", self.registry
         )
-        expanded = expand_tool_groups(
+        expanded = expand_apps(
             tools, self.registry, ["all"]
         )
         self.assertEqual(expanded, self.registry)
@@ -148,6 +165,6 @@ class ToolLoadingTests(unittest.TestCase):
 
     def test_invalid_group_rejected(self):
         with self.assertRaises(ValueError):
-            expand_tool_groups(
+            expand_apps(
                 [], self.registry, ["nonexistent"]
             )

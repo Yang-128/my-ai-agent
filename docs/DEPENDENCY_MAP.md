@@ -10,11 +10,13 @@
 
 ### `app.py`
 
+- `apps`
 - `calendar_approval`
 - `chat`
 - `coding_routes`
 - `gmail_approval`
 - `google_integrations`
+- `preferences`
 - `provider_configuration`
 - `provider_credentials`
 - `provider_keychain`
@@ -24,6 +26,11 @@
 - `storage`
 - `task_approval`
 - `tools`
+- `workflows`
+
+### `apps.py`
+
+- No imports of other local Python modules detected.
 
 ### `backend_launcher.py`
 
@@ -41,16 +48,19 @@
 ### `chat.py`
 
 - `app`
+- `apps`
 - `calendar_approval`
 - `gmail_approval`
 - `gmail_digest`
 - `intent_assessment`
+- `preferences`
 - `providers`
 - `school_timetable`
 - `storage`
 - `task_approval`
 - `tool_loading`
 - `tools`
+- `workflows`
 
 ### `coding_agent.py`
 
@@ -121,9 +131,16 @@
 - `storage`
 - `web_search`
 
+### `preferences.py`
+
+- `storage`
+
 ### `provider_configuration.py`
 
+- `preferences`
 - `runtime`
+- `storage`
+- `workflows`
 
 ### `provider_credentials.py`
 
@@ -188,6 +205,12 @@
 ### `tests/pgp_adversarial_cases.py`
 
 - No imports of other local Python modules detected.
+
+### `tests/test_apps.py`
+
+- `app`
+- `apps`
+- `tools`
 
 ### `tests/test_calculations.py`
 
@@ -265,6 +288,11 @@
 - `chat`
 - `intent_assessment`
 
+### `tests/test_preferences.py`
+
+- `preferences`
+- `storage`
+
 ### `tests/test_project_memory_ui.py`
 
 - No imports of other local Python modules detected.
@@ -276,8 +304,11 @@
 ### `tests/test_provider_configuration.py`
 
 - `app`
+- `preferences`
 - `provider_configuration`
 - `providers`
+- `storage`
+- `workflows`
 
 ### `tests/test_provider_credentials.py`
 
@@ -321,6 +352,11 @@
 
 - `chat`
 
+### `tests/test_workflows.py`
+
+- `storage`
+- `workflows`
+
 ### `tests/test_workplace_memory.py`
 
 - `workplace_memory`
@@ -332,15 +368,22 @@
 
 ### `tool_loading.py`
 
-- No imports of other local Python modules detected.
+- `apps`
 
 ### `tools.py`
 
+- `apps`
 - `mcp_client`
+- `providers`
+- `storage`
 
 ### `web_search.py`
 
 - No imports of other local Python modules detected.
+
+### `workflows.py`
+
+- `apps`
 
 ### `workplace_memory.py`
 

@@ -135,9 +135,13 @@ def file_purpose(name):
        "static/coding.js": "Coding-mode frontend interactions, approvals, run state, and GitHub integration.",
        "terminal_runner.py": "Committed-source snapshots, Docker worker lifecycle, bounded command execution, cancellation, and checkpoints.",
        "workplace_memory.py": "Bounded project-memory retrieval and credential redaction.",
+<<<<<<< Updated upstream
         "storage.py": "SQLite persistence for conversations, messages, and usage.",
         "workflows.py": "Validated saved-workflow definitions and chat prompts.",
         "terminal_runner.py": "Controlled terminal execution for coding sessions.",
+=======
+       "storage.py": "SQLite persistence for conversations, messages, and usage.",
+>>>>>>> Stashed changes
         "test_mcp.py": "MCP client/server smoke-test script.",
         "tools.py": "Built-in tool definitions, MCP discovery, and dispatch.",
         "web_search.py": "Web search and webpage retrieval with URL validation.",

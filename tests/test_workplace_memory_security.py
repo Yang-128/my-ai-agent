@@ -2024,6 +2024,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
         self.assertIn("[REDACTED_YAML_BLOCK]", rendered)
         self.assertIn("endpoint: keep-unrelated-anchor", rendered)
 
+<<<<<<< Updated upstream
 
     def test_unexpected_flow_closers_fail_closed(self):
         for closer in ["]", "}"]:
@@ -2855,5 +2856,7 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                     for value in values:
                         self.assertIn(value, rendered)
 
+=======
+>>>>>>> Stashed changes
 if __name__ == "__main__":
     unittest.main()

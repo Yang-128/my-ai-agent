@@ -18,14 +18,23 @@
 
 ### Page structure â `static/index.html`
 
+<<<<<<< Updated upstream
 - **L85** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
 - **L93** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
 - **L97** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
 - **L102** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
 - **L106** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
+=======
+- **L83** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
+- **L91** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
+- **L95** Provider status container: `<div class="provider-status-grid" id="provider-status"></div>`
+- **L100** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
+- **L104** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
+>>>>>>> Stashed changes
 
 ### Frontend behavior â `static/app.js`
 
+<<<<<<< Updated upstream
 - **L2250** Page navigation: `async function showUsage() {`
 - **L2265** Return navigation: `function showChat() {`
 - **L2280** Reset countdown renderer: `function updateResetCountdowns() {`
@@ -37,9 +46,23 @@
 - **L2514** Quota formatting: `function quotaText(used, limit) {`
 - **L2629** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
 - **L2653** Refresh event: `.addEventListener("click", refreshUsage);`
+=======
+- **L2183** Page navigation: `async function showUsage() {`
+- **L2198** Return navigation: `function showChat() {`
+- **L2213** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2257** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2266** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2275** Usage API request: `const response = await fetch("/api/usage");`
+- **L2327** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2340** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2447** Quota formatting: `function quotaText(used, limit) {`
+- **L2562** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2586** Refresh event: `.addEventListener("click", refreshUsage);`
+>>>>>>> Stashed changes
 
 ### Backend API and refresh â `app.py`
 
+<<<<<<< Updated upstream
 - **L898** Usage route: `@app.get("/api/usage")`
 - **L899** Usage API handler: `def daily_usage():`
 - **L901** Storage interaction: `"daily": get_daily_usage(),`
@@ -52,6 +75,20 @@
 - **L975** Storage interaction: `"usage": get_daily_usage(),`
 - **L976** Storage interaction: `"turns": get_turn_usage()`
 - **L980** Provider header parser: `def _int_header(headers, name):`
+=======
+- **L625** Usage route: `@app.get("/api/usage")`
+- **L626** Usage API handler: `def daily_usage():`
+- **L628** Storage interaction: `"daily": get_daily_usage(),`
+- **L629** Storage interaction: `"turns": get_turn_usage()`
+- **L632** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L645** Usage route: `@app.post("/api/usage/refresh")`
+- **L646** Provider refresh handler: `def refresh_usage():`
+- **L661** Storage interaction: `record_usage(`
+- **L685** Storage interaction: `record_usage(`
+- **L702** Storage interaction: `"usage": get_daily_usage(),`
+- **L703** Storage interaction: `"turns": get_turn_usage()`
+- **L707** Provider header parser: `def _int_header(headers, name):`
+>>>>>>> Stashed changes
 
 ### Usage persistence and aggregation â `storage.py`
 
@@ -62,6 +99,7 @@
 - **L136** Rolling usage event table/query: `ON usage_events(created_at);`
 - **L138** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
 - **L139** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+<<<<<<< Updated upstream
 - **L456** Daily quota persistence: `def record_usage(`
 - **L478** Daily quota table/query: `INSERT INTO usage_daily (`
 - **L490** Daily quota table/query: `usage_daily.requests_limit`
@@ -84,6 +122,30 @@
 - **L839** Turn statistics aggregation: `def get_turn_usage():`
 - **L860** Rolling usage event table/query: `FROM usage_events`
 - **L875** Turn statistics table/query: `FROM usage_turns AS t`
+=======
+- **L353** Daily quota persistence: `def record_usage(`
+- **L375** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L387** Daily quota table/query: `usage_daily.requests_limit`
+- **L391** Daily quota table/query: `usage_daily.requests_remaining`
+- **L395** Daily quota table/query: `usage_daily.requests_reset`
+- **L399** Daily quota table/query: `usage_daily.tokens_limit`
+- **L401** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L405** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L416** Rolling request event persistence: `def record_provider_request(`
+- **L430** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L450** Daily quota table/query: `FROM usage_daily`
+- **L460** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L479** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L504** Daily quota table/query: `FROM usage_daily AS u`
+- **L522** Rolling usage event table/query: `FROM usage_events`
+- **L529** Rolling usage event table/query: `FROM usage_events`
+- **L541** Rolling usage event table/query: `FROM usage_events`
+- **L719** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L725** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L736** Turn statistics aggregation: `def get_turn_usage():`
+- **L757** Rolling usage event table/query: `FROM usage_events`
+- **L772** Turn statistics table/query: `FROM usage_turns AS t`
+>>>>>>> Stashed changes
 
 ### Usage styling â `static/style.css`
 
@@ -107,6 +169,7 @@
 - **L1553** Responsive breakpoint: `@media (max-width: 600px) {`
 - **L1698** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L1939** Responsive breakpoint: `@media (max-width: 380px) {`
+<<<<<<< Updated upstream
 - **L2304** Page layout: `.usage-page, .tools-page, .files-page {`
 - **L2308** Page heading: `.usage-heading, .tools-heading, .files-heading { max-width: 1160px; margin: 0 auto 28px; }`
 - **L2309** Page heading: `.usage-heading h1, .tools-heading h1, .files-heading h1 {`
@@ -122,6 +185,8 @@
 - **L2579** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L2643** Responsive breakpoint: `@media (max-width: 390px) {`
 - **L2649** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
+=======
+>>>>>>> Stashed changes
 
 ## Current redesign targets
 

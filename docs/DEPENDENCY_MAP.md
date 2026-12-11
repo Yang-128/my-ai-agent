@@ -48,18 +48,12 @@
 ### `chat.py`
 
 - `app`
-<<<<<<< Updated upstream
 - `apps`
-=======
->>>>>>> Stashed changes
 - `calendar_approval`
 - `gmail_approval`
 - `gmail_digest`
 - `intent_assessment`
-<<<<<<< Updated upstream
 - `preferences`
-=======
->>>>>>> Stashed changes
 - `providers`
 - `school_timetable`
 - `storage`
@@ -223,15 +217,12 @@
 
 - `mcp_client`
 
-<<<<<<< Updated upstream
 ### `tests/test_apps.py`
 
 - `app`
 - `apps`
 - `tools`
 
-=======
->>>>>>> Stashed changes
 ### `tests/test_calculations.py`
 
 - `calculations`
@@ -331,14 +322,11 @@
 - `chat`
 - `intent_assessment`
 
-<<<<<<< Updated upstream
 ### `tests/test_preferences.py`
 
 - `preferences`
 - `storage`
 
-=======
->>>>>>> Stashed changes
 ### `tests/test_project_memory_ui.py`
 
 - No imports of other local Python modules detected.
@@ -393,14 +381,11 @@
 
 - `chat`
 
-<<<<<<< Updated upstream
 ### `tests/test_workflows.py`
 
 - `storage`
 - `workflows`
 
-=======
->>>>>>> Stashed changes
 ### `tests/test_workplace_memory.py`
 
 - `workplace_memory`
@@ -424,13 +409,10 @@
 
 - No imports of other local Python modules detected.
 
-<<<<<<< Updated upstream
 ### `workflows.py`
 
 - `apps`
 
-=======
->>>>>>> Stashed changes
 ### `workplace_memory.py`
 
 - `storage`

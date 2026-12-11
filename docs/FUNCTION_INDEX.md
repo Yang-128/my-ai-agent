@@ -16,7 +16,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-<<<<<<< Updated upstream
 | 102 | constant | `BASE_DIR` |
 | 114 | async function | `service_worker` |
 | 129 | function | `record_execution_approval` |
@@ -94,54 +93,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 114 | function | `capability_requires_approval` |
 | 118 | function | `get_app_catalog` |
 | 156 | function | `get_app_owned_tool_definitions` |
-=======
-| 71 | constant | `BASE_DIR` |
-| 83 | async function | `service_worker` |
-| 98 | function | `record_execution_approval` |
-| 117 | async function | `home` |
-| 127 | constant | `FILE_BROWSER_ROOT` |
-| 128 | constant | `DOCUMENTS_ROOT` |
-| 131 | constant | `FILE_BROWSER_EXCLUDED_DIRS` |
-| 136 | constant | `FILE_BROWSER_MAX_SIZE` |
-| 139 | function | `resolve_browser_path` |
-| 159 | function | `resolve_documents_path` |
-| 170 | function | `browse_documents` |
-| 207 | function | `download_document` |
-| 218 | function | `preview_pdf` |
-| 230 | function | `read_document_content` |
-| 340 | function | `browse_files` |
-| 382 | function | `read_browser_file` |
-| 408 | async function | `health` |
-| 413 | function | `conversations` |
-| 418 | function | `new_conversation` |
-| 424 | function | `conversation_detail` |
-| 434 | function | `check_free_models` |
-| 448 | function | `check_free_providers` |
-| 456 | function | `require_local_provider_request` |
-| 479 | function | `connect_provider` |
-| 515 | function | `disconnect_provider` |
-| 534 | function | `export_provider_configuration` |
-| 542 | function | `import_provider_configuration` |
-| 552 | function | `provider_status` |
-| 576 | function | `tools_status` |
-| 593 | function | `tools_server_status` |
-| 610 | function | `run_tool` |
-| 626 | function | `daily_usage` |
-| 632 | function | `refresh_openrouter_usage` |
-| 646 | function | `refresh_usage` |
-| 707 | function | `_int_header` |
-| 716 | function | `google_calendar_connection_status` |
-| 720 | function | `_calendar_signin_cookie` |
-| 727 | function | `connect_additional_calendar_account` |
-| 742 | function | `google_calendar_connect` |
-| 750 | function | `google_calendar_callback` |
-| 791 | function | `google_calendar_approve_event` |
-| 996 | function | `google_gmail_connection_status` |
-| 1001 | function | `google_gmail_available_attachments` |
-| 1029 | function | `google_tasks_approve` |
-| 1087 | function | `google_gmail_approve_message` |
-| 1154 | function | `google_calendar_disconnect` |
->>>>>>> Stashed changes
 
 ### `calculations.py`
 
@@ -173,7 +124,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-<<<<<<< Updated upstream
 | 60 | function | `_is_paid_coding_only_model` |
 | 65 | function | `_reject_paid_coding_model` |
 | 74 | function | `_build_execution_messages` |
@@ -192,26 +142,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 800 | function | `chat.generate.progress` |
 | 2063 | function | `execution_status` |
 | 2071 | function | `latest_conversation_execution` |
-=======
-| 48 | function | `_is_paid_coding_only_model` |
-| 53 | function | `_reject_paid_coding_model` |
-| 62 | function | `_build_execution_messages` |
-| 84 | function | `claims_task_proposal` |
-| 94 | function | `execute_chat_tool` |
-| 142 | function | `format_provider_error` |
-| 183 | class | `ChatRequest` |
-| 195 | function | `validate_images` |
-| 242 | function | `_int_header` |
-| 250 | function | `save_provider_headers` |
-| 262 | function | `ai_decide_extensions` |
-| 532 | class | `ExtensionDecisionRequest` |
-| 540 | function | `decide_extensions` |
-| 571 | function | `chat` |
-| 731 | function | `chat.generate` |
-| 739 | function | `chat.generate.progress` |
-| 1946 | function | `execution_status` |
-| 1954 | function | `latest_conversation_execution` |
->>>>>>> Stashed changes
 
 ### `coding_agent.py`
 
@@ -511,7 +441,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | Line | Kind | Symbol |
 |---:|---|---|
 | 13 | constant | `_SYSTEM_PROMPT` |
-<<<<<<< Updated upstream
 | 43 | constant | `_CANCEL_RE` |
 | 52 | constant | `_NEW_TASK_RE` |
 | 65 | constant | `_FORMAT_QUESTION_RE` |
@@ -533,29 +462,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 374 | function | `_parse_json_object` |
 | 387 | function | `_validated_options` |
 | 413 | function | `assess_intent_with_model` |
-=======
-| 38 | constant | `_CANCEL_RE` |
-| 47 | constant | `_NEW_TASK_RE` |
-| 60 | constant | `_FORMAT_QUESTION_RE` |
-| 65 | constant | `_FORMAT_ANSWER_RE` |
-| 72 | function | `_result` |
-| 89 | function | `_message` |
-| 101 | function | `_serialized_options` |
-| 116 | function | `_pending_question_text` |
-| 123 | function | `_is_single_pending_question` |
-| 148 | function | `_is_contextual_format_answer` |
-| 155 | function | `_is_binary_question` |
-| 186 | function | `_is_question_compatible_single_token` |
-| 221 | function | `_is_unambiguous_answer_fragment` |
-| 247 | function | `_clarification_answer_context` |
-| 255 | function | `_is_new_task_or_cancel` |
-| 265 | function | `_pending_clarification` |
-| 325 | function | `assess_intent` |
-| 356 | function | `_assessment_history` |
-| 369 | function | `_parse_json_object` |
-| 382 | function | `_validated_options` |
-| 408 | function | `assess_intent_with_model` |
->>>>>>> Stashed changes
 
 ### `mcp_client.py`
 
@@ -606,7 +512,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 898 | function | `mac_create_document` |
 | 1111 | function | `web_search` |
 | 1117 | function | `web_fetch` |
-<<<<<<< Updated upstream
 
 ### `preferences.py`
 
@@ -622,8 +527,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 50 | function | `load_preferences` |
 | 62 | function | `save_preferences` |
 | 88 | function | `reset_preferences` |
-=======
->>>>>>> Stashed changes
 
 ### `provider_configuration.py`
 
@@ -692,7 +595,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-<<<<<<< Updated upstream
 | 6 | function | `model_display_name` |
 | 45 | constant | `PAID_CODING_ONLY_MODEL_IDS` |
 | 48 | function | `canonical_model_identity` |
@@ -724,32 +626,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 442 | function | `is_supported_chat_model` |
 | 462 | function | `discover_free_models` |
 | 493 | function | `get_available_models` |
-=======
-| 5 | function | `model_display_name` |
-| 44 | constant | `PAID_CODING_ONLY_MODEL_IDS` |
-| 47 | function | `canonical_model_identity` |
-| 58 | function | `is_paid_coding_only_model` |
-| 62 | constant | `PROVIDERS` |
-| 109 | constant | `EXTERNAL_CONNECTIONS` |
-| 129 | constant | `SESSION_PROVIDER_KEYS` |
-| 130 | constant | `SESSION_PROVIDER_VALIDATION` |
-| 134 | function | `credential_status` |
-| 183 | function | `provider_key` |
-| 201 | function | `is_listed_free_chat` |
-| 210 | function | `external_free_models` |
-| 222 | function | `provider_preference` |
-| 226 | function | `provider_enabled` |
-| 230 | function | `get_provider_client` |
-| 257 | function | `get_provider_model` |
-| 273 | function | `free_chat_models` |
-| 300 | constant | `FREE_TIER_PAGES` |
-| 307 | function | `public_catalog` |
-| 313 | function | `free_plan_ids` |
-| 335 | function | `rank_models` |
-| 338 | function | `rank_models.order` |
-| 347 | function | `discover_free_models` |
-| 366 | function | `get_available_models` |
->>>>>>> Stashed changes
 
 ### `runtime.py`
 
@@ -796,7 +672,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 26 | function | `git_output` |
 | 33 | function | `safe_path` |
 | 41 | function | `file_purpose` |
-<<<<<<< Updated upstream
 | 166 | function | `inventory` |
 | 199 | function | `python_symbols` |
 | 207 | function | `python_symbols.walk` |
@@ -811,22 +686,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 396 | function | `generate_feature_code_map.read_lines` |
 | 403 | function | `generate_feature_code_map.section` |
 | 499 | function | `main` |
-=======
-| 147 | function | `inventory` |
-| 180 | function | `python_symbols` |
-| 188 | function | `python_symbols.walk` |
-| 211 | function | `js_symbols` |
-| 246 | function | `rust_symbols` |
-| 279 | function | `imports` |
-| 293 | function | `javascript_imports` |
-| 309 | function | `rust_imports` |
-| 318 | function | `frontend_external_assets` |
-| 325 | function | `declared_dependencies` |
-| 354 | function | `generate_feature_code_map` |
-| 377 | function | `generate_feature_code_map.read_lines` |
-| 384 | function | `generate_feature_code_map.section` |
-| 480 | function | `main` |
->>>>>>> Stashed changes
 
 ### `scripts/smoke_coding_sandbox.py`
 
@@ -847,7 +706,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `get_gemini_limits` |
 | 73 | function | `get_default_gemini_rpd` |
 | 78 | function | `init_db` |
-<<<<<<< Updated upstream
 | 313 | function | `create_conversation` |
 | 328 | function | `list_conversations` |
 | 352 | function | `get_conversation` |
@@ -881,26 +739,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1329 | function | `resolve_execution_approval` |
 | 1374 | function | `get_execution` |
 | 1398 | function | `get_latest_execution` |
-=======
-| 232 | function | `create_conversation` |
-| 247 | function | `list_conversations` |
-| 257 | function | `get_conversation` |
-| 293 | function | `save_message` |
-| 333 | function | `parse_reset_seconds` |
-| 353 | function | `record_usage` |
-| 416 | function | `record_provider_request` |
-| 479 | function | `get_daily_usage` |
-| 719 | function | `record_turn_usage` |
-| 736 | function | `get_turn_usage` |
-| 785 | function | `get_tool_settings` |
-| 794 | function | `set_tools_enabled` |
-| 807 | function | `set_tool_enabled` |
-| 812 | function | `start_execution` |
-| 825 | function | `append_execution_event` |
-| 868 | function | `resolve_execution_approval` |
-| 913 | function | `get_execution` |
-| 937 | function | `get_latest_execution` |
->>>>>>> Stashed changes
 
 ### `task_approval.py`
 
@@ -941,7 +779,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 274 | function | `DockerWorkspace.snapshot` |
 | 277 | function | `DockerWorkspace.close` |
 | 288 | function | `DockerWorkspace.__exit__` |
-<<<<<<< Updated upstream
 
 ### `tests/test_apps.py`
 
@@ -952,8 +789,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 49 | function | `AppRegistryTests.test_unknown_tools_are_not_implicitly_workflow_safe` |
 | 62 | function | `AppRegistryTests.test_apps_endpoint_exposes_registered_app_and_capability_metadata` |
 | 82 | function | `AppRegistryTests.test_app_owned_writing_capabilities_are_registered_and_executable` |
-=======
->>>>>>> Stashed changes
 
 ### `tests/test_calculations.py`
 
@@ -1147,143 +982,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 11 | function | `CodingRouteTests.test_cancelled_run_returns_its_saved_checkpoint_id` |
 | 17 | function | `CodingRouteTests.test_cancelled_run_returns_its_saved_checkpoint_id.cancel_after_checkpoint` |
 
-### `tests/test_chat_intent_assessment.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 7 | class | `ChatIntentAssessmentIntegrationTests` |
-| 8 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
-| 17 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
-| 31 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
-| 54 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
-| 91 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
-| 151 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
-| 185 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
-
-### `tests/test_chat_paid_model_boundary.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 8 | class | `PaidModelBoundaryTests` |
-| 9 | function | `PaidModelBoundaryTests.test_ordinary_chat_rejects_hydrogen_before_provider_dispatch` |
-| 26 | function | `PaidModelBoundaryTests.test_ordinary_chat_rejects_models_api_name_for_hydrogen` |
-| 43 | function | `PaidModelBoundaryTests.test_ordinary_chat_rejects_openrouter_hydrogen_alias_before_dispatch` |
-| 62 | function | `PaidModelBoundaryTests.test_ordinary_chat_rejects_namespaced_and_routed_hydrogen_alias` |
-| 79 | function | `PaidModelBoundaryTests.test_extension_assessment_rejects_openrouter_hydrogen_alias_before_tools` |
-| 95 | function | `PaidModelBoundaryTests.test_extension_assessment_rejects_hydrogen_without_provider_call` |
-
-### `tests/test_coding_agent.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 13 | class | `FakeWorkspace` |
-| 14 | function | `FakeWorkspace.__init__` |
-| 18 | function | `FakeWorkspace.__enter__` |
-| 21 | function | `FakeWorkspace.__exit__` |
-| 24 | function | `FakeWorkspace.action` |
-| 32 | function | `FakeWorkspace.command` |
-| 36 | function | `FakeWorkspace.snapshot` |
-| 40 | function | `completion` |
-| 50 | class | `CodingTests` |
-| 51 | function | `CodingTests.test_issue_directions_and_coverage` |
-| 66 | function | `CodingTests.test_passing_checks_do_not_complete_unreported_issue_plan` |
-| 82 | function | `CodingTests.test_dedicated_tools_and_scoped_search` |
-| 98 | function | `CodingTests.test_context_compacts_complete_tool_turns` |
-| 109 | function | `CodingTests.test_unsupported_provider_error_is_sanitized` |
-| 114 | function | `CodingTests.test_false_completion_does_not_survive_checkpoint` |
-| 136 | function | `CodingTests.test_source_allowlist` |
-| 146 | function | `CodingTests.test_host_diff` |
-| 151 | function | `CodingTests.test_protected_operations` |
-| 158 | function | `CodingTests.test_flash_lite_issue_to_patch` |
-| 184 | function | `CodingTests.test_rate_limit_retry_keeps_edits_and_does_not_replay_tools` |
-| 210 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
-| 231 | function | `CodingTests.test_retry_delay_is_bounded` |
-| 237 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
-| 256 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
-
-### `tests/test_coding_chain.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 13 | constant | `BASE` |
-| 15 | constant | `REV` |
-| 16 | constant | `FIRST` |
-| 17 | constant | `SECOND` |
-| 20 | class | `CodingChainTests` |
-| 21 | function | `CodingChainTests.setUp` |
-| 27 | function | `CodingChainTests.stage` |
-| 44 | function | `CodingChainTests.run_fixture` |
-| 50 | function | `CodingChainTests.test_handoff_across_providers` |
-| 59 | function | `CodingChainTests.test_resume_after_restart` |
-| 70 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
-| 77 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
-| 83 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
-| 88 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
-| 107 | function | `CodingChainTests.test_protected_checkpoint_paths` |
-
-### `tests/test_coding_external.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 12 | class | `FakeWorkspace` |
-| 15 | function | `FakeWorkspace.__init__` |
-| 18 | function | `FakeWorkspace.__enter__` |
-| 21 | function | `FakeWorkspace.__exit__` |
-| 24 | function | `FakeWorkspace.snapshot` |
-| 27 | function | `FakeWorkspace.command` |
-| 32 | class | `ExternalDevelopmentTests` |
-| 33 | function | `ExternalDevelopmentTests.setUp` |
-| 43 | function | `ExternalDevelopmentTests.export` |
-| 46 | function | `ExternalDevelopmentTests.response` |
-| 51 | function | `ExternalDevelopmentTests.submit` |
-| 55 | function | `ExternalDevelopmentTests.test_handoff_preserves_latest_workspace_and_failed_checks` |
-| 76 | function | `ExternalDevelopmentTests.test_switching_provider_invalidates_prior_prompt` |
-| 87 | function | `ExternalDevelopmentTests.test_protected_paths_and_atomic_validation` |
-| 100 | function | `ExternalDevelopmentTests.test_blocked_response_becomes_handoff` |
-| 108 | function | `ExternalDevelopmentTests.test_base_commit_mismatch_rejected` |
-| 114 | function | `ExternalDevelopmentTests.test_new_file_included_on_next_export` |
-| 122 | function | `ExternalDevelopmentTests.test_automatic_scope_uses_handoff_and_live_dependencies` |
-| 141 | function | `ExternalDevelopmentTests.test_automatic_scope_reports_files_omitted_by_budget` |
-| 151 | function | `ExternalDevelopmentTests.test_manual_selection_remains_exact` |
-| 159 | function | `ExternalDevelopmentTests.test_updated_coordinator_pins_original_session_base` |
-| 170 | function | `ExternalDevelopmentTests.test_compact_profile_uses_exact_relevant_excerpts` |
-| 189 | function | `ExternalDevelopmentTests.test_excerpt_import_rejects_hidden_code_and_accepts_ordered_edits` |
-| 202 | function | `ExternalDevelopmentTests.test_compact_failed_checks_prioritize_traceback_files` |
-| 219 | function | `ExternalDevelopmentTests.test_blocked_handoff_prioritizes_missing_files_automatically` |
-| 229 | function | `ExternalDevelopmentTests.test_compact_js_handoff_exports_named_functions_not_deferred_work` |
-| 268 | function | `ExternalDevelopmentTests.test_feature_scope_prioritizes_unfinished_frontend_after_passing_checks` |
-| 297 | function | `ExternalDevelopmentTests.test_feature_scope_still_prioritizes_failed_checks` |
-| 305 | function | `ExternalDevelopmentTests.test_response_validation_reports_specific_schema_errors` |
-| 324 | function | `ExternalDevelopmentTests.test_long_summary_preserved_across_external_rounds` |
-| 335 | function | `ExternalDevelopmentTests.test_external_roadmap_persists_reported_coverage_and_legacy_import` |
-| 359 | function | `ExternalDevelopmentTests.test_external_roadmap_rejects_unknown_ids_before_saving` |
-| 368 | function | `ExternalDevelopmentTests.test_saved_patch_reconstructs_latest_diff_without_invalidating_export` |
-| 384 | function | `ExternalDevelopmentTests.test_blocked_task_does_not_prevent_independent_edits` |
-| 394 | function | `ExternalDevelopmentTests.test_json_fence_and_duplicate_keys` |
-
-### `tests/test_coding_hydrogen_selection.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 13 | constant | `HYDROGEN` |
-| 21 | class | `GeminiHydrogenSelectionTests` |
-| 25 | function | `GeminiHydrogenSelectionTests.test_hydrogen_is_a_paid_candidate_not_a_free_candidate` |
-| 34 | function | `GeminiHydrogenSelectionTests.test_provider_qualified_hydrogen_is_never_a_free_candidate` |
-| 49 | function | `GeminiHydrogenSelectionTests.test_authorize_rejects_provider_qualified_hydrogen_alias` |
-| 56 | function | `GeminiHydrogenSelectionTests.test_run_chain_rejects_hydrogen_alias_before_source_or_validation` |
-| 71 | function | `GeminiHydrogenSelectionTests.test_coding_start_rejects_provider_qualified_hydrogen_alias` |
-| 90 | function | `GeminiHydrogenSelectionTests.test_hydrogen_requires_explicit_paid_approval` |
-| 97 | function | `GeminiHydrogenSelectionTests.test_hydrogen_is_authorized_only_when_paid_route_is_enabled` |
-| 101 | function | `GeminiHydrogenSelectionTests.test_hydrogen_requires_current_model_availability` |
-
-### `tests/test_coding_routes.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 10 | class | `CodingRouteTests` |
-| 11 | function | `CodingRouteTests.test_cancelled_run_returns_its_saved_checkpoint_id` |
-| 17 | function | `CodingRouteTests.test_cancelled_run_returns_its_saved_checkpoint_id.cancel_after_checkpoint` |
-
 ### `tests/test_document_generation.py`
 
 | Line | Kind | Symbol |
@@ -1333,15 +1031,10 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-<<<<<<< Updated upstream
 | 9 | class | `GeminiHydrogenProviderTests` |
 | 13 | function | `GeminiHydrogenProviderTests.test_hydrogen_is_hidden_by_default_and_explicitly_discoverable` |
 | 24 | class | `GeminiHydrogenProviderTests.test_hydrogen_is_hidden_by_default_and_explicitly_discoverable.CompatibilityPage` |
 | 25 | function | `GeminiHydrogenProviderTests.test_hydrogen_is_hidden_by_default_and_explicitly_discoverable.CompatibilityPage.auto_paging_iter` |
-=======
-| 8 | class | `GeminiHydrogenProviderTests` |
-| 12 | function | `GeminiHydrogenProviderTests.test_hydrogen_is_hidden_by_default_and_explicitly_discoverable` |
->>>>>>> Stashed changes
 
 ### `tests/test_github_coding.py`
 
@@ -1432,11 +1125,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 381 | function | `ModelAssessmentTests.test_low_confidence_clarification_proceeds` |
 | 390 | function | `ModelAssessmentTests.test_malformed_response_raises_for_caller_fail_open_boundary` |
 | 395 | function | `ModelAssessmentTests.test_invalid_multiple_questions_are_rejected` |
-<<<<<<< Updated upstream
 | 407 | function | `ModelAssessmentTests.test_model_assessment_returns_concise_conversation_title` |
 | 418 | function | `ModelAssessmentTests.test_invalid_model_title_is_ignored_without_failing_assessment` |
-=======
->>>>>>> Stashed changes
 
 ### `tests/test_intent_recovery_review_regressions.py`
 
@@ -1457,7 +1147,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 166 | class | `DocumentRetryRegressionTests` |
 | 167 | function | `DocumentRetryRegressionTests.test_unsaved_retry_document_is_attached_to_execution_history` |
 
-<<<<<<< Updated upstream
 ### `tests/test_preferences.py`
 
 | Line | Kind | Symbol |
@@ -1470,8 +1159,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 54 | function | `PreferencesTests.test_unknown_fields_and_values_are_rejected` |
 | 63 | function | `PreferencesTests.test_stale_tab_cannot_overwrite_a_newer_preference` |
 
-=======
->>>>>>> Stashed changes
 ### `tests/test_project_memory_ui.py`
 
 | Line | Kind | Symbol |
@@ -1597,19 +1284,12 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 9 | class | `ConversationTests` |
 | 10 | function | `ConversationTests.setUp` |
 | 18 | function | `ConversationTests.test_saved_conversation_retains_title_and_message_order` |
-<<<<<<< Updated upstream
 | 32 | function | `ConversationTests.test_legacy_opening_prompts_migrate_to_concise_titles` |
 | 50 | function | `ConversationTests.test_model_summary_updates_conversation_title` |
 | 62 | function | `ConversationTests.test_list_history_removes_only_empty_refresh_placeholders` |
 | 72 | function | `ConversationTests.test_document_attachment_persists_privately_across_conversation_reads` |
 | 90 | function | `ConversationTests.test_unknown_conversation` |
 | 93 | function | `ConversationTests.test_usage_distinguishes_reference_api_and_unknown_limits` |
-=======
-| 32 | function | `ConversationTests.test_full_titles_and_legacy_title_recovery` |
-| 49 | function | `ConversationTests.test_document_attachment_persists_privately_across_conversation_reads` |
-| 67 | function | `ConversationTests.test_unknown_conversation` |
-| 70 | function | `ConversationTests.test_usage_distinguishes_reference_api_and_unknown_limits` |
->>>>>>> Stashed changes
 
 ### `tests/test_storage_project_memory.py`
 
@@ -1667,7 +1347,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 124 | function | `ToolRoutingTests.test_gmail_send_routing` |
 | 135 | function | `ToolRoutingTests.test_no_available_tools` |
 
-<<<<<<< Updated upstream
 ### `tests/test_workflows.py`
 
 | Line | Kind | Symbol |
@@ -1682,8 +1361,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 123 | function | `WorkflowDefinitionTests.test_referenced_optional_parameters_are_rejected` |
 | 130 | function | `WorkflowDefinitionTests.test_workflow_persistence_uses_revision_and_tracks_approval_resume` |
 
-=======
->>>>>>> Stashed changes
 ### `tests/test_workplace_memory.py`
 
 | Line | Kind | Symbol |
@@ -1754,7 +1431,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1936 | function | `WorkplaceMemorySecurityTests.test_redacts_prefixed_yaml_credential_keys` |
 | 1969 | function | `WorkplaceMemorySecurityTests.test_prefixed_yaml_credential_keys_never_reach_retrieval` |
 | 2010 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_text_does_not_redact_unrelated_anchor` |
-<<<<<<< Updated upstream
 | 2028 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_fail_closed` |
 | 2044 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_never_reach_retrieval` |
 | 2069 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_explicit_credential_key` |
@@ -1774,8 +1450,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2471 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
 | 2619 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
 | 2752 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
-=======
->>>>>>> Stashed changes
 
 ### `tool_loading.py`
 
@@ -1813,7 +1487,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 88 | function | `_download` |
 | 123 | function | `fetch_webpage` |
 
-<<<<<<< Updated upstream
 ### `workflows.py`
 
 | Line | Kind | Symbol |
@@ -1836,13 +1509,10 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 331 | function | `build_workflow_prompt` |
 | 332 | function | `build_workflow_prompt.replace_reference` |
 
-=======
->>>>>>> Stashed changes
 ### `workplace_memory.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-<<<<<<< Updated upstream
 | 6 | constant | `PROJECT_KEY` |
 | 8 | constant | `_CREDENTIAL_SEPARATOR` |
 | 9 | constant | `_CREDENTIAL_NAMES` |
@@ -1905,50 +1575,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2392 | function | `_redact` |
 | 2401 | function | `_snippet` |
 | 2419 | function | `search_project_memory` |
-=======
-| 5 | constant | `PROJECT_KEY` |
-| 7 | constant | `_CREDENTIAL_NAMES` |
-| 17 | constant | `_CREDENTIAL_KEY_PATTERN` |
-| 25 | constant | `_YAML_CREDENTIAL_KEY` |
-| 28 | function | `_yaml_split_line` |
-| 40 | function | `_yaml_strip_comment` |
-| 66 | function | `_yaml_skip_node_properties` |
-| 100 | function | `_yaml_quoted_key_end` |
-| 124 | function | `_yaml_decode_double_quoted` |
-| 191 | function | `_yaml_parse_mapping_entry` |
-| 240 | function | `_yaml_parse_explicit_key` |
-| 263 | function | `_yaml_sequence_payload` |
-| 278 | function | `_yaml_block_scalar_indent` |
-| 293 | function | `_yaml_is_block_scalar` |
-| 302 | function | `_yaml_leading_spaces` |
-| 306 | function | `_yaml_indentation_for_parent` |
-| 315 | function | `_yaml_has_leading_tab` |
-| 320 | function | `_yaml_has_malformed_verbatim_tag` |
-| 328 | function | `_yaml_empty_value` |
-| 333 | function | `_yaml_is_node_property_line` |
-| 342 | function | `_yaml_find_continuation_block_scalar` |
-| 398 | function | `_yaml_find_malformed_continuation_header` |
-| 438 | function | `_yaml_indented_subtree_end` |
-| 469 | function | `_yaml_scalar_end` |
-| 522 | function | `_yaml_redacted_header` |
-| 527 | function | `_yaml_redact_continuation_scalar` |
-| 591 | function | `_yaml_redact_credential_value` |
-| 626 | function | `_yaml_node_anchor_names` |
-| 667 | function | `_yaml_alias_name` |
-| 676 | function | `_yaml_continuation_anchor_names` |
-| 696 | function | `_yaml_scan_indicator_names` |
-| 753 | function | `_yaml_anchor_names_in_text` |
-| 757 | function | `_yaml_alias_names_in_text` |
-| 761 | function | `_yaml_flow_collection_end` |
-| 833 | function | `_yaml_credential_value_end` |
-| 896 | function | `_yaml_collect_credential_aliases` |
-| 901 | function | `_yaml_collect_credential_aliases.collect_value` |
-| 973 | function | `_redact_yaml_block_scalars` |
-| 1150 | constant | `SECRET_PATTERNS` |
-| 1180 | function | `_redact` |
-| 1189 | function | `_snippet` |
-| 1207 | function | `search_project_memory` |
->>>>>>> Stashed changes
 
 ## JavaScript
 
@@ -1961,7 +1587,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 22 | constant | `MAX_IMAGE_SIZE` |
 | 24 | function | `renderImagePreview` |
 | 79 | function | `fileToDataUrl` |
-<<<<<<< Updated upstream
 | 89 | function | `groupTools` |
 | 129 | function | `openModelDiscovery` |
 | 182 | function | `credentialLabel` |
@@ -2049,75 +1674,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 3642 | function | `showFiles` |
 | 3665 | function | `refreshGoogleCalendarStatus` |
 | 3688 | function | `refreshGoogleGmailStatus` |
-=======
-| 89 | function | `capability` |
-| 102 | function | `groupTools` |
-| 138 | function | `openModelDiscovery` |
-| 191 | function | `credentialLabel` |
-| 238 | function | `getSelectedModelInfo` |
-| 252 | function | `renderDiscoveredModels` |
-| 254 | function | `score` |
-| 314 | function | `checkCatalog` |
-| 354 | function | `populateModelSelector` |
-| 384 | function | `updateModelDisplay` |
-| 395 | function | `providerDisplayName` |
-| 399 | function | `rebuildProviderPicker` |
-| 431 | function | `configurationRequest` |
-| 456 | function | `showProviderManagerTab` |
-| 487 | function | `openProviderSetup` |
-| 534 | function | `openProviderManagement` |
-| 600 | function | `applyProviderConfiguration` |
-| 685 | function | `selectProvider` |
-| 703 | function | `findProviders` |
-| 768 | function | `refreshProviderStatus` |
-| 827 | function | `scrollToBottom` |
-| 832 | function | `renderTaskApprovalCard` |
-| 847 | function | `addDetail` |
-| 855 | function | `display` |
-| 890 | function | `decide` |
-| 921 | function | `renderMessageContent` |
-| 988 | constant | `CALENDAR_TIME_ZONE` |
-| 990 | function | `getCalendarDateParts` |
-| 1005 | function | `formatDate` |
-| 1026 | function | `toDateTimeLocal` |
-| 1135 | function | `getDateAndTime` |
-| 1171 | function | `makeTimePicker` |
-| 1175 | function | `makeSelect` |
-| 1285 | function | `updateWeekdayVisibility` |
-| 1335 | function | `updateTimeVisibility` |
-| 1354 | function | `refreshDetails` |
-| 1444 | function | `decide` |
-| 1467 | function | `markInvalid` |
-| 1626 | function | `addField` |
-| 1670 | function | `renderAttachments` |
-| 1739 | function | `decide` |
-| 1785 | function | `addMessage` |
-| 1829 | function | `refreshHistory` |
-| 1852 | function | `openConversation` |
-| 1889 | function | `newChat` |
-| 1914 | function | `updateExecutionProgress` |
-| 1930 | function | `pollExecutionProgress` |
-| 1958 | function | `restoreExecutionProgress` |
-| 2001 | function | `sendMessage` |
-| 2150 | function | `useSuggestion` |
-| 2154 | function | `initialize` |
-| 2183 | function | `showUsage` |
-| 2198 | function | `showChat` |
-| 2213 | function | `updateResetCountdowns` |
-| 2257 | function | `refreshUsage` |
-| 2327 | function | `isDailyLimitReached` |
-| 2340 | function | `hasKnownDailyLimit` |
-| 2447 | function | `quotaText` |
-| 2591 | function | `refreshTools` |
-| 2781 | function | `showTools` |
-| 2803 | function | `loadFiles` |
-| 2868 | function | `formatFileSize` |
-| 2875 | function | `renderDocumentLayout` |
-| 2913 | function | `previewFile` |
-| 2988 | function | `showFiles` |
-| 3011 | function | `refreshGoogleCalendarStatus` |
-| 3034 | function | `refreshGoogleGmailStatus` |
->>>>>>> Stashed changes
 
 ### `static/coding.js`
 

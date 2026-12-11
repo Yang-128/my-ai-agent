@@ -372,7 +372,6 @@ Add dated entries for meaningful architecture, documentation, validation and mai
   alias, and comment fixtures passed redacted parsing. Five generic prefixed
   assignment probes passed. Python compilation passed.
 - No commit, push, rebase, or merge was performed.
-<<<<<<< Updated upstream
 
 ## 2026-12-07 — PR #155 B2-01 explicit-key and anchor-scope hardening
 
@@ -451,5 +450,3 @@ Add dated entries for meaningful architecture, documentation, validation and mai
 - Preserved the vanilla JavaScript frontend, all existing coding-page DOM IDs, backend routes, provider configuration, chat orchestration, persistence, and approval behavior. No new runtime dependencies or static assets were introduced.
 - Kept the main page at 340 lines and appended the visual layer to the existing stylesheet so existing generated feature-map line references remain stable; no generated repository indexes were changed.
 - Validation performed: verified all 49 existing coding-page DOM IDs remain present, and verified the main HTML line count is unchanged. A browser-based visual check and the repository test suite were not available in this remote editing environment; CI verification is pending.
-=======
->>>>>>> Stashed changes

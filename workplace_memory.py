@@ -7,7 +7,6 @@ PROJECT_KEY = "my-ai-agent"
 
 _CREDENTIAL_SEPARATOR = r"[_.\s-]*"
 _CREDENTIAL_NAMES = (
-<<<<<<< Updated upstream
     rf"api{_CREDENTIAL_SEPARATOR}key|api{_CREDENTIAL_SEPARATOR}token|"
     rf"access{_CREDENTIAL_SEPARATOR}token|refresh{_CREDENTIAL_SEPARATOR}token|"
     rf"client{_CREDENTIAL_SEPARATOR}secret|private{_CREDENTIAL_SEPARATOR}key|"
@@ -25,19 +24,6 @@ _CREDENTIAL_NAMES = (
 _CREDENTIAL_KEY_PATTERN = (
     r"(?:(?!(?:not|no|non)[_.\s-])[A-Za-z0-9]+[_.\s-]+)*(?:" +
     _CREDENTIAL_NAMES + r")"
-=======
-    r"api[_-]?key|api[_-]?token|access[_-]?token|refresh[_-]?token|client[_-]?secret|"
-    r"private[_-]?key|password|passwd|authorization|auth[_-]?token|"
-    r"secret[_-]?key|session[_-]?token|id[_-]?token|"
-    r"aws[_-]?secret[_-]?access[_-]?key|aws[_-]?session[_-]?token|"
-    r"aws[_-]?access[_-]?key[_-]?id"
-)
-
-# Recognize compound credential names such as openai_api_key, google_api_key,
-# provider_api_key, x-api-key and x-auth-token.
-_CREDENTIAL_KEY_PATTERN = (
-    r"(?:[A-Za-z0-9]+[_-]+)*(?:" + _CREDENTIAL_NAMES + r")"
->>>>>>> Stashed changes
 )
 
 # Credential mapping keys are recognized without parsing arbitrary YAML.
@@ -259,15 +245,10 @@ def _yaml_parse_mapping_entry(rest):
 
 
 
-<<<<<<< Updated upstream
 def _yaml_parse_explicit_key(
     rest, lines=None, start_index=None, parent_indent=None
 ):
     """Parse an explicit YAML key, including folded quoted continuation lines."""
-=======
-def _yaml_parse_explicit_key(rest):
-    """Parse an explicit YAML mapping key, including node properties."""
->>>>>>> Stashed changes
     value = _yaml_strip_comment(rest).strip()
     pos = _yaml_skip_node_properties(value)
     value = value[pos:].strip()
@@ -276,7 +257,6 @@ def _yaml_parse_explicit_key(rest):
         return None
 
     if value[0] in {"'", '"'}:
-<<<<<<< Updated upstream
         assembled = value
         end = _yaml_quoted_key_end(assembled)
 
@@ -306,12 +286,6 @@ def _yaml_parse_explicit_key(rest):
         if end is None or assembled[end:].strip():
             return None
         token = assembled[:end]
-=======
-        end = _yaml_quoted_key_end(value)
-        if end is None or value[end:].strip():
-            return None
-        token = value[:end]
->>>>>>> Stashed changes
         key = (token[1:-1].replace("''", "'")
                if token[0] == "'" else _yaml_decode_double_quoted(token))
         return key
@@ -321,7 +295,6 @@ def _yaml_parse_explicit_key(rest):
     return None
 
 
-<<<<<<< Updated upstream
 def _yaml_explicit_key_is_credential(
     rest, lines=None, start_index=None, parent_indent=None
 ):
@@ -386,8 +359,6 @@ def _yaml_explicit_key_is_credential(
     return False
 
 
-=======
->>>>>>> Stashed changes
 def _yaml_sequence_payload(line):
     """Remove compact sequence prefixes and return the mapping-node column."""
     indent = len(line) - len(line.lstrip(" "))
@@ -595,7 +566,6 @@ def _yaml_indented_subtree_end(lines, start, parent_indent):
 
 
 def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
-<<<<<<< Updated upstream
     """Find a scalar boundary without exposing malformed tails or valid siblings."""
     header_is_sequence_mapping = False
     if body_start:
@@ -609,9 +579,6 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
             and _yaml_parse_mapping_entry(header_rest)
         )
 
-=======
-    """Find the scalar boundary without exposing tab-indented malformed content."""
->>>>>>> Stashed changes
     first_indent = None
     index = body_start
 
@@ -622,7 +589,6 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
             index += 1
             continue
 
-<<<<<<< Updated upstream
         if content.lstrip(" \t").startswith("#"):
             index += 1
             continue
@@ -659,11 +625,6 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
                 )
             )
             return body_start if structural_sibling else len(lines)
-=======
-        indent = _yaml_indentation_for_parent(content, parent_indent)
-        if indent <= parent_indent:
-            return body_start
->>>>>>> Stashed changes
 
         first_indent = indent
         break
@@ -702,7 +663,6 @@ def _yaml_scalar_end(lines, body_start, parent_indent, explicit_indent):
     return end
 
 
-<<<<<<< Updated upstream
 def _yaml_redacted_header(
     content, colon_offset, newline, marker="[REDACTED_YAML_BLOCK]"
 ):
@@ -715,10 +675,6 @@ def _yaml_known_secret_marker(value):
         if replacement.startswith("[REDACTED_") and pattern.search(str(value)):
             return replacement
     return "[REDACTED_YAML_BLOCK]"
-=======
-def _yaml_redacted_header(content, colon_offset, newline):
-    return content[:colon_offset + 1] + ' "[REDACTED_YAML_BLOCK]"' + newline
->>>>>>> Stashed changes
 
 
 
@@ -775,12 +731,9 @@ def _yaml_redact_continuation_scalar(
         node_position = _yaml_skip_node_properties(node_cleaned)
         node_candidate = node_cleaned[node_position:].strip(" \t")
 
-<<<<<<< Updated upstream
         if node_candidate.startswith(("]", "}")):
             return len(lines)
 
-=======
->>>>>>> Stashed changes
         if node_candidate.startswith(("[", "{")):
             return _yaml_flow_collection_end(
                 lines, node_index, node_cleaned
@@ -815,7 +768,6 @@ def _yaml_redact_credential_value(
         if end is not None:
             return end
 
-<<<<<<< Updated upstream
     output.append(
         _yaml_redacted_header(
             content,
@@ -824,9 +776,6 @@ def _yaml_redact_credential_value(
             _yaml_known_secret_marker(value),
         )
     )
-=======
-    output.append(_yaml_redacted_header(content, colon_offset, newline))
->>>>>>> Stashed changes
 
     return _yaml_credential_value_end(
         lines,
@@ -908,13 +857,8 @@ def _yaml_continuation_anchor_names(lines, key_line_index, key_indent):
 
 
 
-<<<<<<< Updated upstream
 def _yaml_scan_indicator_names(value, indicator, with_positions=False):
     """Find YAML indicators outside multiline quoted text and comments."""
-=======
-def _yaml_scan_indicator_names(value, indicator):
-    """Find YAML anchor/alias indicators across lines outside quotes/comments."""
->>>>>>> Stashed changes
     names = []
     quote = None
     index = 0
@@ -960,11 +904,7 @@ def _yaml_scan_indicator_names(value, indicator):
                 while end < len(value) and value[end] not in " \t\r\n,[]{}":
                     end += 1
                 if end > start:
-<<<<<<< Updated upstream
                     names.append((index, value[start:end]) if with_positions else value[start:end])
-=======
-                    names.append(value[start:end])
->>>>>>> Stashed changes
                     index = end
                     continue
 
@@ -982,7 +922,6 @@ def _yaml_alias_names_in_text(value):
     return _yaml_scan_indicator_names(value, "*")
 
 
-<<<<<<< Updated upstream
 def _yaml_anchor_scalar_value(
     content, column, name, lines=None, line_index=None
 ):
@@ -1482,8 +1421,6 @@ def _yaml_apply_flow_redactions(value, spans):
     return value
 
 
-=======
->>>>>>> Stashed changes
 def _yaml_flow_collection_end(lines, line_index, initial_value):
     """Return the end of a flow node; malformed nodes extend to EOF."""
     expected_closers = []
@@ -1564,12 +1501,9 @@ def _yaml_credential_value_end(
     property_position = _yaml_skip_node_properties(cleaned)
     candidate = cleaned[property_position:].strip(" \t")
 
-<<<<<<< Updated upstream
     if candidate.startswith(("]", "}")):
         return len(lines)
 
-=======
->>>>>>> Stashed changes
     if _yaml_is_block_scalar(candidate):
         return _yaml_scalar_end(
             lines,
@@ -1626,7 +1560,6 @@ def _yaml_credential_value_end(
 
 
 def _yaml_collect_credential_aliases(lines):
-<<<<<<< Updated upstream
     """Return exact anchor definitions referenced by credentials and aliased credential keys."""
     credential_anchor_lines = set()
     explicit_credential_key_lines = set()
@@ -2061,17 +1994,12 @@ def _yaml_collect_credential_aliases(lines):
 
     current_anchor_values = {}
     current_document = None
-=======
-    """Collect aliases across complete credential nodes with quote state intact."""
-    aliases = set()
->>>>>>> Stashed changes
     pending = None
 
     def collect_value(index, parent_indent, value):
         end = _yaml_credential_value_end(
             lines, index, parent_indent, value
         )
-<<<<<<< Updated upstream
         end = min(max(end, index + 1), len(lines))
         cleaned = _yaml_strip_comment(value).strip(" \t")
         property_position = _yaml_skip_node_properties(cleaned)
@@ -2113,15 +2041,10 @@ def _yaml_collect_credential_aliases(lines):
                 target_line = history[low - 1][1]
                 if not index <= target_line < end:
                     credential_anchor_lines.add(target_line)
-=======
-        node_text = "".join(lines[index:min(end, len(lines))])
-        aliases.update(_yaml_alias_names_in_text(node_text))
->>>>>>> Stashed changes
 
     for index, original in enumerate(lines):
         content, _ = _yaml_split_line(original)
         parent_indent, rest, _ = _yaml_sequence_payload(content)
-<<<<<<< Updated upstream
         stripped = content.strip(" \t")
 
         if current_document != document_indexes[index]:
@@ -2139,12 +2062,6 @@ def _yaml_collect_credential_aliases(lines):
                 current_anchor_values[name] = scalar
 
         if pending is not None:
-=======
-
-        if pending is not None:
-            stripped = content.strip(" \t")
-
->>>>>>> Stashed changes
             if not stripped or content.lstrip(" \t").startswith("#"):
                 continue
 
@@ -2155,17 +2072,13 @@ def _yaml_collect_credential_aliases(lines):
                 and rest.startswith(":")
                 and (len(rest) == 1 or rest[1] in " \t")
             ):
-<<<<<<< Updated upstream
                 collect_flow_alias_values(index, marker_indent, rest[1:])
-=======
->>>>>>> Stashed changes
                 if pending["credential"]:
                     collect_value(index, marker_indent, rest[1:])
                 pending = None
                 continue
 
             if parent_indent > marker_indent:
-<<<<<<< Updated upstream
                 key = _yaml_parse_explicit_key(
                     rest, lines, index, marker_indent
                 )
@@ -2183,11 +2096,6 @@ def _yaml_collect_credential_aliases(lines):
                     explicit_credential_key_lines.add(
                         pending["line_index"]
                     )
-=======
-                key = _yaml_parse_explicit_key(rest)
-                if key and _YAML_CREDENTIAL_KEY.fullmatch(key):
-                    pending["credential"] = True
->>>>>>> Stashed changes
                 continue
 
             pending = None
@@ -2203,7 +2111,6 @@ def _yaml_collect_credential_aliases(lines):
             key = (
                 inline[0]
                 if inline
-<<<<<<< Updated upstream
                 else _yaml_parse_explicit_key(
                     key_tail, lines, index, parent_indent
                 )
@@ -2223,13 +2130,6 @@ def _yaml_collect_credential_aliases(lines):
 
             if is_credential:
                 explicit_credential_key_lines.add(index)
-=======
-                else _yaml_parse_explicit_key(key_tail)
-            )
-            is_credential = bool(
-                key and _YAML_CREDENTIAL_KEY.fullmatch(key)
-            )
->>>>>>> Stashed changes
 
             if inline and is_credential:
                 collect_value(index, parent_indent, inline[2])
@@ -2237,15 +2137,11 @@ def _yaml_collect_credential_aliases(lines):
                 pending = {
                     "indent": parent_indent,
                     "credential": is_credential,
-<<<<<<< Updated upstream
                     "line_index": index,
-=======
->>>>>>> Stashed changes
                 }
             continue
 
         entry = _yaml_parse_mapping_entry(rest)
-<<<<<<< Updated upstream
         if entry:
             resolved_key = entry[0]
             if resolved_key.startswith("*"):
@@ -2280,22 +2176,6 @@ def _redact_yaml_block_scalars(value):
     if flow_value_spans:
         value = _yaml_apply_flow_redactions(value, flow_value_spans)
         lines = value.splitlines(keepends=True)
-=======
-
-        if entry and _YAML_CREDENTIAL_KEY.fullmatch(entry[0]):
-            collect_value(index, parent_indent, entry[2])
-
-    return aliases
-
-
-
-def _redact_yaml_block_scalars(value):
-    """Redact credential values, multiline nodes, and referenced anchor definitions."""
-    lines = value.splitlines(keepends=True)
-    output = []
-    pending_explicit = None
-    credential_aliases = _yaml_collect_credential_aliases(lines)
->>>>>>> Stashed changes
     index = 0
 
     while index < len(lines):
@@ -2321,14 +2201,7 @@ def _redact_yaml_block_scalars(value):
             ):
                 pending_explicit = None
 
-<<<<<<< Updated upstream
                 if is_credential or index in credential_anchor_lines:
-=======
-                value_anchors = set(
-                    _yaml_anchor_names_in_text(rest[1:])
-                )
-                if is_credential or value_anchors.intersection(credential_aliases):
->>>>>>> Stashed changes
                     index = _yaml_redact_credential_value(
                         lines,
                         index,
@@ -2342,7 +2215,6 @@ def _redact_yaml_block_scalars(value):
                     continue
 
             elif parent_indent > marker_indent:
-<<<<<<< Updated upstream
                 key = _yaml_parse_explicit_key(
                     rest, lines, index, marker_indent
                 )
@@ -2354,10 +2226,6 @@ def _redact_yaml_block_scalars(value):
                         rest, lines, index, marker_indent
                     )
                 if is_credential_key:
-=======
-                key = _yaml_parse_explicit_key(rest)
-                if key and _YAML_CREDENTIAL_KEY.fullmatch(key):
->>>>>>> Stashed changes
                     pending_explicit["credential"] = True
 
                 output.append(original)
@@ -2378,18 +2246,13 @@ def _redact_yaml_block_scalars(value):
             key = (
                 inline[0]
                 if inline
-<<<<<<< Updated upstream
                 else _yaml_parse_explicit_key(
                     key_tail, lines, index, parent_indent
                 )
-=======
-                else _yaml_parse_explicit_key(key_tail)
->>>>>>> Stashed changes
             )
             is_credential = bool(
                 key and _YAML_CREDENTIAL_KEY.fullmatch(key)
             )
-<<<<<<< Updated upstream
             if not is_credential and not inline:
                 is_credential = _yaml_explicit_key_is_credential(
                     key_tail, lines, index, parent_indent
@@ -2399,16 +2262,6 @@ def _redact_yaml_block_scalars(value):
 
             if inline and (
                 is_credential or index in credential_anchor_lines
-=======
-
-            inline_anchors = (
-                set(_yaml_anchor_names_in_text(inline[2]))
-                if inline else set()
-            )
-            if inline and (
-                is_credential
-                or inline_anchors.intersection(credential_aliases)
->>>>>>> Stashed changes
             ):
                 colon_offset = rest_offset + leading + 1 + inline[1]
                 index = _yaml_redact_credential_value(
@@ -2447,7 +2300,6 @@ def _redact_yaml_block_scalars(value):
         if entry:
             is_credential = bool(
                 _YAML_CREDENTIAL_KEY.fullmatch(entry[0])
-<<<<<<< Updated upstream
                 or index in implicit_credential_key_lines
             )
             referenced_anchor = index in credential_anchor_lines
@@ -2461,20 +2313,6 @@ def _redact_yaml_block_scalars(value):
                         property_line in credential_anchor_lines
                         for property_line in continuation[4]
                     )
-=======
-            )
-
-            anchors = set(_yaml_anchor_names_in_text(entry[2]))
-
-            if _yaml_empty_value(entry[2]):
-                anchors.update(
-                    _yaml_continuation_anchor_names(
-                        lines, index, parent_indent
-                    )
-                )
-
-            referenced_anchor = bool(anchors & credential_aliases)
->>>>>>> Stashed changes
 
             if is_credential or referenced_anchor:
                 colon_offset = rest_offset + entry[1]
@@ -2491,7 +2329,6 @@ def _redact_yaml_block_scalars(value):
                 continue
 
         # Also handle anchor definitions used as standalone sequence nodes.
-<<<<<<< Updated upstream
         if not entry and index in credential_anchor_lines:
             output.append(
                 content[:rest_offset]
@@ -2514,40 +2351,13 @@ def _redact_yaml_block_scalars(value):
                     lines, index + 1, parent_indent
                 )
             continue
-=======
-        if not entry:
-            anchors = set(_yaml_anchor_names_in_text(rest))
-            if anchors & credential_aliases:
-                output.append(
-                    content[:rest_offset]
-                    + '"[REDACTED_YAML_BLOCK]"'
-                    + newline
-                )
-
-                node_cleaned = _yaml_strip_comment(rest).strip(" \\t")
-                node_position = _yaml_skip_node_properties(node_cleaned)
-                node_candidate = node_cleaned[node_position:].strip(" \\t")
-
-                if node_candidate.startswith(("[", "{")):
-                    index = _yaml_flow_collection_end(
-                        lines, index, node_cleaned
-                    )
-                else:
-                    index = _yaml_indented_subtree_end(
-                        lines, index + 1, parent_indent
-                    )
-                continue
->>>>>>> Stashed changes
 
         output.append(original)
         index += 1
 
     return "".join(output)
 
-<<<<<<< Updated upstream
 
-=======
->>>>>>> Stashed changes
 SECRET_PATTERNS = (
     # If a private-key block is truncated or malformed, redact from its header
     # through the end of the source rather than exposing a clipped fragment.
@@ -2559,15 +2369,6 @@ SECRET_PATTERNS = (
      r"\1[REDACTED_AUTH_CREDENTIAL]"),
     (re.compile(r"(?i)\b(?:bearer|basic)\s+[A-Za-z0-9._~+/-]{12,}={0,2}"),
      "[REDACTED_AUTH_CREDENTIAL]"),
-<<<<<<< Updated upstream
-=======
-    # This quoted-value expression accepts escaped quotes rather than stopping
-    # at the first escaped delimiter in a JSON string.
-    (re.compile(
-        r"""(?i)(?<![A-Za-z0-9_])(?P<keyquote>["']?)(?P<key>""" + _CREDENTIAL_KEY_PATTERN +
-        r""")(?P=keyquote)(?P<separator>\s*[:=]\s*)(?!["']?\[REDACTED)(?P<value>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)"""
-    ), r'\g<keyquote>\g<key>\g<keyquote>\g<separator>"[REDACTED]"'),
->>>>>>> Stashed changes
     (re.compile(r"(?i)\bgithub_pat_[A-Za-z0-9_]{12,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"(?i)\bAIza[0-9A-Za-z_-]{20,}\b"), "[REDACTED_GOOGLE_KEY]"),

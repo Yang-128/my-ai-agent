@@ -190,7 +190,14 @@ class DocumentRetryRegressionTests(unittest.TestCase):
             retry_without_saving=True,
         )
         with (
-            patch.object(chat, "get_conversation", side_effect=[conversation, reloaded]),
+            patch.object(
+                chat, "get_latest_user_message",
+                return_value={
+                    "role": "user", "content": "Summarize this document.",
+                    "images": [], "document": None, "project_key": None,
+                },
+            ),
+            patch.object(chat, "get_conversation", return_value=conversation) as get_conversation,
             patch.object(chat, "validate_images", return_value=[]),
             patch.object(chat, "get_provider_client", return_value=object()),
             patch.object(chat, "save_message") as save,
@@ -210,7 +217,11 @@ class DocumentRetryRegressionTests(unittest.TestCase):
         deterministic.assert_not_called()
         model_assessment.assert_not_called()
         execution_input = build.call_args.args[0]
+        self.assertEqual(execution_input["messages"][0]["content"], "Try again with this document.")
         self.assertEqual(execution_input["messages"][0]["document"], document)
+        get_conversation.assert_called_once_with(
+            "conversation-retry", include_documents=True
+        )
         messages = chat._build_execution_messages(execution_input)
         self.assertIn("Private reference text for this retry.", messages[0]["content"])
 

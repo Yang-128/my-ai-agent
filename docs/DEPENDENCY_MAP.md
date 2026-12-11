@@ -75,6 +75,7 @@
 - `providers`
 - `storage`
 - `terminal_runner`
+- `workplace_memory`
 
 ### `coding_checkpoints.py`
 
@@ -201,6 +202,10 @@
 
 - `mcp_client`
 
+### `tests/pgp_adversarial_cases.py`
+
+- No imports of other local Python modules detected.
+
 ### `tests/test_apps.py`
 
 - `app`
@@ -227,6 +232,8 @@
 ### `tests/test_chat_intent_assessment.py`
 
 - `chat`
+- `storage`
+- `workplace_memory`
 
 ### `tests/test_coding_agent.py`
 
@@ -235,8 +242,10 @@
 
 ### `tests/test_coding_chain.py`
 
+- `coding_agent`
 - `coding_chain`
 - `coding_checkpoints`
+- `pgp_adversarial_cases`
 - `terminal_runner`
 
 ### `tests/test_coding_external.py`
@@ -284,6 +293,10 @@
 - `preferences`
 - `storage`
 
+### `tests/test_project_memory_ui.py`
+
+- No imports of other local Python modules detected.
+
 ### `tests/test_provider_compatibility.py`
 
 - `providers`
@@ -309,6 +322,10 @@
 - `provider_keychain`
 - `providers`
 
+### `tests/test_repository_index_generation.py`
+
+- No imports of other local Python modules detected.
+
 ### `tests/test_school_timetable.py`
 
 - `calendar_approval`
@@ -317,6 +334,11 @@
 ### `tests/test_storage.py`
 
 - `storage`
+
+### `tests/test_storage_project_memory.py`
+
+- `storage`
+- `workplace_memory`
 
 ### `tests/test_terminal_runner.py`
 
@@ -334,6 +356,15 @@
 
 - `storage`
 - `workflows`
+
+### `tests/test_workplace_memory.py`
+
+- `workplace_memory`
+
+### `tests/test_workplace_memory_security.py`
+
+- `pgp_adversarial_cases`
+- `workplace_memory`
 
 ### `tool_loading.py`
 
@@ -353,6 +384,10 @@
 ### `workflows.py`
 
 - `apps`
+
+### `workplace_memory.py`
+
+- `storage`
 
 ## JavaScript imports
 
@@ -413,12 +448,14 @@
 - `ddgs==9.16.1`
 - `httpx==0.28.1`
 - `lxml==6.1.3`
+- `markdown-it-py==4.2.0`
 - `pypdf==7.1.0`
 - `reportlab==5.1.0`
 - `python-docx==1.2.0`
 - `openpyxl==3.1.5`
 - `python-pptx==1.0.2`
 - `keyring==25.7.0; sys_platform == "darwin"`
+- `commonmark==0.9.1`
 
 ### JavaScript
 

@@ -23,7 +23,7 @@ function busy(value) {
   byId("token").disabled = value;
   byId("issue").disabled = value;
   byId("approved").disabled = value;
-  for (const id of ["discover", "checkpoint", "model-1", "model-2", "model-3"]) byId(id).disabled = value;
+  for (const id of ["discover", "checkpoint", "model-1", "model-2", "model-3", "include-workplace-memory"]) byId(id).disabled = value;
   byId("delete-checkpoint").disabled = value || !byId("checkpoint").value;
   byId("saved-patch").disabled = value || !byId("checkpoint").value;
 }
@@ -122,6 +122,8 @@ byId("start").addEventListener("click", async () => {
     byId("status").textContent = "Enter an issue number and approve the workspace and data sharing.";
     return;
   }
+  const includeWorkplaceMemory = byId("include-workplace-memory").checked;
+  byId("include-workplace-memory").checked = false;
   activeToken = byId("token").value.trim();
   clearTimeout(pollTimer);
   byId("review").hidden = true;
@@ -138,7 +140,8 @@ byId("start").addEventListener("click", async () => {
     if (new Set(keys).size !== keys.length) throw new Error("Choose distinct models.");
     const run = await api("/api/coding/start", "POST", {
       issue, approved: true, models: models.map(({provider, model}) => ({provider, model})),
-      checkpoint_id: byId("checkpoint").value || null
+      checkpoint_id: byId("checkpoint").value || null,
+      include_workplace_memory: includeWorkplaceMemory
     });
     runId = run.run_id;
     poll();

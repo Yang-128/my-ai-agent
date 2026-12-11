@@ -26,17 +26,17 @@
 
 ### Frontend behavior — `static/app.js`
 
-- **L2243** Page navigation: `async function showUsage() {`
-- **L2258** Return navigation: `function showChat() {`
-- **L2273** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2317** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2326** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2335** Usage API request: `const response = await fetch("/api/usage");`
-- **L2387** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2400** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2507** Quota formatting: `function quotaText(used, limit) {`
-- **L2622** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2646** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2249** Page navigation: `async function showUsage() {`
+- **L2264** Return navigation: `function showChat() {`
+- **L2279** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2323** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2332** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2341** Usage API request: `const response = await fetch("/api/usage");`
+- **L2393** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2406** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2513** Quota formatting: `function quotaText(used, limit) {`
+- **L2628** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2652** Refresh event: `.addEventListener("click", refreshUsage);`
 
 ### Backend API and refresh — `app.py`
 
@@ -55,35 +55,35 @@
 
 ### Usage persistence and aggregation — `storage.py`
 
-- **L100** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
-- **L114** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
-- **L125** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
-- **L134** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
-- **L135** Rolling usage event table/query: `ON usage_events(created_at);`
-- **L137** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
-- **L138** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L449** Daily quota persistence: `def record_usage(`
-- **L471** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L483** Daily quota table/query: `usage_daily.requests_limit`
-- **L487** Daily quota table/query: `usage_daily.requests_remaining`
-- **L491** Daily quota table/query: `usage_daily.requests_reset`
-- **L495** Daily quota table/query: `usage_daily.tokens_limit`
-- **L497** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L501** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L512** Rolling request event persistence: `def record_provider_request(`
-- **L526** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L546** Daily quota table/query: `FROM usage_daily`
-- **L556** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L575** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L600** Daily quota table/query: `FROM usage_daily AS u`
-- **L618** Rolling usage event table/query: `FROM usage_events`
-- **L625** Rolling usage event table/query: `FROM usage_events`
-- **L637** Rolling usage event table/query: `FROM usage_events`
-- **L815** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L821** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L832** Turn statistics aggregation: `def get_turn_usage():`
-- **L853** Rolling usage event table/query: `FROM usage_events`
-- **L868** Turn statistics table/query: `FROM usage_turns AS t`
+- **L101** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
+- **L115** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
+- **L126** Rolling usage event table/query: `CREATE TABLE IF NOT EXISTS usage_events (`
+- **L135** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_created`
+- **L136** Rolling usage event table/query: `ON usage_events(created_at);`
+- **L138** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
+- **L139** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
+- **L549** Daily quota persistence: `def record_usage(`
+- **L571** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L583** Daily quota table/query: `usage_daily.requests_limit`
+- **L587** Daily quota table/query: `usage_daily.requests_remaining`
+- **L591** Daily quota table/query: `usage_daily.requests_reset`
+- **L595** Daily quota table/query: `usage_daily.tokens_limit`
+- **L597** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L601** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L612** Rolling request event persistence: `def record_provider_request(`
+- **L626** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L646** Daily quota table/query: `FROM usage_daily`
+- **L656** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L675** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L700** Daily quota table/query: `FROM usage_daily AS u`
+- **L718** Rolling usage event table/query: `FROM usage_events`
+- **L725** Rolling usage event table/query: `FROM usage_events`
+- **L737** Rolling usage event table/query: `FROM usage_events`
+- **L915** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L921** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L932** Turn statistics aggregation: `def get_turn_usage():`
+- **L953** Rolling usage event table/query: `FROM usage_events`
+- **L968** Turn statistics table/query: `FROM usage_turns AS t`
 
 ### Usage styling — `static/style.css`
 
@@ -139,3 +139,10 @@
 3. Change the smallest set of layers necessary.
 4. Regenerate the map after edits and verify that its line references still resolve.
 5. Treat regex-discovered references as navigation hints; verify behavior in source before changing it.
+
+## Project-scoped workplace memory
+
+- **Composer association:** `static/index.html` and `static/app.js` expose a default-off one-turn checkbox; `chat.py` validates and propagates the key to saved user and assistant messages.
+- **Persistence and retrieval:** `storage.py` adds an idempotent nullable `messages.project_key` migration and ID-only conversation enumeration plus a minimal per-conversation projection that excludes conversation title and update time; `workplace_memory.py` filters exact project-associated messages, omits conversation-level title/activity metadata, and redacts complete message content before excerpt clipping with a case-insensitive line-oriented PGP armor state machine. Strict standalone private/secret key and subkey delimiters are separated from broader malformed-header candidates; recognizable missing, truncated, embedded, punctuated, suffixed, or split-line private openers fail closed from the affected physical line. Nested/ambiguous armor and malformed, mismatched, premature, repeated, orphan, or missing footer structures fail closed. Post-footer prose, quotations, and Markdown examples containing BEGIN PGP are not structural boundaries; only independently validated complete public/private armor establishes one. Valid standalone public armor and unambiguous safe context are preserved. This is bounded delimiter sanitization, not arbitrary-secret detection.
+- **Coding-mode opt-in:** `static/coding.html` and `static/coding.js` send an independent default-off run option; `coding_routes.py`, `coding_chain.py`, and `coding_agent.py` carry bounded, explicitly untrusted historical context to the model.
+- **Regression coverage:** `tests/test_storage_project_memory.py`, `tests/test_workplace_memory.py`, `tests/test_workplace_memory_security.py`, `tests/test_chat_intent_assessment.py`, and `tests/test_project_memory_ui.py` cover storage projection, mixed-scope body/title/timestamp isolation, retry attachment snapshot reuse, retrieval, redaction, and opt-in boundaries.

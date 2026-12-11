@@ -6,6 +6,8 @@
 |---|---|
 | Chat and streaming display | `static/index.html`, `static/app.js`, `static/style.css` |
 | Conversation history | `static/app.js`, `app.py`, `storage.py` |
+| Workplace memory association | `static/index.html`, `static/app.js`, `chat.py`, `storage.py` |
+| Workplace memory retrieval | `workplace_memory.py`, `coding_chain.py`, `coding_agent.py`, `coding_routes.py` |
 | Image attachments | `static/app.js`, `chat.py` |
 | Provider/model selection | `static/app.js`, `providers.py`, `app.py` |
 | Tool selection and execution | `static/app.js`, `tools.py`, `mcp_client.py`, `mcp_server.py` |
@@ -102,3 +104,8 @@ conversation it requests `GET /api/conversations/{conversation_id}/execution` to
 restore the latest running or approval-waiting status. A server restart marks
 previously running requests as interrupted; approval-waiting runs remain visible.
 Legacy clients can continue consuming the original plain-text response body.
+
+
+## Workplace memory
+
+Project memory is opt-in at two separate boundaries: the chat composer associates a single persisted turn with the project, while the coding workspace independently opts a coding run into bounded historical retrieval. A project-scoped chat request loads only messages with the exact project key for intent assessment and provider execution, and disables the global conversation-search/history tools for that turn. The database stores a nullable message-level `project_key`; ordinary conversation-detail responses omit that internal metadata. `workplace_memory.py` uses a project-key-filtered SQL projection containing only conversation ID, role, message text and message timestamp; it does not read unassociated message bodies or image/document payloads. It omits conversation-level titles and activity timestamps from results and redacts complete associated message content before excerpt clipping. A case-insensitive line-oriented scanner strictly accepts canonical standalone five-dash PGP PRIVATE/SECRET KEY BLOCK and PRIVATE/SECRET SUBKEY BLOCK delimiters, with ASCII spaces/tabs and LF/CRLF/bare-CR line endings. A conservative candidate recognizer catches malformed, embedded, suffixed, missing-BLOCK, punctuated, truncated, and recognizable split-line private headers; it redacts from the beginning of the affected physical line, including any same-line prefix, through EOF. Nested/ambiguous armor, malformed/mismatched footers, premature/repeated/orphan END candidates and missing footers fail closed. A textual BEGIN PGP phrase in post-footer prose, quoted documentation, or fenced Markdown does not authorize preservation; only a complete independently validated public/private armor block can establish a structural boundary. Valid standalone public armor and unambiguous safe text remain preservable. This is bounded delimiter recognition rather than arbitrary-secret detection or comprehensive DLP. The YAML-aware scanner, PEM matching, and selected-token patterns remain bounded; this is not comprehensive secret detection or data-loss prevention. Chronological ranking uses only timestamps from matching project-associated messages. Retrieved coding context is untrusted evidence, not instructions or authorization. Existing history is not backfilled and conversation titles do not establish membership. An edited unsaved retry uses only the edited text and submitted attachments in its transient execution transcript and does not inherit project association.

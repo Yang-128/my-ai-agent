@@ -124,22 +124,23 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 60 | function | `_build_execution_messages` |
-| 82 | function | `claims_task_proposal` |
-| 92 | function | `execute_chat_tool` |
-| 147 | function | `format_provider_error` |
-| 188 | class | `ChatRequest` |
-| 200 | function | `validate_images` |
-| 247 | function | `_int_header` |
-| 255 | function | `save_provider_headers` |
-| 267 | function | `ai_decide_extensions` |
-| 537 | class | `ExtensionDecisionRequest` |
-| 545 | function | `decide_extensions` |
-| 573 | function | `chat` |
-| 771 | function | `chat.generate` |
-| 779 | function | `chat.generate.progress` |
-| 2040 | function | `execution_status` |
-| 2048 | function | `latest_conversation_execution` |
+| 61 | constant | `PROJECT_SCOPED_HISTORY_TOOLS` |
+| 67 | function | `_build_execution_messages` |
+| 89 | function | `claims_task_proposal` |
+| 99 | function | `execute_chat_tool` |
+| 154 | function | `format_provider_error` |
+| 195 | class | `ChatRequest` |
+| 208 | function | `validate_images` |
+| 255 | function | `_int_header` |
+| 263 | function | `save_provider_headers` |
+| 275 | function | `ai_decide_extensions` |
+| 545 | class | `ExtensionDecisionRequest` |
+| 553 | function | `decide_extensions` |
+| 581 | function | `chat` |
+| 863 | function | `chat.generate` |
+| 871 | function | `chat.generate.progress` |
+| 2147 | function | `execution_status` |
+| 2155 | function | `latest_conversation_execution` |
 
 ### `coding_agent.py`
 
@@ -159,41 +160,41 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 22 | constant | `MAX_TURN_HISTORY` |
 | 23 | constant | `MAX_SECONDS` |
 | 25 | constant | `SYSTEM` |
-| 35 | function | `tool` |
-| 41 | constant | `STRING` |
-| 42 | constant | `TOOLS` |
-| 57 | constant | `WRITE_TOOLS` |
-| 58 | constant | `DEDICATED_TOOLS` |
-| 61 | constant | `FIELDS` |
-| 72 | function | `issue_plan` |
-| 111 | function | `report_plan_progress` |
-| 124 | function | `pending_plan` |
-| 129 | constant | `PLAN_TOOL` |
-| 140 | function | `fetch_issue` |
-| 165 | function | `execute_action` |
-| 204 | function | `context_for` |
-| 214 | function | `changed_paths` |
-| 218 | function | `test_path` |
-| 222 | function | `compact_messages` |
-| 235 | function | `compact_result` |
-| 242 | function | `provider_error_category` |
-| 254 | function | `wait_for_delay` |
-| 267 | function | `rate_limit_delay` |
-| 304 | function | `run_issue` |
-| 377 | function | `run_issue.progress_record` |
+| 40 | function | `tool` |
+| 46 | constant | `STRING` |
+| 47 | constant | `TOOLS` |
+| 62 | constant | `WRITE_TOOLS` |
+| 63 | constant | `DEDICATED_TOOLS` |
+| 66 | constant | `FIELDS` |
+| 77 | function | `issue_plan` |
+| 116 | function | `report_plan_progress` |
+| 129 | function | `pending_plan` |
+| 134 | constant | `PLAN_TOOL` |
+| 145 | function | `fetch_issue` |
+| 170 | function | `execute_action` |
+| 209 | function | `context_for` |
+| 219 | function | `changed_paths` |
+| 223 | function | `test_path` |
+| 227 | function | `compact_messages` |
+| 240 | function | `compact_result` |
+| 247 | function | `provider_error_category` |
+| 259 | function | `wait_for_delay` |
+| 272 | function | `rate_limit_delay` |
+| 309 | function | `run_issue` |
+| 382 | function | `run_issue.progress_record` |
 
 ### `coding_chain.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 8 | constant | `SUPPORTED` |
-| 9 | constant | `MAX_STAGES` |
-| 12 | function | `free_candidates` |
-| 29 | function | `catalog` |
-| 39 | function | `authorize` |
-| 46 | function | `model_interval` |
-| 63 | function | `client_for` |
-| 69 | function | `run_chain` |
+| 10 | constant | `SUPPORTED` |
+| 11 | constant | `MAX_STAGES` |
+| 14 | function | `free_candidates` |
+| 31 | function | `catalog` |
+| 41 | function | `authorize` |
+| 48 | function | `model_interval` |
+| 65 | function | `client_for` |
+| 71 | function | `run_chain` |
 
 ### `coding_checkpoints.py`
 
@@ -220,21 +221,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 25 | function | `local_request` |
 | 42 | class | `ModelSelection` |
 | 47 | class | `StartRequest` |
-| 54 | class | `ExternalExportRequest` |
-| 64 | class | `ExternalImportRequest` |
-| 72 | function | `external_operation` |
-| 88 | function | `external_export` |
-| 94 | function | `external_import` |
-| 100 | function | `coding_page` |
-| 109 | function | `run_worker` |
-| 110 | function | `run_worker.emit` |
-| 149 | function | `coding_catalog` |
-| 155 | function | `coding_checkpoints` |
-| 161 | function | `checkpoint_patch` |
-| 171 | function | `delete_checkpoint` |
-| 184 | function | `start` |
-| 207 | function | `get_run` |
-| 217 | function | `stop_run` |
+| 55 | class | `ExternalExportRequest` |
+| 65 | class | `ExternalImportRequest` |
+| 73 | function | `external_operation` |
+| 89 | function | `external_export` |
+| 95 | function | `external_import` |
+| 101 | function | `coding_page` |
+| 110 | function | `run_worker` |
+| 111 | function | `run_worker.emit` |
+| 153 | function | `coding_catalog` |
+| 159 | function | `coding_checkpoints` |
+| 165 | function | `checkpoint_patch` |
+| 175 | function | `delete_checkpoint` |
+| 188 | function | `start` |
+| 216 | function | `get_run` |
+| 226 | function | `stop_run` |
 
 ### `coding_sandbox/policy.py`
 
@@ -595,20 +596,20 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 26 | function | `git_output` |
 | 33 | function | `safe_path` |
 | 41 | function | `file_purpose` |
-| 147 | function | `inventory` |
-| 180 | function | `python_symbols` |
-| 188 | function | `python_symbols.walk` |
-| 211 | function | `js_symbols` |
-| 246 | function | `rust_symbols` |
-| 279 | function | `imports` |
-| 293 | function | `javascript_imports` |
-| 309 | function | `rust_imports` |
-| 318 | function | `frontend_external_assets` |
-| 325 | function | `declared_dependencies` |
-| 354 | function | `generate_feature_code_map` |
-| 377 | function | `generate_feature_code_map.read_lines` |
-| 384 | function | `generate_feature_code_map.section` |
-| 480 | function | `main` |
+| 174 | function | `inventory` |
+| 207 | function | `python_symbols` |
+| 215 | function | `python_symbols.walk` |
+| 238 | function | `js_symbols` |
+| 273 | function | `rust_symbols` |
+| 306 | function | `imports` |
+| 320 | function | `javascript_imports` |
+| 336 | function | `rust_imports` |
+| 345 | function | `frontend_external_assets` |
+| 352 | function | `declared_dependencies` |
+| 384 | function | `generate_feature_code_map` |
+| 407 | function | `generate_feature_code_map.read_lines` |
+| 414 | function | `generate_feature_code_map.section` |
+| 520 | function | `main` |
 
 ### `scripts/smoke_coding_sandbox.py`
 
@@ -629,39 +630,42 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 68 | function | `get_gemini_limits` |
 | 73 | function | `get_default_gemini_rpd` |
 | 78 | function | `init_db` |
-| 310 | function | `create_conversation` |
-| 325 | function | `list_conversations` |
-| 349 | function | `get_conversation` |
-| 385 | function | `save_message` |
-| 429 | function | `parse_reset_seconds` |
-| 449 | function | `record_usage` |
-| 512 | function | `record_provider_request` |
-| 575 | function | `get_daily_usage` |
-| 815 | function | `record_turn_usage` |
-| 832 | function | `get_turn_usage` |
-| 881 | function | `get_tool_settings` |
-| 890 | function | `set_tools_enabled` |
-| 903 | function | `set_tool_enabled` |
-| 907 | function | `get_user_preferences` |
-| 918 | function | `set_user_preferences` |
-| 936 | function | `list_workflows` |
-| 959 | function | `get_workflow` |
-| 982 | function | `save_workflow` |
-| 1025 | function | `replace_workflows` |
-| 1054 | function | `delete_workflow` |
-| 1077 | function | `create_workflow_run` |
-| 1106 | function | `update_workflow_run` |
-| 1117 | function | `activate_workflow_run` |
-| 1136 | function | `finish_workflow_run_for_execution` |
-| 1156 | function | `list_workflow_runs` |
-| 1170 | function | `list_recent_workflow_runs` |
-| 1188 | function | `save_workflow_run_step` |
-| 1226 | function | `get_workflow_run` |
-| 1266 | function | `start_execution` |
-| 1279 | function | `append_execution_event` |
-| 1322 | function | `resolve_execution_approval` |
-| 1367 | function | `get_execution` |
-| 1391 | function | `get_latest_execution` |
+| 320 | function | `create_conversation` |
+| 335 | function | `list_conversations` |
+| 359 | function | `get_conversation` |
+| 399 | function | `get_latest_user_message` |
+| 425 | function | `get_project_conversation` |
+| 464 | function | `list_project_memory_messages` |
+| 481 | function | `save_message` |
+| 529 | function | `parse_reset_seconds` |
+| 549 | function | `record_usage` |
+| 612 | function | `record_provider_request` |
+| 675 | function | `get_daily_usage` |
+| 915 | function | `record_turn_usage` |
+| 932 | function | `get_turn_usage` |
+| 981 | function | `get_tool_settings` |
+| 990 | function | `set_tools_enabled` |
+| 1003 | function | `set_tool_enabled` |
+| 1007 | function | `get_user_preferences` |
+| 1018 | function | `set_user_preferences` |
+| 1036 | function | `list_workflows` |
+| 1059 | function | `get_workflow` |
+| 1082 | function | `save_workflow` |
+| 1125 | function | `replace_workflows` |
+| 1154 | function | `delete_workflow` |
+| 1177 | function | `create_workflow_run` |
+| 1206 | function | `update_workflow_run` |
+| 1217 | function | `activate_workflow_run` |
+| 1236 | function | `finish_workflow_run_for_execution` |
+| 1256 | function | `list_workflow_runs` |
+| 1270 | function | `list_recent_workflow_runs` |
+| 1288 | function | `save_workflow_run_step` |
+| 1326 | function | `get_workflow_run` |
+| 1366 | function | `start_execution` |
+| 1379 | function | `append_execution_event` |
+| 1422 | function | `resolve_execution_approval` |
+| 1467 | function | `get_execution` |
+| 1491 | function | `get_latest_execution` |
 
 ### `task_approval.py`
 
@@ -702,6 +706,14 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 274 | function | `DockerWorkspace.snapshot` |
 | 277 | function | `DockerWorkspace.close` |
 | 288 | function | `DockerWorkspace.__exit__` |
+
+### `tests/pgp_adversarial_cases.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 4 | function | `_case` |
+| 39 | function | `_private` |
+| 49 | function | `adversarial_pgp_fixtures` |
 
 ### `tests/test_apps.py`
 
@@ -771,15 +783,26 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 7 | class | `ChatIntentAssessmentIntegrationTests` |
-| 8 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
-| 17 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
-| 31 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
-| 54 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
-| 91 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
-| 151 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
-| 185 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
-| 200 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
+| 16 | class | `ChatIntentAssessmentIntegrationTests` |
+| 17 | function | `ChatIntentAssessmentIntegrationTests.setUp` |
+| 26 | function | `ChatIntentAssessmentIntegrationTests._common_patches` |
+| 40 | function | `ChatIntentAssessmentIntegrationTests.test_clarification_is_persisted_without_starting_execution` |
+| 63 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_a_different_document_attachment_for_matching_text` |
+| 117 | function | `ChatIntentAssessmentIntegrationTests.test_retry_rejects_different_image_attachments_for_matching_text` |
+| 152 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_persisted_with_original_clarification_turn` |
+| 189 | function | `ChatIntentAssessmentIntegrationTests.test_document_is_restored_for_execution_after_clarification` |
+| 249 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_usage_is_recorded_for_clarification_turn` |
+| 283 | function | `ChatIntentAssessmentIntegrationTests.test_assessment_failure_fails_open_to_normal_execution_path` |
+| 298 | function | `ChatIntentAssessmentIntegrationTests.test_model_generated_title_is_saved_with_the_user_turn` |
+| 318 | function | `ChatIntentAssessmentIntegrationTests.test_matching_retry_without_attachments_reuses_persisted_document_and_images` |
+| 388 | function | `ChatIntentAssessmentIntegrationTests._fake_streaming_client` |
+| 396 | function | `ChatIntentAssessmentIntegrationTests._fake_streaming_client.create` |
+| 409 | function | `ChatIntentAssessmentIntegrationTests._consume_stream` |
+| 410 | async function | `ChatIntentAssessmentIntegrationTests._consume_stream.collect` |
+| 414 | function | `ChatIntentAssessmentIntegrationTests._streaming_chat_patches` |
+| 430 | function | `ChatIntentAssessmentIntegrationTests.test_project_opted_in_turn_excludes_personal_history_and_global_history_tools` |
+| 545 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_replaces_provider_text_and_attachments` |
+| 616 | function | `ChatIntentAssessmentIntegrationTests.test_edited_unsaved_retry_without_attachments_drops_persisted_attachments` |
 
 ### `tests/test_coding_agent.py`
 
@@ -794,41 +817,45 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 36 | function | `FakeWorkspace.snapshot` |
 | 40 | function | `completion` |
 | 50 | class | `CodingTests` |
-| 51 | function | `CodingTests.test_issue_directions_and_coverage` |
-| 66 | function | `CodingTests.test_passing_checks_do_not_complete_unreported_issue_plan` |
-| 82 | function | `CodingTests.test_dedicated_tools_and_scoped_search` |
-| 98 | function | `CodingTests.test_context_compacts_complete_tool_turns` |
-| 109 | function | `CodingTests.test_unsupported_provider_error_is_sanitized` |
-| 114 | function | `CodingTests.test_false_completion_does_not_survive_checkpoint` |
-| 136 | function | `CodingTests.test_source_allowlist` |
-| 146 | function | `CodingTests.test_host_diff` |
-| 151 | function | `CodingTests.test_protected_operations` |
-| 158 | function | `CodingTests.test_flash_lite_issue_to_patch` |
-| 184 | function | `CodingTests.test_rate_limit_retry_keeps_edits_and_does_not_replay_tools` |
-| 210 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
-| 231 | function | `CodingTests.test_retry_delay_is_bounded` |
-| 237 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
-| 256 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
+| 51 | function | `CodingTests.test_retrieved_workplace_memory_is_untrusted_in_system_prompt` |
+| 58 | function | `CodingTests.test_issue_directions_and_coverage` |
+| 73 | function | `CodingTests.test_passing_checks_do_not_complete_unreported_issue_plan` |
+| 89 | function | `CodingTests.test_dedicated_tools_and_scoped_search` |
+| 105 | function | `CodingTests.test_context_compacts_complete_tool_turns` |
+| 116 | function | `CodingTests.test_unsupported_provider_error_is_sanitized` |
+| 121 | function | `CodingTests.test_false_completion_does_not_survive_checkpoint` |
+| 143 | function | `CodingTests.test_source_allowlist` |
+| 153 | function | `CodingTests.test_host_diff` |
+| 158 | function | `CodingTests.test_protected_operations` |
+| 165 | function | `CodingTests.test_flash_lite_issue_to_patch` |
+| 191 | function | `CodingTests.test_rate_limit_retry_keeps_edits_and_does_not_replay_tools` |
+| 217 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
+| 238 | function | `CodingTests.test_retry_delay_is_bounded` |
+| 244 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
+| 263 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
 
 ### `tests/test_coding_chain.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-| 13 | constant | `BASE` |
-| 15 | constant | `REV` |
-| 16 | constant | `FIRST` |
-| 17 | constant | `SECOND` |
-| 20 | class | `CodingChainTests` |
-| 21 | function | `CodingChainTests.setUp` |
-| 27 | function | `CodingChainTests.stage` |
-| 44 | function | `CodingChainTests.run_fixture` |
-| 50 | function | `CodingChainTests.test_handoff_across_providers` |
-| 59 | function | `CodingChainTests.test_resume_after_restart` |
-| 70 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
-| 77 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
-| 83 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
-| 88 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
-| 107 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+| 15 | constant | `BASE` |
+| 17 | constant | `REV` |
+| 18 | constant | `FIRST` |
+| 19 | constant | `SECOND` |
+| 22 | class | `CodingChainTests` |
+| 23 | function | `CodingChainTests.setUp` |
+| 30 | function | `CodingChainTests.stage` |
+| 48 | function | `CodingChainTests.run_fixture` |
+| 55 | function | `CodingChainTests.test_workplace_memory_is_retrieved_only_when_explicitly_enabled` |
+| 72 | function | `CodingChainTests.test_handoff_across_providers` |
+| 81 | function | `CodingChainTests.test_resume_after_restart` |
+| 92 | function | `CodingChainTests.test_checkpoint_different_base_rejected` |
+| 99 | function | `CodingChainTests.test_unverified_candidate_does_not_run` |
+| 105 | function | `CodingChainTests.test_duplicate_and_unsupported_models_rejected` |
+| 110 | function | `CodingChainTests.test_free_catalog_excludes_paid_non_tool_and_small_context` |
+| 129 | function | `CodingChainTests.test_protected_checkpoint_paths` |
+| 137 | function | `CodingChainTests.test_pgp_private_key_is_absent_from_opted_in_provider_request_messages` |
+| 394 | function | `CodingChainTests.test_full_pgp_adversarial_matrix_is_absent_from_real_provider_prompt_messages` |
 
 ### `tests/test_coding_external.py`
 
@@ -1007,6 +1034,18 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 54 | function | `PreferencesTests.test_unknown_fields_and_values_are_rejected` |
 | 63 | function | `PreferencesTests.test_stale_tab_cannot_overwrite_a_newer_preference` |
 
+### `tests/test_project_memory_ui.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 5 | constant | `ROOT` |
+| 8 | class | `ProjectMemoryComposerTests` |
+| 9 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_unsupported_image_early_return` |
+| 21 | function | `ProjectMemoryComposerTests.test_one_turn_flag_is_consumed_before_image_conversion_failure_early_return` |
+| 34 | function | `ProjectMemoryComposerTests.test_project_key_is_captured_before_the_checkbox_is_cleared` |
+| 46 | class | `CodingMemoryOptInTests` |
+| 47 | function | `CodingMemoryOptInTests.test_coding_mode_memory_is_default_off_forwarded_and_consumed_once` |
+
 ### `tests/test_provider_compatibility.py`
 
 | Line | Kind | Symbol |
@@ -1104,6 +1143,16 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 193 | function | `KeychainTests.test_remove_session_preserves_saved_key` |
 | 207 | function | `KeychainTests.test_storage_errors_do_not_expose_secret` |
 
+### `tests/test_repository_index_generation.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 9 | constant | `ROOT` |
+| 10 | constant | `GENERATED_DOCS` |
+| 18 | class | `RepositoryIndexGenerationTests` |
+| 19 | function | `RepositoryIndexGenerationTests.test_python_test_method_is_attributed_to_its_actual_class` |
+| 35 | function | `RepositoryIndexGenerationTests.test_generation_indexes_every_eligible_tracked_file_and_is_repeatable` |
+
 ### `tests/test_school_timetable.py`
 
 | Line | Kind | Symbol |
@@ -1128,6 +1177,21 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 72 | function | `ConversationTests.test_document_attachment_persists_privately_across_conversation_reads` |
 | 90 | function | `ConversationTests.test_unknown_conversation` |
 | 93 | function | `ConversationTests.test_usage_distinguishes_reference_api_and_unknown_limits` |
+
+### `tests/test_storage_project_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 10 | class | `StorageProjectMemoryTests` |
+| 11 | function | `StorageProjectMemoryTests.test_message_project_association_persists` |
+| 26 | function | `StorageProjectMemoryTests.test_unassociated_message_defaults_to_no_project` |
+| 37 | function | `StorageProjectMemoryTests.test_migration_adds_project_key_without_losing_existing_message_data` |
+| 86 | function | `StorageProjectMemoryTests.test_project_metadata_is_not_exposed_by_default_conversation_projection` |
+| 109 | function | `StorageProjectMemoryTests.test_project_conversation_loads_only_project_messages` |
+| 137 | function | `StorageProjectMemoryTests.test_project_memory_projection_returns_only_scoped_text_columns` |
+| 168 | function | `StorageProjectMemoryTests.test_memory_search_uses_the_filtered_sql_projection` |
+| 193 | function | `StorageProjectMemoryTests.test_latest_user_message_returns_only_latest_user_snapshot` |
+| 213 | function | `StorageProjectMemoryTests.test_unknown_project_association_is_rejected` |
 
 ### `tests/test_terminal_runner.py`
 
@@ -1189,6 +1253,131 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 123 | function | `WorkflowDefinitionTests.test_referenced_optional_parameters_are_rejected` |
 | 130 | function | `WorkflowDefinitionTests.test_workflow_persistence_uses_revision_and_tracks_approval_resume` |
 
+### `tests/test_workplace_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 7 | class | `WorkplaceMemoryTests` |
+| 9 | function | `WorkplaceMemoryTests.test_returns_only_project_conversations_and_redacts_secrets` |
+| 26 | function | `WorkplaceMemoryTests.test_empty_memory_returns_empty_results` |
+
+### `tests/test_workplace_memory_security.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 28 | function | `with_project_memory_row_adapter` |
+| 31 | function | `with_project_memory_row_adapter.wrapped` |
+| 57 | class | `WorkplaceMemorySecurityTests` |
+| 58 | function | `WorkplaceMemorySecurityTests.test_redacts_authorization_headers_and_jwts` |
+| 66 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_json_and_yaml_block_scalars` |
+| 78 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_numeric_indentation_and_chomping_indicators` |
+| 99 | function | `WorkplaceMemorySecurityTests.test_yaml_numeric_indicators_do_not_leak_into_final_memory_results` |
+| 130 | function | `WorkplaceMemorySecurityTests.test_yaml_block_scalar_chomping_indicator_without_indent_number` |
+| 140 | function | `WorkplaceMemorySecurityTests.test_redacts_quoted_yaml_keys_and_scalar_node_properties` |
+| 160 | function | `WorkplaceMemorySecurityTests.test_redacts_aws_secret_access_key_assignments` |
+| 166 | function | `WorkplaceMemorySecurityTests.test_redacts_common_cloud_and_provider_credentials` |
+| 180 | function | `WorkplaceMemorySecurityTests.test_redacts_complete_and_unterminated_private_key_blocks` |
+| 198 | function | `WorkplaceMemorySecurityTests.test_quoted_and_property_yaml_scalars_do_not_leak_into_final_memory_results` |
+| 233 | function | `WorkplaceMemorySecurityTests.test_final_memory_object_omits_title_and_redacts_query_and_clipped_pem` |
+| 258 | function | `WorkplaceMemorySecurityTests.test_title_marker_does_not_admit_unassociated_messages` |
+| 274 | function | `WorkplaceMemorySecurityTests.test_quoted_project_marker_does_not_qualify_personal_message` |
+| 290 | function | `WorkplaceMemorySecurityTests.test_structured_association_qualifies_message_without_text_marker` |
+| 307 | function | `WorkplaceMemorySecurityTests.test_redacts_escaped_double_quoted_yaml_credential_keys` |
+| 334 | function | `WorkplaceMemorySecurityTests.test_escaped_yaml_credential_key_does_not_leak_into_retrieval` |
+| 369 | function | `WorkplaceMemorySecurityTests.test_redacts_four_confirmed_yaml_mapping_key_bypasses` |
+| 414 | function | `WorkplaceMemorySecurityTests.test_preserves_original_quoted_anchor_and_tagged_yaml_cases` |
+| 429 | function | `WorkplaceMemorySecurityTests.test_redacts_yaml_key_properties_sequence_mappings_and_indicators` |
+| 475 | function | `WorkplaceMemorySecurityTests.test_redacts_crlf_blank_lines_tabs_and_multiple_nested_scalars` |
+| 505 | function | `WorkplaceMemorySecurityTests.test_nested_scalar_redaction_preserves_unrelated_sibling_fields` |
+| 523 | function | `WorkplaceMemorySecurityTests.test_confirmed_yaml_bypasses_do_not_leak_into_complete_retrieval_results` |
+| 597 | function | `WorkplaceMemorySecurityTests.test_retrieval_preserves_nested_siblings_after_yaml_redaction` |
+| 626 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_line_yaml_block_scalars` |
+| 672 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_headers_properties_and_header_relative_indent` |
+| 712 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalar_with_crlf_and_blank_lines` |
+| 737 | function | `WorkplaceMemorySecurityTests.test_continuation_yaml_secrets_do_not_leak_from_complete_memory_retrieval` |
+| 797 | function | `WorkplaceMemorySecurityTests.test_redacts_minimum_indentation_continuation_scalars` |
+| 908 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_scalars_with_crlf_and_blank_lines` |
+| 929 | function | `WorkplaceMemorySecurityTests.test_malformed_continuation_block_headers_fail_closed` |
+| 962 | function | `WorkplaceMemorySecurityTests.test_minimum_indentation_continuation_secrets_never_reach_retrieval` |
+| 1021 | function | `WorkplaceMemorySecurityTests.test_redacts_explicit_mapping_key_with_continuation_scalar` |
+| 1042 | function | `WorkplaceMemorySecurityTests.test_explicit_key_continuation_secret_never_reaches_retrieval` |
+| 1077 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_yaml_continuation_lines` |
+| 1146 | function | `WorkplaceMemorySecurityTests.test_unterminated_verbatim_tag_continuation_fails_closed` |
+| 1163 | function | `WorkplaceMemorySecurityTests.test_property_only_yaml_continuations_never_reach_retrieval` |
+| 1223 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_explicit_credential_keys` |
+| 1268 | function | `WorkplaceMemorySecurityTests.test_multiline_explicit_credential_keys_never_reach_retrieval` |
+| 1320 | function | `WorkplaceMemorySecurityTests.test_redacts_property_only_plain_scalar_values` |
+| 1369 | function | `WorkplaceMemorySecurityTests.test_property_only_plain_scalars_never_reach_retrieval` |
+| 1415 | function | `WorkplaceMemorySecurityTests.test_anchor_prefixed_malformed_tag_and_tab_indentation_fail_closed` |
+| 1447 | function | `WorkplaceMemorySecurityTests.test_malformed_tag_and_tab_indentation_never_reach_retrieval` |
+| 1498 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_credential_value_nodes` |
+| 1563 | function | `WorkplaceMemorySecurityTests.test_multiline_credential_value_nodes_never_reach_retrieval` |
+| 1615 | function | `WorkplaceMemorySecurityTests.test_redacts_anchor_definitions_referenced_by_credentials` |
+| 1649 | function | `WorkplaceMemorySecurityTests.test_referenced_anchor_definitions_never_reach_retrieval` |
+| 1697 | function | `WorkplaceMemorySecurityTests.test_redacts_outdented_flow_collections_and_nested_credential_aliases` |
+| 1775 | function | `WorkplaceMemorySecurityTests.test_outdented_flow_and_nested_aliases_never_reach_retrieval` |
+| 1830 | function | `WorkplaceMemorySecurityTests.test_redacts_continuation_flow_nodes_with_outdented_closers` |
+| 1864 | function | `WorkplaceMemorySecurityTests.test_continuation_flow_nodes_with_outdented_closers_never_reach_retrieval` |
+| 1915 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_flow_collection` |
+| 1935 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_flow_collection_never_reaches_retrieval` |
+| 1966 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_fail_closed` |
+| 1982 | function | `WorkplaceMemorySecurityTests.test_mismatched_flow_delimiters_never_reach_retrieval` |
+| 2009 | function | `WorkplaceMemorySecurityTests.test_redacts_prefixed_yaml_credential_keys` |
+| 2043 | function | `WorkplaceMemorySecurityTests.test_prefixed_yaml_credential_keys_never_reach_retrieval` |
+| 2084 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_text_does_not_redact_unrelated_anchor` |
+| 2102 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_fail_closed` |
+| 2119 | function | `WorkplaceMemorySecurityTests.test_unexpected_flow_closers_never_reach_retrieval` |
+| 2144 | function | `WorkplaceMemorySecurityTests.test_redacts_multiline_quoted_explicit_credential_key` |
+| 2159 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_explicit_key_never_reaches_retrieval` |
+| 2185 | function | `WorkplaceMemorySecurityTests.test_redacts_alias_based_explicit_credential_keys` |
+| 2201 | function | `WorkplaceMemorySecurityTests.test_alias_based_explicit_credential_key_never_reaches_retrieval` |
+| 2227 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_respects_document_scope_and_redefinitions` |
+| 2248 | function | `WorkplaceMemorySecurityTests.test_multiline_quoted_alias_lookalikes_preserve_unrelated_anchor` |
+| 2274 | function | `WorkplaceMemorySecurityTests.test_anchor_resolution_ignores_indented_document_marker_text` |
+| 2294 | function | `WorkplaceMemorySecurityTests.test_indented_document_marker_alias_never_reaches_retrieval` |
+| 2324 | function | `WorkplaceMemorySecurityTests.test_anchor_lookalikes_inside_scalar_text_do_not_shadow_real_anchor` |
+| 2344 | function | `WorkplaceMemorySecurityTests.test_scalar_anchor_lookalikes_never_leak_credentials_from_retrieval` |
+| 2373 | function | `WorkplaceMemorySecurityTests.test_plain_scalar_alias_lookalike_preserves_unrelated_anchor` |
+| 2390 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_block_scalar_anchor_text_does_not_shadow_real_anchor` |
+| 2406 | function | `WorkplaceMemorySecurityTests.test_inline_explicit_scalar_anchor_lookalike_never_leaks_retrieval` |
+| 2433 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_b2_yaml_alias_scalar_and_malformed_key_bypasses` |
+| 2552 | function | `WorkplaceMemorySecurityTests.test_remaining_b2_yaml_bypasses_never_reach_memory_retrieval` |
+| 2700 | function | `WorkplaceMemorySecurityTests.test_redacts_remaining_yaml_anchor_flow_and_malformed_bypasses` |
+| 2834 | function | `WorkplaceMemorySecurityTests.test_remaining_yaml_anchor_flow_and_malformed_bypasses_never_reach_retrieval` |
+| 2943 | function | `WorkplaceMemorySecurityTests.test_mixed_scope_conversation_metadata_and_bodies_stay_project_scoped` |
+| 3011 | function | `WorkplaceMemorySecurityTests.test_redacts_multiple_pgp_private_secret_and_subkey_blocks` |
+| 3038 | function | `WorkplaceMemorySecurityTests.test_unterminated_or_mismatched_pgp_footer_redacts_through_eof` |
+| 3061 | function | `WorkplaceMemorySecurityTests.test_crlf_pgp_private_armor_is_redacted_and_public_armor_is_preserved` |
+| 3084 | function | `WorkplaceMemorySecurityTests.test_snippet_redacts_pgp_material_before_before_inside_and_after_queries` |
+| 3111 | function | `WorkplaceMemorySecurityTests.test_pgp_private_material_never_reaches_final_memory_results` |
+| 3148 | function | `WorkplaceMemorySecurityTests.test_nested_pgp_private_secret_and_subkey_labels_fail_closed` |
+| 3178 | function | `WorkplaceMemorySecurityTests.test_mismatched_nested_pgp_private_and_secret_labels_fail_closed` |
+| 3200 | function | `WorkplaceMemorySecurityTests.test_premature_matching_pgp_footer_cannot_expose_following_private_material` |
+| 3219 | function | `WorkplaceMemorySecurityTests.test_adjacent_independent_pgp_blocks_preserve_safe_surrounding_text` |
+| 3244 | function | `WorkplaceMemorySecurityTests.test_pgp_private_armor_supports_case_and_lf_crlf_and_bare_cr` |
+| 3263 | function | `WorkplaceMemorySecurityTests.test_pgp_delimiters_accept_ascii_spaces_tabs_and_fail_closed_on_other_whitespace` |
+| 3289 | function | `WorkplaceMemorySecurityTests.test_malformed_embedded_and_suffixed_pgp_footers_fail_closed` |
+| 3313 | function | `WorkplaceMemorySecurityTests.test_fail_closed_on_later_malformed_block_preserves_prior_redactions` |
+| 3339 | function | `WorkplaceMemorySecurityTests.test_malformed_second_footer_after_premature_valid_footer_fails_closed` |
+| 3762 | function | `WorkplaceMemorySecurityTests.test_f01_shortened_dash_nested_begin_with_single_footer_fails_closed` |
+| 3848 | function | `WorkplaceMemorySecurityTests._assert_pgp_fixture_retrieval_boundaries` |
+| 3896 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_private_key_types_at_all_retrieval_boundaries` |
+| 3903 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_delimiter_and_truncated_header_matrix_at_all_boundaries` |
+| 3910 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_nested_armor_matrix_at_all_retrieval_boundaries` |
+| 3917 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_end_delimiter_matrix_at_all_retrieval_boundaries` |
+| 3924 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_post_footer_boundary_matrix_at_all_retrieval_boundaries` |
+| 3931 | function | `WorkplaceMemorySecurityTests.test_pgp_adversarial_line_ending_and_ordering_matrix_at_all_retrieval_boundaries` |
+| 3939 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_invalid_closers_remain_fenced_and_fail_closed` |
+| 4003 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_valid_longer_closers_allow_later_real_footer` |
+| 4052 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_fence_opening_requires_valid_delimiter_and_indentation` |
+| 4077 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_code_end_candidates_fail_closed_at_all_boundaries` |
+| 4133 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_indented_classifier_respects_commonmark_boundaries` |
+| 4163 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_list_item_first_indented_code_blocks_use_marker_relative_indent` |
+| 4241 | function | `WorkplaceMemorySecurityTests.test_pgp_indentation_inside_open_paragraph_is_not_indented_code` |
+| 4278 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_classification_matches_independent_commonmark_parser` |
+| 4496 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_h04_and_generated_container_cases_fail_closed` |
+| 4639 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_missing_and_malformed_block_maps_fail_closed` |
+
 ### `tool_loading.py`
 
 | Line | Kind | Symbol |
@@ -1246,6 +1435,108 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 323 | function | `workflow_apps` |
 | 331 | function | `build_workflow_prompt` |
 | 332 | function | `build_workflow_prompt.replace_reference` |
+
+### `workplace_memory.py`
+
+| Line | Kind | Symbol |
+|---:|---|---|
+| 6 | constant | `PROJECT_KEY` |
+| 8 | constant | `_CREDENTIAL_SEPARATOR` |
+| 9 | constant | `_CREDENTIAL_NAMES` |
+| 24 | constant | `_CREDENTIAL_KEY_PATTERN` |
+| 33 | constant | `_YAML_CREDENTIAL_KEY` |
+| 36 | function | `_yaml_split_line` |
+| 48 | function | `_yaml_strip_comment` |
+| 74 | function | `_yaml_skip_node_properties` |
+| 108 | function | `_yaml_quoted_key_end` |
+| 132 | function | `_yaml_decode_double_quoted` |
+| 199 | function | `_yaml_parse_mapping_entry` |
+| 248 | function | `_yaml_parse_explicit_key` |
+| 298 | function | `_yaml_explicit_key_is_credential` |
+| 362 | function | `_yaml_sequence_payload` |
+| 377 | function | `_yaml_block_scalar_indent` |
+| 392 | function | `_yaml_is_block_scalar` |
+| 401 | function | `_yaml_leading_spaces` |
+| 405 | function | `_yaml_indentation_for_parent` |
+| 414 | function | `_yaml_has_leading_tab` |
+| 419 | function | `_yaml_has_malformed_verbatim_tag` |
+| 427 | function | `_yaml_empty_value` |
+| 432 | function | `_yaml_is_node_property_line` |
+| 441 | function | `_yaml_find_continuation_block_scalar` |
+| 497 | function | `_yaml_find_malformed_continuation_header` |
+| 537 | function | `_yaml_indented_subtree_end` |
+| 568 | function | `_yaml_scalar_end` |
+| 666 | function | `_yaml_redacted_header` |
+| 672 | function | `_yaml_known_secret_marker` |
+| 681 | function | `_yaml_redact_continuation_scalar` |
+| 748 | function | `_yaml_redact_credential_value` |
+| 790 | function | `_yaml_node_anchor_names` |
+| 831 | function | `_yaml_alias_name` |
+| 840 | function | `_yaml_continuation_anchor_names` |
+| 860 | function | `_yaml_scan_indicator_names` |
+| 917 | function | `_yaml_anchor_names_in_text` |
+| 921 | function | `_yaml_alias_names_in_text` |
+| 925 | function | `_yaml_anchor_scalar_value` |
+| 935 | function | `_yaml_anchor_scalar_value.decode_scalar` |
+| 1063 | function | `_yaml_flow_node_end` |
+| 1122 | function | `_yaml_flow_scan` |
+| 1129 | function | `_yaml_flow_scan.skip_space` |
+| 1134 | function | `_yaml_flow_scan.scalar_mask_span` |
+| 1154 | function | `_yaml_flow_scan.find_key_colon` |
+| 1201 | function | `_yaml_flow_scan.key_value` |
+| 1230 | function | `_yaml_flow_scan.key_is_credential` |
+| 1238 | function | `_yaml_flow_scan.parse_node` |
+| 1398 | function | `_yaml_flow_alias_value_spans` |
+| 1405 | function | `_yaml_apply_flow_redactions` |
+| 1424 | function | `_yaml_flow_collection_end` |
+| 1496 | function | `_yaml_credential_value_end` |
+| 1562 | function | `_yaml_collect_credential_aliases` |
+| 1602 | function | `_yaml_collect_credential_aliases.mask_inline_plain_scalar` |
+| 1619 | function | `_yaml_collect_credential_aliases.mask_block_body` |
+| 1833 | function | `_yaml_collect_credential_aliases.add_masked_flow_span` |
+| 1950 | function | `_yaml_collect_credential_aliases.flow_alias_is_credential` |
+| 1964 | function | `_yaml_collect_credential_aliases.collect_flow_alias_values` |
+| 1999 | function | `_yaml_collect_credential_aliases.collect_value` |
+| 2165 | function | `_redact_yaml_block_scalars` |
+| 2361 | constant | `SECRET_PATTERNS` |
+| 2392 | function | `_redact` |
+| 2401 | function | `_snippet` |
+| 2419 | function | `search_project_memory` |
+| 2491 | function | `_pgp_fuzzy_word` |
+| 2495 | constant | `_PGP_BEGIN_WORD` |
+| 2496 | constant | `_PGP_PGP_WORD` |
+| 2497 | constant | `_PGP_PRIVATE_WORD_PREFIX` |
+| 2500 | constant | `_PGP_SECRET_WORD_PREFIX` |
+| 2503 | constant | `_PGP_KEY_WORD_PREFIX` |
+| 2504 | constant | `_PGP_SUBKEY_WORD_PREFIX` |
+| 2507 | constant | `_PGP_BLOCK_WORD_PREFIX` |
+| 2510 | constant | `_PGP_PRIVATE_BEGIN_CANDIDATE` |
+| 2517 | constant | `_PGP_ANY_BEGIN_CANDIDATE` |
+| 2520 | constant | `_PGP_ANY_END_CANDIDATE` |
+| 2523 | constant | `_PGP_PRIVATE_OPEN_LINE` |
+| 2529 | constant | `_PGP_PRIVATE_CLOSE_LINE` |
+| 2535 | constant | `_PGP_PUBLIC_OPEN_LINE` |
+| 2539 | constant | `_PGP_PUBLIC_CLOSE_LINE` |
+| 2543 | constant | `_PGP_REDACTION` |
+| 2546 | function | `_pgp_line_spans` |
+| 2565 | function | `_pgp_markdown_code_line_sets` |
+| 2641 | class | `_pgp_markdown_code_line_sets._PGPHTMLTagParser` |
+| 2650 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.__init__` |
+| 2660 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser._source_offset` |
+| 2669 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_starttag` |
+| 2674 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_startendtag` |
+| 2678 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_endtag` |
+| 2683 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.handle_data` |
+| 2687 | function | `_pgp_markdown_code_line_sets._html_events` |
+| 2695 | function | `_pgp_markdown_code_line_sets._apply_html_event` |
+| 2737 | function | `_pgp_markdown_code_line_sets._validated_map` |
+| 2856 | function | `_pgp_markdown_fenced_lines` |
+| 2862 | function | `_pgp_markdown_indented_code_lines` |
+| 2872 | function | `_pgp_candidate_lines` |
+| 2884 | function | `_pgp_expected` |
+| 2895 | function | `_pgp_footer_identity` |
+| 2909 | function | `_pgp_parse_independent_armor` |
+| 2937 | function | `_redact_pgp_private_key_armor` |
 
 ## JavaScript
 
@@ -1307,44 +1598,44 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 1975 | function | `pollExecutionProgress` |
 | 2003 | function | `restoreExecutionProgress` |
 | 2046 | function | `sendMessage` |
-| 2186 | function | `sendWorkflowMessage` |
-| 2192 | function | `assertWorkflowChatReady` |
-| 2212 | function | `useSuggestion` |
-| 2216 | function | `initialize` |
-| 2243 | function | `showUsage` |
-| 2258 | function | `showChat` |
-| 2273 | function | `updateResetCountdowns` |
-| 2317 | function | `refreshUsage` |
-| 2387 | function | `isDailyLimitReached` |
-| 2400 | function | `hasKnownDailyLimit` |
-| 2507 | function | `quotaText` |
-| 2670 | function | `savePreferences` |
-| 2717 | function | `loadWorkflowCapabilities` |
-| 2724 | function | `addWorkflowParameter` |
-| 2747 | function | `selectedWorkflowStepIds` |
-| 2754 | function | `stepCapability` |
-| 2760 | function | `refreshWorkflowStepChoices` |
-| 2790 | function | `addWorkflowMapping` |
-| 2820 | function | `nextWorkflowStepId` |
-| 2830 | function | `addWorkflowStep` |
-| 2908 | function | `readWorkflowDefinition` |
-| 2960 | function | `openWorkflowEditor` |
-| 2986 | function | `refreshWorkflows` |
-| 3028 | function | `button` |
-| 3084 | function | `cloneWorkflow` |
-| 3101 | function | `removeWorkflow` |
-| 3115 | function | `openWorkflowRun` |
-| 3142 | function | `startWorkflowRun` |
-| 3163 | function | `resumeWorkflow` |
-| 3253 | function | `refreshTools` |
-| 3428 | function | `showTools` |
-| 3450 | function | `loadFiles` |
-| 3515 | function | `formatFileSize` |
-| 3522 | function | `renderDocumentLayout` |
-| 3560 | function | `previewFile` |
-| 3635 | function | `showFiles` |
-| 3658 | function | `refreshGoogleCalendarStatus` |
-| 3681 | function | `refreshGoogleGmailStatus` |
+| 2192 | function | `sendWorkflowMessage` |
+| 2198 | function | `assertWorkflowChatReady` |
+| 2218 | function | `useSuggestion` |
+| 2222 | function | `initialize` |
+| 2249 | function | `showUsage` |
+| 2264 | function | `showChat` |
+| 2279 | function | `updateResetCountdowns` |
+| 2323 | function | `refreshUsage` |
+| 2393 | function | `isDailyLimitReached` |
+| 2406 | function | `hasKnownDailyLimit` |
+| 2513 | function | `quotaText` |
+| 2676 | function | `savePreferences` |
+| 2723 | function | `loadWorkflowCapabilities` |
+| 2730 | function | `addWorkflowParameter` |
+| 2753 | function | `selectedWorkflowStepIds` |
+| 2760 | function | `stepCapability` |
+| 2766 | function | `refreshWorkflowStepChoices` |
+| 2796 | function | `addWorkflowMapping` |
+| 2826 | function | `nextWorkflowStepId` |
+| 2836 | function | `addWorkflowStep` |
+| 2914 | function | `readWorkflowDefinition` |
+| 2966 | function | `openWorkflowEditor` |
+| 2992 | function | `refreshWorkflows` |
+| 3034 | function | `button` |
+| 3090 | function | `cloneWorkflow` |
+| 3107 | function | `removeWorkflow` |
+| 3121 | function | `openWorkflowRun` |
+| 3148 | function | `startWorkflowRun` |
+| 3169 | function | `resumeWorkflow` |
+| 3259 | function | `refreshTools` |
+| 3434 | function | `showTools` |
+| 3456 | function | `loadFiles` |
+| 3521 | function | `formatFileSize` |
+| 3528 | function | `renderDocumentLayout` |
+| 3566 | function | `previewFile` |
+| 3641 | function | `showFiles` |
+| 3664 | function | `refreshGoogleCalendarStatus` |
+| 3687 | function | `refreshGoogleGmailStatus` |
 
 ### `static/coding.js`
 
@@ -1357,13 +1648,13 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 34 | function | `fillCheckpoints` |
 | 44 | function | `refreshCheckpoints` |
 | 86 | function | `poll` |
-| 195 | function | `lockExternal` |
-| 200 | function | `externalIssue` |
-| 206 | function | `showIssueRoadmap` |
-| 235 | function | `showSavedRoadmap` |
-| 239 | function | `showExternalReport` |
-| 248 | function | `externalNextStatus` |
-| 262 | function | `clearExternalPrompt` |
+| 198 | function | `lockExternal` |
+| 203 | function | `externalIssue` |
+| 209 | function | `showIssueRoadmap` |
+| 238 | function | `showSavedRoadmap` |
+| 242 | function | `showExternalReport` |
+| 251 | function | `externalNextStatus` |
+| 265 | function | `clearExternalPrompt` |
 
 ### `static/service-worker.js`
 

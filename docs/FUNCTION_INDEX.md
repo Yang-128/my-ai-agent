@@ -1139,7 +1139,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 
 | Line | Kind | Symbol |
 |---:|---|---|
-
 | 28 | function | `with_project_memory_row_adapter` |
 | 31 | function | `with_project_memory_row_adapter.wrapped` |
 | 57 | class | `WorkplaceMemorySecurityTests` |
@@ -1253,47 +1252,10 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 4496 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_h02_h03_h04_and_generated_container_cases_fail_closed` |
 | 4639 | function | `WorkplaceMemorySecurityTests.test_pgp_markdown_missing_and_malformed_block_maps_fail_closed` |
 
-### `tool_loading.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 6 | constant | `EXPAND_TOOL_NAME` |
-| 8 | constant | `GROUPS` |
-| 21 | constant | `EXPAND_TOOL` |
-| 51 | function | `tool_name` |
-| 55 | function | `tool_group` |
-| 80 | constant | `PATTERNS` |
-| 122 | constant | `GENERAL_START` |
-| 131 | constant | `EXTERNAL_HINT` |
-| 143 | function | `scoped_tools` |
-| 161 | function | `select_initial_tools` |
-| 229 | function | `expand_tool_groups` |
-
-### `tools.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 5 | constant | `MCP_CACHE_TTL` |
-| 11 | constant | `TOOL_DEFINITIONS` |
-| 13 | function | `get_all_tool_definitions` |
-| 28 | function | `execute_tool` |
-
-### `web_search.py`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 12 | constant | `USER_AGENT` |
-| 16 | constant | `MAX_DOWNLOAD_BYTES` |
-| 19 | function | `search_web` |
-| 54 | function | `_validate_public_url` |
-| 88 | function | `_download` |
-| 123 | function | `fetch_webpage` |
-
 ### `workplace_memory.py`
 
 | Line | Kind | Symbol |
 |---:|---|---|
-
 | 6 | constant | `PROJECT_KEY` |
 | 8 | constant | `_CREDENTIAL_SEPARATOR` |
 | 9 | constant | `_CREDENTIAL_NAMES` |
@@ -1374,139 +1336,6 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2543 | constant | `_PGP_REDACTION` |
 | 2546 | function | `_pgp_line_spans` |
 | 2565 | function | `_pgp_markdown_code_line_sets` |
-| 2759 | function | `_pgp_markdown_fenced_lines` |
-| 2765 | function | `_pgp_markdown_indented_code_lines` |
-| 2776 | function | `_pgp_candidate_lines` |
-| 2788 | function | `_pgp_expected` |
-| 2799 | function | `_pgp_footer_identity` |
-| 2813 | function | `_pgp_parse_independent_armor` |
-| 2841 | function | `_redact_pgp_private_key_armor` |
-
-## JavaScript
-
-### `static/app.js`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 12 | function | `setChatDocument` |
-| 21 | constant | `MAX_IMAGES` |
-| 22 | constant | `MAX_IMAGE_SIZE` |
-| 24 | function | `renderImagePreview` |
-| 79 | function | `fileToDataUrl` |
-| 89 | function | `capability` |
-| 102 | function | `groupTools` |
-| 138 | function | `openModelDiscovery` |
-| 191 | function | `credentialLabel` |
-| 238 | function | `getSelectedModelInfo` |
-| 252 | function | `renderDiscoveredModels` |
-| 254 | function | `score` |
-| 314 | function | `checkCatalog` |
-| 354 | function | `populateModelSelector` |
-| 384 | function | `updateModelDisplay` |
-| 395 | function | `providerDisplayName` |
-| 399 | function | `rebuildProviderPicker` |
-| 432 | function | `configurationRequest` |
-| 457 | function | `showProviderManagerTab` |
-| 488 | function | `openProviderSetup` |
-| 535 | function | `openProviderManagement` |
-| 601 | function | `applyProviderConfiguration` |
-| 686 | function | `selectProvider` |
-| 704 | function | `findProviders` |
-| 769 | function | `refreshProviderStatus` |
-| 821 | function | `scrollToBottom` |
-| 826 | function | `renderTaskApprovalCard` |
-| 841 | function | `addDetail` |
-| 849 | function | `display` |
-| 884 | function | `decide` |
-| 915 | function | `renderMessageContent` |
-| 982 | constant | `CALENDAR_TIME_ZONE` |
-| 984 | function | `getCalendarDateParts` |
-| 999 | function | `formatDate` |
-| 1020 | function | `toDateTimeLocal` |
-| 1129 | function | `getDateAndTime` |
-| 1165 | function | `makeTimePicker` |
-| 1169 | function | `makeSelect` |
-| 1279 | function | `updateWeekdayVisibility` |
-| 1329 | function | `updateTimeVisibility` |
-| 1348 | function | `refreshDetails` |
-| 1438 | function | `decide` |
-| 1461 | function | `markInvalid` |
-| 1620 | function | `addField` |
-| 1664 | function | `renderAttachments` |
-| 1733 | function | `decide` |
-| 1779 | function | `addMessage` |
-| 1823 | function | `refreshHistory` |
-| 1846 | function | `openConversation` |
-| 1883 | function | `newChat` |
-| 1897 | function | `updateExecutionProgress` |
-| 1913 | function | `pollExecutionProgress` |
-| 1941 | function | `restoreExecutionProgress` |
-| 1984 | function | `sendMessage` |
-| 2137 | function | `useSuggestion` |
-| 2141 | function | `initialize` |
-| 2168 | function | `showUsage` |
-| 2183 | function | `showChat` |
-| 2198 | function | `updateResetCountdowns` |
-| 2242 | function | `refreshUsage` |
-| 2312 | function | `isDailyLimitReached` |
-| 2325 | function | `hasKnownDailyLimit` |
-| 2432 | function | `quotaText` |
-| 2576 | function | `refreshTools` |
-| 2751 | function | `showTools` |
-| 2773 | function | `loadFiles` |
-| 2838 | function | `formatFileSize` |
-| 2845 | function | `renderDocumentLayout` |
-| 2883 | function | `previewFile` |
-| 2958 | function | `showFiles` |
-| 2981 | function | `refreshGoogleCalendarStatus` |
-| 3004 | function | `refreshGoogleGmailStatus` |
-
-### `static/coding.js`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 2 | function | `byId` |
-| 7 | function | `api` |
-| 19 | function | `busy` |
-| 30 | function | `selectedModels` |
-| 34 | function | `fillCheckpoints` |
-| 44 | function | `refreshCheckpoints` |
-| 86 | function | `poll` |
-| 198 | function | `lockExternal` |
-| 203 | function | `externalIssue` |
-| 209 | function | `showIssueRoadmap` |
-| 238 | function | `showSavedRoadmap` |
-| 242 | function | `showExternalReport` |
-| 251 | function | `externalNextStatus` |
-| 265 | function | `clearExternalPrompt` |
-
-### `static/service-worker.js`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 1 | constant | `CACHE_NAME` |
-| 2 | constant | `APP_SHELL` |
-
-## Rust
-
-### `src-tauri/build.rs`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 1 | function | `main` |
-
-### `src-tauri/src/lib.rs`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 12 | struct | `BackendProcess` |
-| 15 | function | `run` |
-
-### `src-tauri/src/main.rs`
-
-| Line | Kind | Symbol |
-|---:|---|---|
-| 4 | function | `main` |
 | 2641 | class | `_pgp_markdown_code_line_sets._PGPHTMLTagParser` |
 | 2650 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser.__init__` |
 | 2660 | function | `_pgp_markdown_code_line_sets._PGPHTMLTagParser._source_offset` |
@@ -1524,6 +1353,8 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 2895 | function | `_pgp_footer_identity` |
 | 2909 | function | `_pgp_parse_independent_armor` |
 | 2937 | function | `_redact_pgp_private_key_armor` |
+
+## JavaScript
 
 ### `static/app.js`
 

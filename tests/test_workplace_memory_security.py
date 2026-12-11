@@ -4348,28 +4348,16 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
                 "          nested code\n",
             ),
             (
-        crlf_source = next(
-            source for name, source in cases if name == "CRLF source mapping"
-        )
-        bare_cr_source = next(
-            source for name, source in cases if name == "bare CR source mapping"
-        )
-        self.assertIn("\r\n", crlf_source)
-        self.assertNotIn("\\r", crlf_source)
-        self.assertIn("\r", bare_cr_source)
-        self.assertNotIn("\n", bare_cr_source)
-        self.assertNotIn("\\r", bare_cr_source)
-
                 "CRLF source mapping",
                 "## heading\r\n"
-                "    CRLF code\\r\n"
-                "paragraph\\r\n"
-                "    CRLF paragraph continuation\\r\n",
+                "    CRLF code\r\n"
+                "paragraph\r\n"
+                "    CRLF paragraph continuation\r\n",
             ),
             (
                 "bare CR source mapping",
                 "> heading\r"
-                ">     bare CR code\\r",
+                ">     bare CR code\r",
             ),
             (
                 "invalid ten-digit ordered marker",
@@ -4444,6 +4432,18 @@ class WorkplaceMemorySecurityTests(unittest.TestCase):
             for fixture in adversarial_pgp_fixtures()
             if fixture["name"].startswith("markdown-generated-container-")
         )
+
+        crlf_source = next(
+            source for name, source in cases if name == "CRLF source mapping"
+        )
+        bare_cr_source = next(
+            source for name, source in cases if name == "bare CR source mapping"
+        )
+        self.assertIn("\r\n", crlf_source)
+        self.assertNotIn("\\r", crlf_source)
+        self.assertIn("\r", bare_cr_source)
+        self.assertNotIn("\n", bare_cr_source)
+        self.assertNotIn("\\r", bare_cr_source)
 
         for name, source in cases:
             with self.subTest(commonmark_case=name):

@@ -924,9 +924,15 @@ Python symbols are extracted with the standard-library AST. JavaScript and Rust 
 | 218 | function | `CodingTests.test_daily_rate_limit_returns_partial_patch` |
 | 239 | function | `CodingTests.test_hydrogen_invalid_usage_is_maximum_settled_and_stops_paid_inference` |
 | 258 | function | `CodingTests.test_hydrogen_count_preflight_failure_blocks_paid_inference` |
-| 274 | function | `CodingTests.test_retry_delay_is_bounded` |
-| 280 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
-| 299 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
+| 274 | function | `CodingTests.test_hydrogen_429_releases_and_rereserves_before_successful_retry` |
+| 287 | function | `CodingTests.test_hydrogen_429_releases_and_rereserves_before_successful_retry.count_preflight` |
+| 294 | function | `CodingTests.test_hydrogen_429_releases_and_rereserves_before_successful_retry.request_with_reservation` |
+| 342 | function | `CodingTests.test_hydrogen_connection_and_timeout_failures_settle_maximum_and_stop` |
+| 343 | class | `CodingTests.test_hydrogen_connection_and_timeout_failures_settle_maximum_and_stop.APIConnectionError` |
+| 346 | class | `CodingTests.test_hydrogen_connection_and_timeout_failures_settle_maximum_and_stop.APITimeoutError` |
+| 388 | function | `CodingTests.test_retry_delay_is_bounded` |
+| 394 | function | `CodingTests.test_no_change_completion_is_rejected_then_dedicated_edit_works` |
+| 413 | function | `CodingTests.test_unproductive_model_stops_after_bounded_reminders` |
 
 ### `tests/test_coding_chain.py`
 

@@ -274,6 +274,7 @@ def read_document_content(path: str, layout: bool = False):
     from docx.opc.exceptions import PackageNotFoundError
     from pypdf.errors import PdfReadError
 
+    documents_root = Path(DOCUMENTS_ROOT).resolve()
     target = resolve_documents_path(path)
     if not target.is_file():
         raise HTTPException(status_code=404, detail="File not found.")

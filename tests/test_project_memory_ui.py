@@ -49,6 +49,7 @@ class CodingMemoryOptInTests(unittest.TestCase):
         js = (ROOT / "static" / "coding.js").read_text(encoding="utf-8")
         routes = (ROOT / "coding_routes.py").read_text(encoding="utf-8")
         self.assertIn('id="include-workplace-memory"', html)
+        self.assertEqual(html.count('id="include-workplace-memory"'), 1)
         self.assertIn("include_workplace_memory: includeWorkplaceMemory", js)
         start = js[js.index('byId("start").addEventListener'):js.index('byId("stop").addEventListener')]
         capture = start.index('const includeWorkplaceMemory = byId("include-workplace-memory").checked;')

@@ -137,17 +137,21 @@ class CapabilityTests(unittest.TestCase):
             patch("providers.httpx.get", return_value=Response()),
         ):
             models = get_available_models("gemini")
+            paid_models = get_available_models("gemini", include_paid_hydrogen=True)
 
         by_id = {model["id"]: model for model in models}
         self.assertEqual(set(by_id), {
             "gemini-3.5-flash-lite", "gemini-3.6-flash",
-            "gemini-3.8-flash-lite", "gemini-4-hydrogen",
+            "gemini-3.8-flash-lite",
             "gemma-4-26b-a4b-it",
         })
         self.assertNotIn("gemini-4-carbon", by_id)
-        self.assertEqual(by_id["gemini-4-hydrogen"]["context_length"], 1000000)
         self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["tools"])
         self.assertTrue(by_id["gemma-4-26b-a4b-it"]["capabilities"]["image"])
+        paid_by_id = {model["id"]: model for model in paid_models}
+        self.assertEqual(set(paid_by_id), set(by_id) | {"gemini-4-hydrogen"})
+        self.assertEqual(paid_by_id["gemini-4-hydrogen"]["context_length"], 1000000)
+        self.assertTrue(paid_by_id["gemini-4-hydrogen"]["capabilities"]["tools"])
         self.assertTrue(is_non_chat_model("gemini-3.8-flash-tts"))
         self.assertTrue(is_non_chat_model("text-embedding-model"))
 

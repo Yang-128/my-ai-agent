@@ -41,6 +41,8 @@ def safe_path(value):
 def file_purpose(name):
     """Return a useful description for every file eligible for the inventory."""
     purposes = {
+        "gemini_hydrogen.py": "Provides Gemini 4 Hydrogen API access, token counting, and explicit per-run paid-usage budgeting for Coding Mode.",
+        "github_coding.py": "Implements the authenticated GitHub broker used by Coding Mode to read repository content and issues, publish approved changes, and manage pull requests.",
         "docs/EXTENSION_MANIFEST.md": "Extension package format and manifest contract.",
         "CONTRIBUTING.md": "Contribution workflow and bug reporting.",
         ".github/pull_request_template.md": "Pull request checklist.",

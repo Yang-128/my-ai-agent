@@ -44,7 +44,7 @@ from workflows import (
     validate_workflow_inputs,
     workflow_apps,
 )
-from providers import get_provider_client, get_provider_model
+from providers import get_provider_client, get_provider_model, is_paid_coding_only_model
 from intent_assessment import assess_intent, assess_intent_with_model
 from school_timetable import weekly_school_actions
 from calendar_approval import create_pending_calendar_actions
@@ -557,6 +557,11 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
     try:
         model = request.model or get_provider_model(request.provider)
+        if is_paid_coding_only_model(model):
+            raise HTTPException(
+                status_code=403,
+                detail="This paid model is available only through the explicitly approved, budgeted coding workflow.",
+            )
         available = get_all_tool_definitions()
         conversation = (
             get_conversation(request.conversation_id)
@@ -566,6 +571,8 @@ def decide_extensions(request: ExtensionDecisionRequest):
         return ai_decide_extensions(
             message, request.provider, model, available, history
         )
+    except HTTPException:
+        raise
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
     except Exception as error:
@@ -677,12 +684,24 @@ def chat(request: ChatRequest):
         if document is None:
             document = persisted_document
 
+    try:
+        selected_model = request.model or get_provider_model(request.provider)
+        if is_paid_coding_only_model(selected_model):
+            raise HTTPException(
+                status_code=403,
+                detail="This paid model is available only through the explicitly approved, budgeted coding workflow.",
+            )
+    except HTTPException:
+        raise
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
     if images:
         from providers import get_available_models
         available = get_available_models(request.provider)
         model_info = next(
             (item for item in available
-             if item["id"] == (request.model or get_provider_model(request.provider))),
+             if item["id"] == selected_model),
             None,
         )
         if not model_info or not model_info.get("capabilities", {}).get("image"):
@@ -693,7 +712,6 @@ def chat(request: ChatRequest):
 
     try:
         client = get_provider_client(request.provider)
-        selected_model = request.model or get_provider_model(request.provider)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 

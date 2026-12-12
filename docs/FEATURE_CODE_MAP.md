@@ -40,18 +40,18 @@
 
 ### Backend API and refresh — `app.py`
 
-- **L897** Usage route: `@app.get("/api/usage")`
-- **L898** Usage API handler: `def daily_usage():`
-- **L900** Storage interaction: `"daily": get_daily_usage(),`
-- **L901** Storage interaction: `"turns": get_turn_usage()`
-- **L904** OpenRouter quota lookup: `def refresh_openrouter_usage():`
-- **L917** Usage route: `@app.post("/api/usage/refresh")`
-- **L918** Provider refresh handler: `def refresh_usage():`
-- **L933** Storage interaction: `record_usage(`
-- **L957** Storage interaction: `record_usage(`
-- **L974** Storage interaction: `"usage": get_daily_usage(),`
-- **L975** Storage interaction: `"turns": get_turn_usage()`
-- **L979** Provider header parser: `def _int_header(headers, name):`
+- **L898** Usage route: `@app.get("/api/usage")`
+- **L899** Usage API handler: `def daily_usage():`
+- **L901** Storage interaction: `"daily": get_daily_usage(),`
+- **L902** Storage interaction: `"turns": get_turn_usage()`
+- **L905** OpenRouter quota lookup: `def refresh_openrouter_usage():`
+- **L918** Usage route: `@app.post("/api/usage/refresh")`
+- **L919** Provider refresh handler: `def refresh_usage():`
+- **L934** Storage interaction: `record_usage(`
+- **L958** Storage interaction: `record_usage(`
+- **L975** Storage interaction: `"usage": get_daily_usage(),`
+- **L976** Storage interaction: `"turns": get_turn_usage()`
+- **L980** Provider header parser: `def _int_header(headers, name):`
 
 ### Usage persistence and aggregation — `storage.py`
 
@@ -87,41 +87,41 @@
 
 ### Usage styling — `static/style.css`
 
-- **L426** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L609** Page layout: `.usage-page {`
-- **L617** Page heading: `.usage-heading h1 {`
-- **L622** Page heading: `.usage-heading p,`
-- **L628** Summary grid: `.usage-summary {`
-- **L635** Summary cards: `.usage-card {`
-- **L642** Summary cards: `.usage-card span {`
-- **L647** Summary cards: `.usage-card strong {`
-- **L653** Section layout: `.usage-section h2 {`
-- **L801** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L830** Provider grid: `.provider-status-grid {`
-- **L837** Provider cards: `.provider-status-card {`
-- **L847** Provider cards: `.provider-status-card:hover {`
-- **L887** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L1055** Responsive breakpoint: `@media (max-width: 900px) {`
-- **L1061** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L1424** Responsive breakpoint: `@media (max-width: 760px) {`
-- **L1538** Responsive breakpoint: `@media (max-width: 600px) {`
-- **L1683** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L1924** Responsive breakpoint: `@media (max-width: 380px) {`
-- **L2289** Page layout: `.usage-page, .tools-page, .files-page {`
-- **L2293** Page heading: `.usage-heading, .tools-heading, .files-heading { max-width: 1160px; margin: 0 auto 28px; }`
-- **L2294** Page heading: `.usage-heading h1, .tools-heading h1, .files-heading h1 {`
-- **L2298** Page heading: `.usage-heading p, .tools-heading p, .files-heading p { max-width: 650px; margin: 0; color: #91a0b4; font-size: 13px; line-height: 1.7; }`
-- **L2299** Summary grid: `.usage-summary, .provider-status-grid, .usage-section, .tools-summary, .tools-section, .files-browser { max-width: 1160px; margin-left: auto; margin-right: auto; }`
-- **L2300** Summary grid: `.usage-summary { gap: 12px; margin-top: 26px; margin-bottom: 35px; }`
-- **L2301** Summary cards: `.usage-card {`
-- **L2306** Summary cards: `.usage-card span { color: #8fa0b5; font-size: 10px; font-weight: 570; letter-spacing: .025em; }`
-- **L2307** Summary cards: `.usage-card strong { display: block; margin-top: 9px; color: #edf1fa; font-size: 27px; font-weight: 640; letter-spacing: -.04em; }`
-- **L2308** Section layout: `.usage-section h2, .tools-section h2 { margin: 32px 0 15px; color: #e7ecf6; font-size: 15px; font-weight: 640; letter-spacing: -.02em; }`
-- **L2521** Responsive breakpoint: `@media (max-width: 680px) {`
-- **L2559** Responsive breakpoint: `@media (max-width: 1050px) {`
-- **L2564** Responsive breakpoint: `@media (max-width: 700px) {`
-- **L2628** Responsive breakpoint: `@media (max-width: 390px) {`
-- **L2634** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
+- **L441** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L624** Page layout: `.usage-page {`
+- **L632** Page heading: `.usage-heading h1 {`
+- **L637** Page heading: `.usage-heading p,`
+- **L643** Summary grid: `.usage-summary {`
+- **L650** Summary cards: `.usage-card {`
+- **L657** Summary cards: `.usage-card span {`
+- **L662** Summary cards: `.usage-card strong {`
+- **L668** Section layout: `.usage-section h2 {`
+- **L816** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L845** Provider grid: `.provider-status-grid {`
+- **L852** Provider cards: `.provider-status-card {`
+- **L862** Provider cards: `.provider-status-card:hover {`
+- **L902** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L1070** Responsive breakpoint: `@media (max-width: 900px) {`
+- **L1076** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L1439** Responsive breakpoint: `@media (max-width: 760px) {`
+- **L1553** Responsive breakpoint: `@media (max-width: 600px) {`
+- **L1698** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L1939** Responsive breakpoint: `@media (max-width: 380px) {`
+- **L2304** Page layout: `.usage-page, .tools-page, .files-page {`
+- **L2308** Page heading: `.usage-heading, .tools-heading, .files-heading { max-width: 1160px; margin: 0 auto 28px; }`
+- **L2309** Page heading: `.usage-heading h1, .tools-heading h1, .files-heading h1 {`
+- **L2313** Page heading: `.usage-heading p, .tools-heading p, .files-heading p { max-width: 650px; margin: 0; color: #91a0b4; font-size: 13px; line-height: 1.7; }`
+- **L2314** Summary grid: `.usage-summary, .provider-status-grid, .usage-section, .tools-summary, .tools-section, .files-browser { max-width: 1160px; margin-left: auto; margin-right: auto; }`
+- **L2315** Summary grid: `.usage-summary { gap: 12px; margin-top: 26px; margin-bottom: 35px; }`
+- **L2316** Summary cards: `.usage-card {`
+- **L2321** Summary cards: `.usage-card span { color: #8fa0b5; font-size: 10px; font-weight: 570; letter-spacing: .025em; }`
+- **L2322** Summary cards: `.usage-card strong { display: block; margin-top: 9px; color: #edf1fa; font-size: 27px; font-weight: 640; letter-spacing: -.04em; }`
+- **L2323** Section layout: `.usage-section h2, .tools-section h2 { margin: 32px 0 15px; color: #e7ecf6; font-size: 15px; font-weight: 640; letter-spacing: -.02em; }`
+- **L2536** Responsive breakpoint: `@media (max-width: 680px) {`
+- **L2574** Responsive breakpoint: `@media (max-width: 1050px) {`
+- **L2579** Responsive breakpoint: `@media (max-width: 700px) {`
+- **L2643** Responsive breakpoint: `@media (max-width: 390px) {`
+- **L2649** Responsive breakpoint: `@media (prefers-reduced-motion: reduce) {`
 
 ## Current redesign targets
 

@@ -130,16 +130,24 @@
 
       <div class="workspace-grid">
         <aside class="coding-rail">
+          <section class="panel" id="github-connection">
+            <div class="panel-heading"><span class="step-label">GITHUB ACCESS</span><h2>Connect repository</h2></div>
+            <p class="muted-note">Connect a fine-grained token scoped to <code>Yang-128/my-ai-agent</code>. It is stored in macOS Keychain.</p>
+            <label class="field">GitHub fine-grained token<input id="github-token" type="password" autocomplete="off" spellcheck="false"></label>
+            <div class="session-actions"><button id="github-connect" type="button">Connect GitHub</button><button id="github-disconnect" type="button">Disconnect</button></div>
+            <p id="github-status" role="status">Checking connection…</p>
+            <p class="muted-note">Requires repository metadata and contents read access. Publishing checks write permissions when used; no Actions, administration, or secrets access is needed.</p>
+          </section>
           <section class="panel session-panel">
             <div class="panel-heading"><span class="step-label">SESSION SETUP</span><h2>Choose an issue</h2><p hidden></p></div>
             <label class="field">Local coding session token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
             <label class="field">Open GitHub issue number<input id="issue" type="number" min="1" max="1000000" inputmode="numeric"></label>
-            <label class="check-line"><input type="checkbox" id="include-workplace-memory"><span>Include relevant My AI Agent workplace memory in this run</span></label>
             <div class="session-actions">
               <button id="external-sessions" type="button">Load saved sessions</button>
               <button id="saved-patch" type="button" disabled>Download latest patch</button>
             </div>
             <label class="field">Resume checkpoint<select id="checkpoint"><option value="">New coding session</option></select></label>
+            <p id="checkpoint-verification" role="status">Select a checkpoint to see its latest recorded verification result.</p>
             <button id="delete-checkpoint" type="button" disabled>Delete selected checkpoint</button>
             <div class="session-note">Saved sessions keep their original base commit.</div>
           </section>
@@ -150,7 +158,12 @@
             <p id="result"></p><p id="commit"></p>
             <details><summary>View full patch</summary><pre id="patch"></pre></details>
             <button id="download" type="button">Download patch</button>
-            <p class="muted-note" hidden></p>
+            <label class="check-line"><input type="checkbox" id="publish-approved"><span>I approve publishing this checkpoint as a new GitHub branch and commit.</span></label>
+            <button id="publish-github" type="button">Publish reviewed checkpoint to GitHub</button>
+            <label class="check-line"><input type="checkbox" id="pr-approved"><span>I separately approve opening a draft pull request for the published branch.</span></label>
+            <button id="open-github-pr" type="button">Open draft pull request</button>
+            <p id="github-publish-status" role="status"></p>
+            <p class="muted-note">Review the source revision and diff before publishing. No changes are applied to the live checkout; merging is never automatic.</p>
           </section>
         </aside>
 
@@ -205,7 +218,12 @@
               <button id="discover" type="button">Load API models and saved sessions</button>
               <div id="models" hidden><p>Fallback order:</p>
                 <label class="field">First model<select id="model-1"></select></label><label class="field">Fallback model<select id="model-2"></select></label><label class="field">Final fallback model<select id="model-3"></select></label>
+                <label class="check-line"><input type="checkbox" id="paid-approved"><span>I explicitly authorize paid Gemini 4 Hydrogen usage for this run.</span></label>
+                <label class="field">Maximum spend for this run (USD)<input id="paid-budget-usd" type="number" min="0.01" max="25" step="0.01" placeholder="Required when Hydrogen is selected"></label>
+                <p class="muted-note">Hydrogen is paid separately from free-listed models. Input is pre-counted before each request and the request is blocked if input plus maximum output cost would exceed this budget. Failed preflight blocks paid inference.</p>
               </div>
+              <label class="check-line"><input type="checkbox" id="use-github-source" checked><span>Use an authenticated GitHub source snapshot when connected.</span></label>
+              <label class="check-line"><input type="checkbox" id="include-workplace-memory"><span>Include relevant, explicitly project-associated workplace memory in this run.</span></label>
               <label class="check-line"><input id="approved" type="checkbox"><span>I approve sending the selected issue and committed source to these providers, running isolated tests, and saving local checkpoints. Nothing is applied or pushed. I have checked provider billing.</span></label>
               <p>Only selected committed text is sent. Local edits, credentials, and runtime files are excluded. Check source for secrets before starting.</p>
               <div class="advanced-actions"><button id="start" type="button">Fix or resume issue</button><button id="stop" type="button" disabled>Stop</button></div>

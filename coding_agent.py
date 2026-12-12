@@ -4,6 +4,7 @@ import json
 import re
 import time
 
+from coding_checkpoints import verification_from_checks
 from terminal_runner import (
     CodingError, CodingCancelled, DockerWorkspace, committed_source, make_patch,
 )
@@ -143,7 +144,10 @@ PLAN_TOOL = {"type": "function", "function": {
 
 
 def fetch_issue(number):
-    """Fixed public endpoint, no GitHub credentials, no redirects."""
+    """Use authenticated GitHub access when connected; retain public read fallback."""
+    from github_coding import github_connected, fetch_issue as authenticated_fetch
+    if github_connected():
+        return authenticated_fetch(number)
     import httpx
 
     if type(number) is not int or not 1 <= number <= 1_000_000:
@@ -309,7 +313,7 @@ def rate_limit_delay(error):
 def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
               workspace_factory=DockerWorkspace, client_factory=None, usage=None,
               pause=wait_for_delay, provider=PROVIDER, model=MODEL, interval=MIN_REQUEST_INTERVAL,
-              initial=None, handoff=None, checkpoint=None, additional_context=""):
+              initial=None, handoff=None, checkpoint=None, additional_context="", budget_guard=None):
     """Return a host-computed patch, never mutate the live checkout."""
     if client_factory is None:
         from providers import get_provider_client
@@ -338,7 +342,7 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
     previous = handoff[-1] if handoff else {}
     if plan and handoff:
         if (previous.get("issue_digest") == digest and previous.get("evidence_version") == 2
-                and (previous.get("checks") or {}).get("exit_code") == 0):
+                and verification_from_checks(previous.get("checks"))["status"] == "passed"):
             for step_id, report in previous.get("plan_reports", {}).items():
                 if isinstance(report, dict):
                     report_plan_progress(plan, reports, {"step_id": step_id, **report})
@@ -413,6 +417,16 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                     break
                 totals["attempts"] += 1
                 next_attempt = time.monotonic() + interval
+                if budget_guard is not None:
+                    try:
+                        if not budget_guard.reserve(messages, TOOLS + ([PLAN_TOOL] if plan else [])):
+                            reason = "Gemini 4 Hydrogen paid-use budget reached; no further paid request was sent."
+                            emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                            break
+                    except Exception as error:
+                        reason = f"Gemini 4 Hydrogen token preflight failed ({type(error).__name__}); paid inference was blocked."
+                        emit("status", {"message": reason})
+                        break
                 try:
                     response = client.chat.completions.create(
                         model=model, messages=messages, tools=TOOLS + ([PLAN_TOOL] if plan else []), tool_choice="auto",
@@ -421,6 +435,13 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                     )
                 except Exception as error:
                     status = getattr(error, "status_code", None)
+                    if budget_guard is not None:
+                        if status == 429:
+                            budget_guard.release()
+                        else:
+                            budget_guard.settle_reserved_maximum()
+                            emit("status", {"message": "Hydrogen request outcome was uncertain; conservatively charged the reserved maximum.",
+                                            "paid_budget": budget_guard.report()})
                     if status != 429:
                         if status in {400, 401, 403, 404, 408, 500, 502, 503, 504} or type(error).__name__ in {"APIConnectionError", "APITimeoutError"}:
                             reason = f"Provider stage unavailable ({type(error).__name__}, {provider_error_category(error)}); partial work preserved"
@@ -441,13 +462,40 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                     # Retry the inference only. No tool call was returned or executed.
                     continue
                 totals["requests"] += 1
-                reported = response.usage
-                incoming = int(getattr(reported, "prompt_tokens", 0) or 0)
-                outgoing = int(getattr(reported, "completion_tokens", 0) or 0)
+                try:
+                    reported = response.usage
+                    raw_incoming = getattr(reported, "prompt_tokens", None)
+                    raw_outgoing = getattr(reported, "completion_tokens", None)
+                except Exception:
+                    # Treat broken SDK telemetry access as unknown usage.
+                    reported = None
+                    raw_incoming = raw_outgoing = None
+                if budget_guard is not None:
+                    # Paid usage must be trustworthy before the reservation is settled.
+                    # int() coercion would turn booleans, strings and fractional data into
+                    # apparently valid accounting values.
+                    if (type(raw_incoming) is not int or raw_incoming <= 0
+                            or type(raw_outgoing) is not int or raw_outgoing <= 0):
+                        budget_guard.settle_reserved_maximum()
+                        reason = "Gemini 4 Hydrogen usage telemetry missing or invalid; conservatively charged the reserved maximum and stopped paid inference."
+                        emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                        break
+                    incoming, outgoing = raw_incoming, raw_outgoing
+                else:
+                    incoming = int(raw_incoming or 0)
+                    outgoing = int(raw_outgoing or 0)
                 totals["input"] += incoming
                 totals["output"] += outgoing
+                if budget_guard is not None:
+                    budget_guard.settle(incoming, outgoing)
+                    emit("status", {"message": "Gemini 4 Hydrogen paid usage accounted.",
+                                    "paid_budget": budget_guard.report()})
                 usage(incoming, outgoing)
                 emit("usage", dict(totals))
+                if budget_guard is not None and budget_guard.overrun:
+                    reason = "Gemini 4 Hydrogen usage exceeded its preflight reservation; further paid requests were stopped."
+                    emit("status", {"message": reason, "paid_budget": budget_guard.report()})
+                    break
                 if stop.is_set():
                     raise CodingCancelled("Coding run cancelled.")
                 message = response.choices[0].message
@@ -503,7 +551,8 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                             evidence = args.get("evidence")
                             if not paths or not isinstance(evidence, str) or not any(p in evidence for p in paths):
                                 result = {"error": "Cite an actual changed path in the evidence. Do not claim unmade changes."}
-                            elif isinstance(args.get("step_id"), str) and args["step_id"].startswith("A") and (latest_checks or {}).get("exit_code") != 0:
+                            elif (isinstance(args.get("step_id"), str) and args["step_id"].startswith("A")
+                                  and verification_from_checks(latest_checks)["status"] != "passed"):
                                 result = {"error": "Run a focused passing check on the current snapshot before reporting acceptance."}
                             else:
                                 result = report_plan_progress(plan, reports, args)
@@ -558,7 +607,7 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                                     if args.get("operation") == "run_tests" or (isinstance(argv, list) and
                                             ("unittest" in argv or "scripts/check.py" in argv)):
                                         latest_checks = compact_result(result)
-                                        if latest_checks.get("exit_code") != 0:
+                                        if verification_from_checks(latest_checks)["status"] != "passed":
                                             reports.clear()
                             elif args.get("operation") in ("list_files", "read_file", "search"):
                                 inspected_since_edit += 1
@@ -597,10 +646,11 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
                 checkpoint(revision, after, progress)
             if not patch:
                 return {"status": "no_changes", "source_commit": revision, "patch": "",
-                        "summary": summary, "reason": reason, "usage": totals, "checks": None}
+                        "summary": summary, "reason": reason, "usage": totals, "checks": None,
+                        "verification": verification_from_checks(None)}
             saved_checks = previous.get("checks")
             if (initial is not None and after == starting and previous.get("evidence_version") == 2
-                    and isinstance(saved_checks, dict) and saved_checks.get("exit_code") == 1):
+                    and verification_from_checks(saved_checks)["status"] == "failed"):
                 checks = saved_checks
                 emit("status", {"message": "Unchanged snapshot; reusing previous failed standard checks."})
             else:
@@ -609,19 +659,26 @@ def run_issue(number, stop, emit, *, fetch=fetch_issue, source=committed_source,
             emit("checks", checks)
             if workspace.snapshot() != after:
                 raise CodingError("Source changed during final checks; no verified patch is available.")
-            passed = checks.get("exit_code") == 0
+            verification = verification_from_checks(checks)
+            passed = verification["status"] == "passed"
             if not passed:
                 reports.clear()
             progress = progress_record(after, reason, checks)
             if checkpoint is not None:
-                checkpoint(revision, after, {**progress, "checks": {
+                saved_result = ({
                     "exit_code": checks.get("exit_code"), "stdout": str(checks.get("stdout", ""))[-3000:],
                     "stderr": str(checks.get("stderr", ""))[-5000:],
-                }})
-            return {"status": ("review" if reason == "model finished" and not pending_plan(plan, reports) else "partial_review")
-                    if passed else "checks_failed", "source_commit": revision,
+                } if isinstance(checks, dict) else None)
+                checkpoint(revision, after, {**progress, "checks": saved_result})
+            result_status = (
+                ("review" if reason == "model finished" and not pending_plan(plan, reports) else "partial_review")
+                if verification["status"] == "passed" else
+                "checks_failed" if verification["status"] == "failed" else "untested"
+            )
+            return {"status": result_status, "source_commit": revision,
                     "plan_reports": reports, "remaining_plan_items": pending_plan(plan, reports),
                     "patch": patch, "summary": summary, "reason": reason, "usage": totals, "checks": checks,
+                    "verification": verification_from_checks(checks),
                     "changed_paths": sorted(p for p in before.keys() | after.keys()
                                             if before.get(p) != after.get(p))}
     finally:

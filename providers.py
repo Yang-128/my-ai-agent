@@ -10,6 +10,7 @@ def model_display_name(model_id, official_name=None):
         "openai/gpt-oss-20b": "GPT OSS 20B",
         "nvidia/nemotron-3.5-super-vl:free": "Nemotron 3.5 Super VL (Free)",
         "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
+        "gemini-4-hydrogen": "Gemini 4 Hydrogen",
         "gemma-4-26b-a4b-it": "Gemma 4 26B A4B IT",
     }
     if model_id in overrides:
@@ -40,6 +41,24 @@ from provider_keychain import (
 from openai import OpenAI
 
 load_dotenv(ENV_FILE, override=True)
+
+PAID_CODING_ONLY_MODEL_IDS = frozenset({"gemini-4-hydrogen"})
+
+
+def canonical_model_identity(model_id):
+    """Normalize provider-qualified model IDs to their underlying model identity."""
+    normalized = str(model_id or "").strip().casefold()
+    if not normalized:
+        return ""
+    normalized = normalized.removeprefix("models/")
+    # OpenRouter qualifies upstream model IDs (for example google/model-id)
+    # and may append routing variants after a colon (for example :free).
+    return normalized.rsplit("/", 1)[-1].split(":", 1)[0]
+
+
+def is_paid_coding_only_model(model_id):
+    """Return whether an arbitrary provider/model alias names a coding-only model."""
+    return canonical_model_identity(model_id) in PAID_CODING_ONLY_MODEL_IDS
 
 # These catalog IDs have been reported unusable for this application account.
 UNAVAILABLE_GEMINI_CHAT_MODELS = {"gemini-3.8-flash", "gemini-3.7-flash"}
@@ -471,7 +490,7 @@ def discover_free_models(provider="openrouter"):
     return rank_models(models, provider)
 
 
-def get_available_models(provider_name, *, strict=False):
+def get_available_models(provider_name, *, strict=False, include_paid_hydrogen=False):
     if provider_name not in PROVIDERS:
         raise ValueError("Unsupported provider")
 
@@ -565,6 +584,9 @@ def get_available_models(provider_name, *, strict=False):
                     or model.get("name", "").removeprefix("models/")
                 )
                 methods = model.get("supportedGenerationMethods", [])
+
+                if model_id == "gemini-4-hydrogen" and not include_paid_hydrogen:
+                    continue
 
                 if (
                     model_id not in compatible_models

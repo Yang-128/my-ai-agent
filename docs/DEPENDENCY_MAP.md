@@ -64,6 +64,8 @@
 
 ### `coding_agent.py`
 
+- `coding_checkpoints`
+- `github_coding`
 - `providers`
 - `storage`
 - `terminal_runner`
@@ -72,6 +74,8 @@
 
 - `coding_agent`
 - `coding_checkpoints`
+- `gemini_hydrogen`
+- `github_coding`
 - `providers`
 - `storage`
 - `terminal_runner`
@@ -87,8 +91,11 @@
 - `coding_chain`
 - `coding_checkpoints`
 - `external_development`
+- `github_coding`
+- `providers`
 - `runtime`
 - `terminal_runner`
+- `workplace_memory`
 
 ### `coding_sandbox/policy.py`
 
@@ -102,6 +109,16 @@
 
 - `coding_agent`
 - `coding_checkpoints`
+- `terminal_runner`
+
+### `gemini_hydrogen.py`
+
+- No imports of other local Python modules detected.
+
+### `github_coding.py`
+
+- `coding_checkpoints`
+- `provider_keychain`
 - `terminal_runner`
 
 ### `gmail_approval.py`
@@ -235,9 +252,14 @@
 - `storage`
 - `workplace_memory`
 
+### `tests/test_chat_paid_model_boundary.py`
+
+- `chat`
+
 ### `tests/test_coding_agent.py`
 
 - `coding_agent`
+- `gemini_hydrogen`
 - `terminal_runner`
 
 ### `tests/test_coding_chain.py`
@@ -254,9 +276,16 @@
 - `external_development`
 - `terminal_runner`
 
+### `tests/test_coding_hydrogen_selection.py`
+
+- `coding_chain`
+- `coding_routes`
+- `terminal_runner`
+
 ### `tests/test_coding_routes.py`
 
 - `coding_routes`
+- `external_development`
 - `terminal_runner`
 
 ### `tests/test_document_generation.py`
@@ -268,6 +297,23 @@
 ### `tests/test_execution_status.py`
 
 - `storage`
+
+### `tests/test_gemini_hydrogen.py`
+
+- `gemini_hydrogen`
+
+### `tests/test_gemini_hydrogen_provider.py`
+
+- `providers`
+
+### `tests/test_github_coding.py`
+
+- `github_coding`
+- `terminal_runner`
+
+### `tests/test_github_credential_validation.py`
+
+- `coding_routes`
 
 ### `tests/test_gmail_digest.py`
 

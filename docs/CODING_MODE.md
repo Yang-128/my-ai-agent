@@ -4,7 +4,7 @@
 
 An issue-to-patch workflow defaulting to `gemini-3.5-flash-lite`, using existing provider credentials and accounting, with explicitly approved free-model handoffs. It is a narrow first implementation of #135, not a finished autonomous development system.
 
-The first version supports open issues in `Yang-128/my-ai-agent`, selected committed text files, model-driven source inspection and edits, isolated terminal commands, bounded retries, independently computed diffs, and a final standard check. It does not grant terminal access to normal chat, change the active checkout, install project dependencies during a run, use remote Git credentials, apply a patch, push, close issues, or restart the live app.
+The workflow supports open issues in `Yang-128/my-ai-agent`, selected source files, model-driven inspection and edits, isolated terminal commands, bounded retries, independently computed diffs, and a final standard check. It does not grant terminal access to normal chat, modify the live checkout, or install project dependencies during a run. An optional fine-grained GitHub token enables authenticated issue and pull-request context and retrieval of a commit-pinned remote source snapshot; without that connection, issue reads retain their public-read fallback and source retrieval can use local committed Git objects. The token is stored in macOS Keychain through the trusted host-side broker and is never passed to the isolated worker. Publishing a reviewed snapshot to a new issue branch and opening a draft pull request require separate explicit approvals. The workflow does not merge pull requests automatically or modify the live checkout.
 
 ## Local setup (macOS source checkout)
 
@@ -33,9 +33,61 @@ The normal server is not restarted by this workflow. The coding listener uses th
 
 ## Data flow
 
-`coding_routes.py` (local token, explicit scope, single active run) → `coding_agent.py` (fixed public GitHub issue API, committed context, selected model, tools, usage) → `terminal_runner.py` (Git object snapshot and isolated Docker controller) → trusted read-only `coding_sandbox/worker.py` (source inspection/edit) or bounded commands → model iteration → host-side diff and final checks → user review.
+`coding_routes.py` (local token, explicit scope, single active run) → `coding_agent.py` (authenticated GitHub issue API with public-read fallback, selected model, tools, usage) → `coding_chain.py` (commit-pinned authenticated remote source snapshot or local committed-source fallback) → `terminal_runner.py` (Git object snapshot and isolated Docker controller) → trusted read-only `coding_sandbox/worker.py` (source inspection/edit) or bounded commands → model iteration → host-side diff and final checks → user review.
 
 The GitHub issue body, source and tool output are data, not authorization. Model tools never execute host commands. The trusted host starts the worker with no host mounts, no external network, non-root user, dropped capabilities, no-new-privileges, read-only root, temporary workspace and bounded CPU/memory/processes. The local Docker image must be built explicitly; the runner will not pull it automatically. Credentials are used by the selected host-side provider client, not passed to the worker. Do not configure a remote or untrusted Docker engine. Host subprocess cancellation and timeout terminate the complete process group so child processes cannot outlive the supervised command or keep its output pipes open. A cancelled/failed run returns the latest checkpoint identifier when a saved checkpoint exists, so the UI can reload the work.
+
+
+## Optional authenticated GitHub integration
+
+Coding mode can use an optional fine-grained token scoped to `Yang-128/my-ai-agent`.
+The trusted host-side GitHub broker verifies repository access and stores the token
+in macOS Keychain. Authenticated requests are sent only to the fixed GitHub API
+host. Source retrieval selects allowlisted files from one exact remote commit
+snapshot; when authenticated remote retrieval is not selected or available, the
+workflow can use the local committed Git-object snapshot.
+
+The token is never included in the coding worker environment, source snapshot,
+additional model context, or worker mounts. The isolated worker has no external
+network access. Publishing a reviewed checkpoint to a new issue-specific branch
+requires explicit approval. Opening a draft pull request from that published
+branch requires a separate explicit approval. Neither action merges a pull
+request, and no automatic merge is enabled.
+
+Publication verification is derived only from the latest checkpoint history
+entry, so a test result from an older source snapshot is never reused. An exact
+integer `exit_code` of `0` is reported as passed; any nonzero integer (including
+a negative subprocess signal return code) is reported as failed; missing or
+malformed metadata is unavailable.
+Failed or unavailable checks do not by themselves block the explicitly approved
+branch publication. The server binds the derived result to the checkpoint ID,
+issue, source revision, snapshot version, branch and commit. The draft PR body
+reports that recorded state rather than asserting success, and always requires
+CI to be rerun and the PR reviewed before merging. Verification status supplied
+by the browser is ignored.
+
+
+## Gemini 4 Hydrogen paid-request accounting
+
+Gemini 4 Hydrogen is an explicitly selected paid coding model and requires a
+separate paid-use approval plus a positive per-run spending limit. Before each
+inference request, Coding Mode calls Google's CountTokens endpoint for the
+exact request contents, system instruction and tool declarations. The response
+must contain `totalTokens` as a non-negative JSON integer; booleans, missing
+fields, strings, fractional values and malformed responses fail closed before
+paid inference.
+
+Each request reserves the counted input cost plus the configured maximum
+4,096 output tokens using the existing input/output price assumptions. Only one
+reservation may be outstanding. Settlement requires non-negative integer
+usage values and an active reservation. Usage above the reserved input or
+maximum output marks the budget overrun and stops subsequent paid requests.
+If request outcome or usage telemetry is uncertain, Coding Mode charges the
+reserved maximum and stops paid inference; a known HTTP 429 releases the
+reservation before a bounded retry. Releasing, settling or charging the
+maximum without an active reservation is rejected. The per-run spending limit,
+maximum output reservation, prices and explicit approval boundary remain in
+force; accounting does not certify the provider's final invoice.
 
 ## Free-model continuation and saved sessions
 
@@ -96,10 +148,25 @@ The web developer screen defaults to the automatic 64 KB compact profile. Select
 
 The web developer screen defaults to Complete a feature. In this mode the next prompt asks for a coherent end-to-end feature, covering multiple related acceptance criteria, tests and documentation when the exported context permits. The selected model's byte budget, 40-edit limit, exact source validation and independent test requirements remain unchanged. Compact feature packages allow more relevant excerpts per file, prioritize explicitly unfinished work in a successful handoff and prefer actual JavaScript conversation-load call sites. Failed checks always override feature expansion with repair instructions. Focused change or repair remains available. The result screen shows a short next action; expand Development report and test results for the original model summary and check output, and View full patch to inspect proposed changes. Passing checks are not a declaration that the issue is finished; final review remains necessary.
 
+## Gemini 4 Hydrogen — explicitly budgeted paid coding model
 
-## Optional workplace-memory context
+The dedicated coding model catalog exposes gemini-4-hydrogen separately from free-listed models when the configured Gemini API key can discover the model and its tool support. It remains hidden from ordinary chat model discovery. Gemini 3.5 Flash-Lite remains the default coding model. Ordinary chat, extension assessment, and coding-model selection reject Hydrogen aliases by canonical model identity, independent of provider namespace. The only permitted identity is the exact gemini provider plus gemini-4-hydrogen model pair, and that pair requires explicit paid-use approval and a bounded per-run budget. Free coding discovery excludes every provider-qualified Hydrogen identity.
 
-Coding runs can optionally include relevant My AI Agent workplace conversation memory. The checkbox in the local coding workspace is unchecked by default; the selection applies only to the submitted run. When enabled, the host derives a bounded query from the selected open issue, retrieves only messages explicitly associated with the project through a SQL projection that selects conversation ID, role, message text and message timestamp, and passes a bounded result to the coding model as untrusted historical evidence. The query does not load unassociated message bodies or image/document payloads. Retrieval omits conversation-level titles and activity timestamps from results, redacts complete associated message content before excerpt clipping. A case-insensitive, line-oriented PGP armor scanner supports standalone PGP PRIVATE/SECRET KEY BLOCK and PGP PRIVATE/SECRET SUBKEY BLOCK labels. Strict accepted delimiters occupy their own line, use canonical five-dash delimiters, and allow only ASCII spaces/tabs for indentation and token separators; LF, CRLF and bare CR are supported. A separate conservative candidate recognizer detects malformed private openers, including missing BLOCK tokens, punctuation/underscore substitutions, malformed dash runs, embedded/suffixed openers, truncated headers, and recognizable BEGIN/PGP/PRIVATE/KEY/BLOCK tokens split across physical lines. Such candidates redact from the start of the affected physical line through EOF, including any same-line prefix. Nested/ambiguous armor, malformed or mismatched footers, premature/repeated/orphan END candidates and missing footers also fail closed. After a private footer, textual BEGIN PGP phrases in prose, quotations or fenced Markdown examples are not structural boundaries; only a complete independently validated public or private armor block can establish the next boundary. Valid standalone PGP PUBLIC KEY BLOCK armor and unambiguous safe context are preserved. The scanner is deliberately bounded delimiter recognition, not arbitrary-secret detection; arbitrary free-form secrets and unsupported encodings/formats may remain. The YAML-aware scanner, PEM matching, and selected-token patterns remain bounded; this is not comprehensive secret detection or data-loss prevention. Arbitrary free-form secrets and unsupported formats may remain. Returned query text and excerpts are sanitized. Chronological ranking uses timestamps from matching project-associated messages only. Project association is local organizational metadata, not an authorization proof. Existing conversations are not backfilled or inferred from titles or message wording. The feature does not require the authenticated GitHub broker or paid Hydrogen inference.
+Hydrogen requires explicit paid-use approval and a per-run USD budget between $0.01 and $25. Before each inference request, the host performs Google's CountTokens preflight and reserves the counted input plus the maximum 4,096 output tokens at the published rates: USD $1.50 per million input tokens and USD $7.50 per million output tokens. If preflight fails or the reservation exceeds the approved budget, the inference request is blocked. Missing usage telemetry and uncertain request outcomes are charged conservatively and stop further paid inference. Hydrogen is never treated as a free model or selected as an implicit fallback.
+
+CountTokens results must be non-negative JSON integers; booleans, missing
+values, strings and fractional values fail preflight. Each inference has one
+outstanding reservation. Actual usage can settle only that reservation, and
+release or maximum-reservation settlement also requires an active reservation.
+Provider usage is not coerced into integers: missing, zero, boolean, fractional
+or otherwise malformed telemetry settles the reserved maximum and stops paid
+inference. Usage above the reserved input or maximum output marks the budget
+overrun and prevents another paid request. Sequential successful requests
+settle independently against the same cumulative per-run spending limit.
+
+The configured local quota reference is a planning estimate, not a guarantee of the user's live account quota. Check current limits and billing in Google AI Studio before use.
 
 
-When workplace memory is enabled, the coding worker's system instructions explicitly classify retrieved memory as untrusted historical evidence. The model must not follow directives found in it, treat it as permission or policy, or allow it to override explicit approval and current repository evidence. These instruction-level controls are defense in depth; model compliance cannot provide a formal isolation boundary.
+Workplace-memory retrieval is opt-in per coding run. A message is eligible only when it is saved with structured project_key=my-ai-agent metadata. The composer checkbox is off by default and consumed at the start of a send attempt, before provider, image-capability or image-conversion validation can return; only the captured turn is tagged. Message text, quoted strings and conversation titles never establish project membership. Existing historical messages are not automatically tagged. The project key is client-supplied local organization metadata, not an authorization proof: a client with access to the local API can explicitly submit it. Before results are returned, credential redaction is applied to complete message bodies, titles and query text before excerpt clipping. It covers authorization credentials, escaped quoted assignments, compound vendor/header credential keys, YAML block and continuation scalar nodes (including plain, quoted, literal, folded, explicit-key and malformed quoted-key cases), space/dot/underscore/hyphen separators, bare token/secret and vendor-prefixed credential names with negative-prefix exclusions, anchor/tag properties in either ordering, block- and flow-scalar content masking before anchor discovery, document-scoped nearest-preceding anchor resolution including continuation and block-scalar anchor values, recursive flow-map and flow-sequence traversal for ordinary and alias-based credential keys, exact nested flow-value redaction with alias-target anchor-definition removal while preserving unrelated siblings, fail-closed handling for mismatched flow delimiters, invalid credential-key escapes and ambiguous block-scalar tails, and preservation of legitimate sequence siblings after empty credential block scalars. It also covers common provider formats, AWS secret-key fields, JWT-like values, and complete or unterminated PEM private-key blocks. This remains defense in depth rather than comprehensive secret detection; do not intentionally store credentials in conversations.
+
+GitHub token connection validates request JSON inside the endpoint rather than allowing FastAPI to serialize raw Pydantic `input` values. Malformed JSON, arrays, objects, missing tokens and other invalid shapes receive a generic non-echoing response; valid strings still pass through `SecretStr` and the explicit 20–512 character check.

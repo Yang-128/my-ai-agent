@@ -16,7 +16,7 @@
 7. `refreshUsage()` renders summary cards, provider status, model rows, and reset countdowns.
 8. `static/style.css` controls the page layout, cards, table, and responsive behavior.
 
-### Page structure â `static/index.html`
+### Page structure — `static/index.html`
 
 - **L85** Usage page: `<section class="usage-page" id="usage-page" style="display:none">`
 - **L93** Summary container: `<div class="usage-summary" id="usage-summary"></div>`
@@ -24,21 +24,21 @@
 - **L102** Model rows container: `<div class="usage-model-grid" id="usage-rows"></div>`
 - **L106** Refresh control: `<button class="refresh-usage" id="refresh-usage">↻ Refresh usage</button>`
 
-### Frontend behavior â `static/app.js`
+### Frontend behavior — `static/app.js`
 
-- **L2250** Page navigation: `async function showUsage() {`
-- **L2265** Return navigation: `function showChat() {`
-- **L2280** Reset countdown renderer: `function updateResetCountdowns() {`
-- **L2324** Usage data loading and rendering: `async function refreshUsage() {`
-- **L2333** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
-- **L2342** Usage API request: `const response = await fetch("/api/usage");`
-- **L2394** Daily quota status: `function isDailyLimitReached(item) {`
-- **L2407** Quota availability check: `function hasKnownDailyLimit(item) {`
-- **L2514** Quota formatting: `function quotaText(used, limit) {`
-- **L2629** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
-- **L2653** Refresh event: `.addEventListener("click", refreshUsage);`
+- **L2249** Page navigation: `async function showUsage() {`
+- **L2264** Return navigation: `function showChat() {`
+- **L2279** Reset countdown renderer: `function updateResetCountdowns() {`
+- **L2323** Usage data loading and rendering: `async function refreshUsage() {`
+- **L2332** Usage API request: `const refreshResponse = await fetch("/api/usage/refresh", {`
+- **L2341** Usage API request: `const response = await fetch("/api/usage");`
+- **L2393** Daily quota status: `function isDailyLimitReached(item) {`
+- **L2406** Quota availability check: `function hasKnownDailyLimit(item) {`
+- **L2513** Quota formatting: `function quotaText(used, limit) {`
+- **L2628** Usage navigation event: `usageNav.addEventListener("click", showUsage);`
+- **L2652** Refresh event: `.addEventListener("click", refreshUsage);`
 
-### Backend API and refresh â `app.py`
+### Backend API and refresh — `app.py`
 
 - **L898** Usage route: `@app.get("/api/usage")`
 - **L899** Usage API handler: `def daily_usage():`
@@ -53,7 +53,7 @@
 - **L976** Storage interaction: `"turns": get_turn_usage()`
 - **L980** Provider header parser: `def _int_header(headers, name):`
 
-### Usage persistence and aggregation â `storage.py`
+### Usage persistence and aggregation — `storage.py`
 
 - **L101** Daily quota table/query: `CREATE TABLE IF NOT EXISTS usage_daily (`
 - **L115** Turn statistics table/query: `CREATE TABLE IF NOT EXISTS usage_turns (`
@@ -62,30 +62,30 @@
 - **L136** Rolling usage event table/query: `ON usage_events(created_at);`
 - **L138** Rolling usage event table/query: `CREATE INDEX IF NOT EXISTS idx_usage_events_provider_model`
 - **L139** Rolling usage event table/query: `ON usage_events(provider, model, created_at);`
-- **L456** Daily quota persistence: `def record_usage(`
-- **L478** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L490** Daily quota table/query: `usage_daily.requests_limit`
-- **L494** Daily quota table/query: `usage_daily.requests_remaining`
-- **L498** Daily quota table/query: `usage_daily.requests_reset`
-- **L502** Daily quota table/query: `usage_daily.tokens_limit`
-- **L504** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
-- **L508** Daily quota table/query: `usage_daily.next_replenishment_at`
-- **L519** Rolling request event persistence: `def record_provider_request(`
-- **L533** Rolling usage event table/query: `INSERT INTO usage_events (`
-- **L553** Daily quota table/query: `FROM usage_daily`
-- **L563** Daily quota table/query: `INSERT INTO usage_daily (`
-- **L582** Daily and rolling usage aggregation: `def get_daily_usage():`
-- **L607** Daily quota table/query: `FROM usage_daily AS u`
-- **L625** Rolling usage event table/query: `FROM usage_events`
-- **L632** Rolling usage event table/query: `FROM usage_events`
-- **L644** Rolling usage event table/query: `FROM usage_events`
-- **L822** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
-- **L828** Turn statistics table/query: `INSERT INTO usage_turns (`
-- **L839** Turn statistics aggregation: `def get_turn_usage():`
-- **L860** Rolling usage event table/query: `FROM usage_events`
-- **L875** Turn statistics table/query: `FROM usage_turns AS t`
+- **L549** Daily quota persistence: `def record_usage(`
+- **L571** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L583** Daily quota table/query: `usage_daily.requests_limit`
+- **L587** Daily quota table/query: `usage_daily.requests_remaining`
+- **L591** Daily quota table/query: `usage_daily.requests_reset`
+- **L595** Daily quota table/query: `usage_daily.tokens_limit`
+- **L597** Daily quota table/query: `tokens_used = usage_daily.tokens_used + excluded.tokens_used,`
+- **L601** Daily quota table/query: `usage_daily.next_replenishment_at`
+- **L612** Rolling request event persistence: `def record_provider_request(`
+- **L626** Rolling usage event table/query: `INSERT INTO usage_events (`
+- **L646** Daily quota table/query: `FROM usage_daily`
+- **L656** Daily quota table/query: `INSERT INTO usage_daily (`
+- **L675** Daily and rolling usage aggregation: `def get_daily_usage():`
+- **L700** Daily quota table/query: `FROM usage_daily AS u`
+- **L718** Rolling usage event table/query: `FROM usage_events`
+- **L725** Rolling usage event table/query: `FROM usage_events`
+- **L737** Rolling usage event table/query: `FROM usage_events`
+- **L915** Turn usage persistence: `def record_turn_usage(provider, model, input_tokens, output_tokens):`
+- **L921** Turn statistics table/query: `INSERT INTO usage_turns (`
+- **L932** Turn statistics aggregation: `def get_turn_usage():`
+- **L953** Rolling usage event table/query: `FROM usage_events`
+- **L968** Turn statistics table/query: `FROM usage_turns AS t`
 
-### Usage styling â `static/style.css`
+### Usage styling — `static/style.css`
 
 - **L441** Responsive breakpoint: `@media (max-width: 700px) {`
 - **L624** Page layout: `.usage-page {`
@@ -139,3 +139,10 @@
 3. Change the smallest set of layers necessary.
 4. Regenerate the map after edits and verify that its line references still resolve.
 5. Treat regex-discovered references as navigation hints; verify behavior in source before changing it.
+
+## Project-scoped workplace memory
+
+- **Composer association:** `static/index.html` and `static/app.js` expose a default-off one-turn checkbox; `chat.py` validates and propagates the key to saved user and assistant messages.
+- **Persistence and retrieval:** `storage.py` adds an idempotent nullable `messages.project_key` migration and ID-only conversation enumeration plus a minimal per-conversation projection that excludes conversation title and update time; `workplace_memory.py` filters exact project-associated messages, omits conversation-level title/activity metadata, and redacts complete message content before excerpt clipping with a case-insensitive line-oriented PGP armor state machine. Strict standalone private/secret key and subkey delimiters are separated from broader malformed-header candidates; recognizable missing, truncated, embedded, punctuated, suffixed, or split-line private openers fail closed from the affected physical line. Nested/ambiguous armor and malformed, mismatched, premature, repeated, orphan, or missing footer structures fail closed. Post-footer prose, quotations, and Markdown examples containing BEGIN PGP are not structural boundaries; only independently validated complete public/private armor establishes one. Valid standalone public armor and unambiguous safe context are preserved. This is bounded delimiter sanitization, not arbitrary-secret detection.
+- **Coding-mode opt-in:** `static/coding.html` and `static/coding.js` send an independent default-off run option; `coding_routes.py`, `coding_chain.py`, and `coding_agent.py` carry bounded, explicitly untrusted historical context to the model.
+- **Regression coverage:** `tests/test_storage_project_memory.py`, `tests/test_workplace_memory.py`, `tests/test_workplace_memory_security.py`, `tests/test_chat_intent_assessment.py`, and `tests/test_project_memory_ui.py` cover storage projection, mixed-scope body/title/timestamp isolation, retry attachment snapshot reuse, retrieval, redaction, and opt-in boundaries.

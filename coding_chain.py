@@ -1,7 +1,7 @@
 """Bounded, explicitly authorized free-model continuation for the coding runner."""
 import uuid
 
-from coding_agent import PROVIDER, MODEL, run_issue
+from coding_agent import PROVIDER, MODEL, run_issue, fetch_issue
 from coding_checkpoints import CheckpointStore
 from terminal_runner import CodingError, CodingCancelled, committed_source
 from github_coding import github_connected, remote_source
@@ -142,7 +142,6 @@ def run_chain(number, stop, emit, selections=None, checkpoint_id=None, *,
     revision, original = source()
     additional_context = ""
     if include_workplace_memory:
-        from coding_agent import fetch_issue
         issue = fetch_issue(number)
         memory_query = (issue.get("title", "") + " " + (issue.get("body", "") or "")[:120])[:240]
         memory = search_project_memory(memory_query, issue_number=number)

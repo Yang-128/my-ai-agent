@@ -5,6 +5,7 @@ import re
 import uuid
 from urllib.parse import quote
 import httpx
+from coding_checkpoints import validate_verification
 from coding_sandbox.policy import allowed_source, MAX_FILE_BYTES, MAX_SOURCE_BYTES, MAX_FILES
 from provider_keychain import KeychainError, delete_saved_credential, keychain_supported, read_saved_credential, save_saved_credential
 from terminal_runner import CodingError, verified_snapshot
@@ -346,22 +347,42 @@ def open_pull_request(issue, publication, summary=""):
     token = _saved_token()
     if not token:
         raise CodingError("Connect GitHub before opening a pull request.")
+    if type(issue) is not int or not 1 <= issue <= 1_000_000:
+        raise CodingError("Invalid issue number.")
     if (not isinstance(publication, dict)
-            or not re.fullmatch(r"agent/issue-[1-9][0-9]*-[a-f0-9]{8}", str(publication.get("branch", "")))
+            or publication.get("issue") != issue
+            or not re.fullmatch(rf"agent/issue-{issue}-[a-f0-9]{{8}}", str(publication.get("branch", "")))
             or not re.fullmatch(r"[a-f0-9]{40,64}", str(publication.get("commit_sha", "")))
             or not re.fullmatch(r"[a-f0-9]{40,64}", str(publication.get("base_sha", "")))):
         raise CodingError("No valid approved GitHub publication is attached to this checkpoint.")
+    if not re.fullmatch(r"[a-f0-9]{32}", str(publication.get("checkpoint_id", ""))):
+        raise CodingError("The publication is not bound to a valid checkpoint.")
+    verification = validate_verification(publication.get("verification"))
     with GitHubAPI(token) as api:
         repo = api.repository()
         if api.ref(publication["branch"]) != publication["commit_sha"]:
             raise CodingError("The published branch changed. Review its current state before opening a PR.")
+        commit = api.commit(publication["commit_sha"])
+        if not isinstance(commit, dict) or commit.get("sha") != publication["commit_sha"]:
+            raise CodingError("GitHub returned a commit that does not match the published branch revision.")
+        parents = commit.get("parents")
+        if (not isinstance(parents, list) or len(parents) != 1
+                or not isinstance(parents[0], dict)
+                or parents[0].get("sha") != publication["base_sha"]):
+            raise CodingError("The published commit is not based on this checkpoint's recorded source revision.")
         issue_data = api.issue(issue)
+        verification_text = {
+            "passed": "- Standard checks: PASSED (exit code 0 recorded for this checkpoint snapshot).",
+            "failed": f"- Standard checks: FAILED (exit code {verification['exit_code']} recorded for this checkpoint snapshot).",
+            "unavailable": "- Standard checks: UNAVAILABLE (no valid result exists in the latest checkpoint history entry).",
+        }[verification["status"]]
         body = (
             f"## Summary\n\n{str(summary).strip()[:5000] or 'Implements the reviewed coding-mode patch.'}\n\n"
             f"## Verification\n\n- Source base: {publication['base_sha']}\n"
             f"- Published commit: {publication['commit_sha']}\n"
             f"- Branch: {publication['branch']}\n"
-            "- Standard checks passed in the isolated workflow; rerun CI and review before merging.\n\n"
+            f"{verification_text}\n"
+            "- CI must be rerun and the pull request reviewed before merging.\n\n"
             f"Closes #{issue}\n"
         )
         value = api.request("POST", f"/repos/{REPOSITORY}/pulls", {

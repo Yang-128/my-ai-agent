@@ -2649,3 +2649,19 @@ dialog button:not([type="submit"]), dialog button[type="submit"], #history-dialo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Explicit, one-turn project-memory association control. */
+.project-memory-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+}
+
+.project-memory-toggle input {
+  margin: 0;
+}

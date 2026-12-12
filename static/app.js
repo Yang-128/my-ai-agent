@@ -2050,7 +2050,7 @@ async function sendMessage(text) {
 
   const projectMemoryToggle = document.getElementById("project-memory-toggle");
   const projectKey = projectMemoryToggle?.checked ? "my-ai-agent" : null;
-  // Consume the one-turn association before any validation or setup can return.
+  // Consume the one-turn association before validation or setup can return.
   if (projectMemoryToggle) projectMemoryToggle.checked = false;
 
   if (!selectedProvider || !providerConfigs[selectedProvider]?.enabled) {
@@ -2183,7 +2183,6 @@ async function sendMessage(text) {
     progressNode.textContent = "Error: " + error.message;
     progressNode.dataset.status = "failed";
   } finally {
-    if (projectMemoryToggle) projectMemoryToggle.checked = false;
     input.disabled = false;
     input.focus({ preventScroll: true });
     busy = false;

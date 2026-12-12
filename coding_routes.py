@@ -1,6 +1,7 @@
 """Local, explicit opt-in coding screen; never register terminal tools in ordinary chat."""
 import hmac
 import os
+import re
 import threading
 import uuid
 from urllib.parse import urlsplit
@@ -11,8 +12,8 @@ from pydantic import BaseModel, Field, SecretStr, ValidationError
 
 from coding_agent import MODEL
 from coding_chain import catalog, run_chain, SUPPORTED, MAX_STAGES
-from coding_checkpoints import CheckpointStore
-from external_development import export_prompt, import_response, saved_patch
+from coding_checkpoints import CheckpointStore, latest_verification
+from external_development import export_prompt, import_response, saved_patch, snapshot_version
 from runtime import RESOURCE_DIR
 from terminal_runner import CodingError, CodingCancelled
 from github_coding import connect_github, disconnect_github, github_status, fetch_issue as github_fetch_issue
@@ -265,11 +266,23 @@ def github_publish(request: Request, body: PublishRequest):
             raise HTTPException(409, "Wait for the active coding run to finish before publishing.")
         try:
             record = CheckpointStore().read(body.checkpoint_id)
-            if record["issue"] != body.issue:
+            if record["id"] != body.checkpoint_id or record["issue"] != body.issue:
                 raise CodingError("Checkpoint issue does not match the requested GitHub issue.")
+            # Derive publication evidence from the newest checkpoint event only.
+            # A successful result from an older workspace must never be reused.
+            verification = latest_verification(record["history"])
             publication = publish_snapshot(body.issue, record["revision"], record["files"])
-            PUBLISHED[body.checkpoint_id] = {"issue": body.issue, **publication}
-            return publication
+            server_record = {
+                **publication,
+                "checkpoint_id": body.checkpoint_id,
+                "issue": body.issue,
+                "source_revision": record["revision"],
+                "workspace_version": snapshot_version(record["files"]),
+                "verification": dict(verification),
+            }
+            PUBLISHED[body.checkpoint_id] = server_record
+            return {**publication, "checkpoint_id": body.checkpoint_id,
+                    "issue": body.issue, "verification": dict(verification)}
         except CodingError as exc:
             raise HTTPException(422, str(exc)) from exc
 
@@ -280,12 +293,31 @@ def github_create_pr(request: Request, body: PullRequestRequest):
     if not body.approved:
         raise HTTPException(422, "Explicit separate approval to open a draft pull request is required.")
     with LOCK:
+        # Do not create a PR from a checkpoint while an API coding run can
+        # still write a newer snapshot. Keep this lock through checkpoint
+        # validation and the GitHub operation; start() uses the same lock.
+        if any(run.get("status") == "running" for run in RUNS.values()):
+            raise HTTPException(409, "Stop the active API coding run before opening a draft pull request.")
         publication = PUBLISHED.get(body.checkpoint_id)
-        if not publication or publication.get("issue") != body.issue:
+        if (not publication or publication.get("checkpoint_id") != body.checkpoint_id
+                or publication.get("issue") != body.issue):
             raise HTTPException(409, "Publish and review a GitHub branch before opening its pull request.")
         try:
+            record = CheckpointStore().read(body.checkpoint_id)
+            if (record.get("id") != body.checkpoint_id or record.get("issue") != body.issue
+                    or record.get("revision") != publication.get("source_revision")
+                    or record.get("revision") != publication.get("base_sha")
+                    or snapshot_version(record["files"]) != publication.get("workspace_version")
+                    or latest_verification(record["history"]) != publication.get("verification")):
+                raise HTTPException(409, "The checkpoint changed after publication. Publish and review its current snapshot again.")
+            branch_pattern = rf"agent/issue-{body.issue}-[a-f0-9]{{8}}"
+            if (not isinstance(publication.get("branch"), str)
+                    or not re.fullmatch(branch_pattern, publication["branch"])):
+                raise HTTPException(409, "The published branch is not associated with this issue.")
             result = open_pull_request(body.issue, publication, body.summary)
             return result
+        except HTTPException:
+            raise
         except CodingError as exc:
             raise HTTPException(422, str(exc)) from exc
 

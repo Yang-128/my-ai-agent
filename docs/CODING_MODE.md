@@ -54,6 +54,41 @@ requires explicit approval. Opening a draft pull request from that published
 branch requires a separate explicit approval. Neither action merges a pull
 request, and no automatic merge is enabled.
 
+Publication verification is derived only from the latest checkpoint history
+entry, so a test result from an older source snapshot is never reused. An exact
+integer `exit_code` of `0` is reported as passed; any nonzero integer (including
+a negative subprocess signal return code) is reported as failed; missing or
+malformed metadata is unavailable.
+Failed or unavailable checks do not by themselves block the explicitly approved
+branch publication. The server binds the derived result to the checkpoint ID,
+issue, source revision, snapshot version, branch and commit. The draft PR body
+reports that recorded state rather than asserting success, and always requires
+CI to be rerun and the PR reviewed before merging. Verification status supplied
+by the browser is ignored.
+
+
+## Gemini 4 Hydrogen paid-request accounting
+
+Gemini 4 Hydrogen is an explicitly selected paid coding model and requires a
+separate paid-use approval plus a positive per-run spending limit. Before each
+inference request, Coding Mode calls Google's CountTokens endpoint for the
+exact request contents, system instruction and tool declarations. The response
+must contain `totalTokens` as a non-negative JSON integer; booleans, missing
+fields, strings, fractional values and malformed responses fail closed before
+paid inference.
+
+Each request reserves the counted input cost plus the configured maximum
+4,096 output tokens using the existing input/output price assumptions. Only one
+reservation may be outstanding. Settlement requires non-negative integer
+usage values and an active reservation. Usage above the reserved input or
+maximum output marks the budget overrun and stops subsequent paid requests.
+If request outcome or usage telemetry is uncertain, Coding Mode charges the
+reserved maximum and stops paid inference; a known HTTP 429 releases the
+reservation before a bounded retry. Releasing, settling or charging the
+maximum without an active reservation is rejected. The per-run spending limit,
+maximum output reservation, prices and explicit approval boundary remain in
+force; accounting does not certify the provider's final invoice.
+
 ## Free-model continuation and saved sessions
 
 After entering the local session token, click **Load free models and saved sessions**. Choose a first model and up to two distinct fallback models in the order you authorize. The catalog uses enabled, credentialed Gemini, Groq and OpenRouter providers, published free listings, tool support and an advertised context of at least 65,536 tokens. OpenRouter entries must also have an explicit `:free` model ID. Discovery and model metadata may be incomplete; unavailable or unverified choices are excluded. Free listings cannot certify an individual account's billing tier. Confirm all selected accounts' billing settings and source-sharing authorization.
@@ -118,6 +153,16 @@ The web developer screen defaults to Complete a feature. In this mode the next p
 The dedicated coding model catalog exposes gemini-4-hydrogen separately from free-listed models when the configured Gemini API key can discover the model and its tool support. It remains hidden from ordinary chat model discovery. Gemini 3.5 Flash-Lite remains the default coding model. Ordinary chat, extension assessment, and coding-model selection reject Hydrogen aliases by canonical model identity, independent of provider namespace. The only permitted identity is the exact gemini provider plus gemini-4-hydrogen model pair, and that pair requires explicit paid-use approval and a bounded per-run budget. Free coding discovery excludes every provider-qualified Hydrogen identity.
 
 Hydrogen requires explicit paid-use approval and a per-run USD budget between $0.01 and $25. Before each inference request, the host performs Google's CountTokens preflight and reserves the counted input plus the maximum 4,096 output tokens at the published rates: USD $1.50 per million input tokens and USD $7.50 per million output tokens. If preflight fails or the reservation exceeds the approved budget, the inference request is blocked. Missing usage telemetry and uncertain request outcomes are charged conservatively and stop further paid inference. Hydrogen is never treated as a free model or selected as an implicit fallback.
+
+CountTokens results must be non-negative JSON integers; booleans, missing
+values, strings and fractional values fail preflight. Each inference has one
+outstanding reservation. Actual usage can settle only that reservation, and
+release or maximum-reservation settlement also requires an active reservation.
+Provider usage is not coerced into integers: missing, zero, boolean, fractional
+or otherwise malformed telemetry settles the reserved maximum and stops paid
+inference. Usage above the reserved input or maximum output marks the budget
+overrun and prevents another paid request. Sequential successful requests
+settle independently against the same cumulative per-run spending limit.
 
 The configured local quota reference is a planning estimate, not a guarantee of the user's live account quota. Check current limits and billing in Google AI Studio before use.
 

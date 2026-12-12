@@ -5,8 +5,8 @@ import re
 import traceback
 import uuid
 from pathlib import Path
-from datetime import datetime, time, timedelta
 from typing import Literal
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
@@ -15,6 +15,8 @@ from pydantic import BaseModel
 
 from storage import (
     get_conversation,
+    get_latest_user_message,
+    get_project_conversation,
     save_message,
     record_usage,
     record_turn_usage,
@@ -56,19 +58,10 @@ from gmail_digest import (
 
 
 router = APIRouter()
-
-def _is_paid_coding_only_model(provider, model):
-    """Check paid-only identity independently of the selected provider."""
-    return is_paid_coding_only_model(model)
-
-
-def _reject_paid_coding_model(provider, model):
-    if _is_paid_coding_only_model(provider, model):
-        raise HTTPException(
-            status_code=403,
-            detail="This paid model is available only through the explicitly approved, budgeted coding workflow.",
-        )
-
+PROJECT_SCOPED_HISTORY_TOOLS = frozenset({
+    "mcp_search_conversations",
+    "mcp_get_conversation_history",
+})
 
 
 def _build_execution_messages(conversation):
@@ -564,7 +557,11 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
     try:
         model = request.model or get_provider_model(request.provider)
-        _reject_paid_coding_model(request.provider, model)
+        if is_paid_coding_only_model(model):
+            raise HTTPException(
+                status_code=403,
+                detail="This paid model is available only through the explicitly approved, budgeted coding workflow.",
+            )
         available = get_all_tool_definitions()
         conversation = (
             get_conversation(request.conversation_id)
@@ -589,12 +586,42 @@ def decide_extensions(request: ExtensionDecisionRequest):
 
 @router.post("/api/chat")
 def chat(request: ChatRequest):
-    conversation = get_conversation(request.conversation_id)
+    message = request.message.strip()
+    project_key_for_turn = request.project_key
+    retry_user_message = None
+    retry_matches_persisted_turn = False
+    if request.retry_without_saving:
+        retry_user_message = get_latest_user_message(request.conversation_id)
+        if not retry_user_message:
+            raise HTTPException(
+                status_code=409,
+                detail="There is no persisted user message to retry.",
+            )
+        retry_matches_persisted_turn = (
+            str(retry_user_message.get("content") or "").strip() == message
+        )
+        # Edited, unsaved text is a replacement for this execution only; it
+        # never inherits the persisted turn's project association.
+        project_key_for_turn = (
+            retry_user_message.get("project_key")
+            if retry_matches_persisted_turn else None
+        )
+
+    if project_key_for_turn:
+        conversation = get_project_conversation(
+            request.conversation_id,
+            project_key_for_turn,
+            include_documents=request.retry_without_saving,
+        )
+    else:
+        conversation = get_conversation(
+            request.conversation_id,
+            include_documents=request.retry_without_saving,
+        )
 
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    message = request.message.strip()
     workflow_run = None
     workflow_app_ids = None
     workflow_definitions = None
@@ -638,12 +665,43 @@ def chat(request: ChatRequest):
         if len(document["content"]) > 12000:
             raise HTTPException(413, "The document exceeds the 12,000 character chat attachment limit.")
 
+    if retry_matches_persisted_turn:
+        persisted_images = retry_user_message.get("images") or []
+        if images and images != persisted_images:
+            raise HTTPException(
+                status_code=409,
+                detail="Retry image attachments must match the persisted user turn.",
+            )
+        if not images:
+            images = persisted_images
+
+        persisted_document = retry_user_message.get("document")
+        if document is not None and document != persisted_document:
+            raise HTTPException(
+                status_code=409,
+                detail="Retry document attachment must match the persisted user turn.",
+            )
+        if document is None:
+            document = persisted_document
+
+    try:
+        selected_model = request.model or get_provider_model(request.provider)
+        if is_paid_coding_only_model(selected_model):
+            raise HTTPException(
+                status_code=403,
+                detail="This paid model is available only through the explicitly approved, budgeted coding workflow.",
+            )
+    except HTTPException:
+        raise
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
     if images:
         from providers import get_available_models
         available = get_available_models(request.provider)
         model_info = next(
             (item for item in available
-             if item["id"] == (request.model or get_provider_model(request.provider))),
+             if item["id"] == selected_model),
             None,
         )
         if not model_info or not model_info.get("capabilities", {}).get("image"):
@@ -653,8 +711,6 @@ def chat(request: ChatRequest):
             )
 
     try:
-        selected_model = request.model or get_provider_model(request.provider)
-        _reject_paid_coding_model(request.provider, selected_model)
         client = get_provider_client(request.provider)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
@@ -736,8 +792,8 @@ def chat(request: ChatRequest):
             message,
             images=images,
             document=document,
-            project_key=request.project_key,
             title=intent_result.get("title"),
+            project_key=request.project_key,
         )
 
     if intent_result.get("needs_clarification"):
@@ -749,7 +805,7 @@ def chat(request: ChatRequest):
             request.conversation_id,
             "assistant",
             clarification_reply,
-            project_key=request.project_key,
+            project_key=project_key_for_turn,
         )
         # Clarification is a normal persisted assistant turn, not an execution.
         if isinstance(assessment_usage, dict):
@@ -775,16 +831,49 @@ def chat(request: ChatRequest):
                 + "\n".join(f"- {answer}" for answer in answers)
             )
 
-    # Load private attachment metadata only for execution. The public
-    # conversation endpoint deliberately omits document contents.
-    updated = get_conversation(request.conversation_id, include_documents=True)
-    if document and request.retry_without_saving:
-        last_user_message = next(
-            (item for item in reversed(updated["messages"]) if item["role"] == "user"),
+    # Project-scoped turns execute against the same filtered transcript used
+    # for intent assessment. Ordinary turns retain full conversation history.
+    if request.retry_without_saving:
+        source_messages = conversation.get("messages", [])
+        last_user_index = next(
+            (
+                index for index in range(len(source_messages) - 1, -1, -1)
+                if source_messages[index].get("role") == "user"
+            ),
             None,
         )
-        if last_user_message and not last_user_message.get("document"):
-            last_user_message["document"] = document
+        if last_user_index is None:
+            raise HTTPException(
+                status_code=409,
+                detail="There is no persisted user message to retry.",
+            )
+        updated = {
+            **conversation,
+            "messages": [
+                dict(item) for item in source_messages[:last_user_index + 1]
+            ],
+        }
+        retry_turn = updated["messages"][-1]
+        retry_turn["content"] = message
+        retry_turn["images"] = images
+        retry_turn["document"] = document
+        if not retry_matches_persisted_turn:
+            retry_turn["project_key"] = None
+    elif project_key_for_turn:
+        updated = get_project_conversation(
+            request.conversation_id,
+            project_key_for_turn,
+            include_documents=True,
+        )
+    else:
+        # Load private attachment metadata only for execution. Public
+        # conversation reads deliberately omit document contents.
+        updated = get_conversation(
+            request.conversation_id, include_documents=True
+        )
+
+    if not updated:
+        raise HTTPException(status_code=404, detail="Conversation not found")
     messages = _build_execution_messages(updated)
 
     start_execution(run_id, request.conversation_id)
@@ -811,6 +900,12 @@ def chat(request: ChatRequest):
                 step_id="app-selection", detail="Select relevant apps",
             )
             all_tool_definitions = get_all_tool_definitions()
+            if project_key_for_turn:
+                all_tool_definitions = [
+                    tool for tool in all_tool_definitions
+                    if tool.get("function", {}).get("name")
+                    not in PROJECT_SCOPED_HISTORY_TOOLS
+                ]
             registered_names = {
                 tool["function"]["name"]
                 for tool in all_tool_definitions
@@ -1045,6 +1140,13 @@ def chat(request: ChatRequest):
                 "requirements to satisfy a style preference."
             )
 
+            if project_key_for_turn:
+                system_message["content"] += (
+                    " This is a project-scoped turn. Only the explicitly "
+                    "project-associated transcript is available; do not search "
+                    "or retrieve unrelated conversation histories."
+                )
+
             history_intent = re.search(
                 r"\b(previous|prior|earlier|past|last)\s+"
                 r"(conversation|chat|discussion)|"
@@ -1054,7 +1156,7 @@ def chat(request: ChatRequest):
                 re.I,
             )
 
-            if history_intent:
+            if history_intent and not project_key_for_turn:
                 stop_words = {
                     "previous", "prior", "earlier", "past", "last",
                     "conversation", "conversations", "discussion",
@@ -1980,7 +2082,7 @@ def chat(request: ChatRequest):
                     request.conversation_id,
                     "assistant",
                     full_reply,
-                    project_key=request.project_key,
+                    project_key=project_key_for_turn,
                 )
                 assistant_saved = True
 
@@ -2036,7 +2138,7 @@ def chat(request: ChatRequest):
                         request.conversation_id,
                         "assistant",
                         persisted_reply,
-                        project_key=request.project_key,
+                        project_key=project_key_for_turn,
                     )
                     assistant_saved = True
                 except Exception as save_error:

@@ -39,110 +39,65 @@ def safe_path(value):
     )
 
 def file_purpose(name):
+    """Return a useful description for every file eligible for the inventory."""
     purposes = {
+        "gemini_hydrogen.py": "Provides Gemini 4 Hydrogen API access, token counting, and explicit per-run paid-usage budgeting for Coding Mode.",
+        "github_coding.py": "Implements the authenticated GitHub broker used by Coding Mode to read repository content and issues, publish approved changes, and manage pull requests.",
         "docs/EXTENSION_MANIFEST.md": "Extension package format and manifest contract.",
         "CONTRIBUTING.md": "Contribution workflow and bug reporting.",
         ".github/pull_request_template.md": "Pull request checklist.",
-        "calculations.py": "Decimal calculations and unit conversions.",
-        "apps.py": "Logical app registry and stable capability metadata.",
-        'tool_loading.py': 'tool loading.',
-        'tool_loading.py': 'Tool loading.',
-        'provider_keychain.py': 'provider keychain.',
-        'provider_keychain.py': 'Provider keychain.',
-        'provider_credentials.py': 'provider credentials.',
-        'provider_credentials.py': 'Provider credentials.',
-        "provider_configuration.py": "Portable app configuration validation and import/export.",
-        "preferences.py": "Validated response-detail preferences and persistence.",
-        'gmail_digest.py': 'gmail digest.',
-        'gmail_digest.py': 'Gmail digest.',
-        '{name}")': '{name}").',
-        'docs/PROVIDER_CREDENTIALS.md': 'Provider credentials.',
-        '{name}")': '{name}").',
-        'docs/PROVIDER_CONFIGURATION.md': 'Provider configuration.',
-        'docs/GMAIL_AND_TOOL_LOADING.md': 'docs GMAIL AND TOOL LOADING.',
         ".github/workflows/checks.yml": "Runs offline checks on pushes and pull requests.",
-        "scripts/check.py": "Checks source syntax and runs the offline unit suite.",
+        "apps.py": "Logical app registry and stable capability metadata.",
+        "preferences.py": "Validated response-detail preferences and persistence.",
         "tests/test_storage.py": "Tests conversation persistence with a temporary database.",
         "tests/test_workflows.py": "Tests saved workflow validation, inputs, and prompts.",
         ".env.example": "Template for local environment variables.",
         ".gitignore": "Excludes local secrets, data, caches, and generated files.",
-        "README.md": "Project overview, setup, usage, and development instructions.",
+        "calculations.py": "Decimal calculations and unit conversions.",
         "agent.py": "Agent orchestration and execution logic.",
         "app.py": "FastAPI application, HTTP routes, and static hosting.",
         "backend.spec": "PyInstaller backend packaging configuration.",
+        "dist/backend": "Packaged backend executable for desktop distribution.",
         "backend_launcher.py": "Entry point for backend and MCP server processes.",
         "calendar_approval.py": "Pending Google Calendar actions and approval handling.",
         "chat.py": "Chat API, streaming, provider calls, and tool orchestration.",
-        "coding_agent.py": "Issue-to-patch coding agent orchestration.",
-        "coding_chain.py": "Coding workflow step-chain execution.",
-        "coding_checkpoints.py": "Persistent checkpoints for coding sessions.",
-        "coding_routes.py": "HTTP routes for coding sessions.",
-        "coding_sandbox/Dockerfile": "Container image for isolated coding execution.",
-        "coding_sandbox/policy.py": "File and command policy for coding sandbox.",
-        "coding_sandbox/worker.py": "Sandbox worker for coding task execution.",
-        "dist/backend": "Packaged backend executable for desktop distribution.",
-        "docs/CODING_MODE.md": "Experimental coding workflow behavior and setup.",
-        "external_development.py": "External coding session handoff and patch review.",
+        "coding_agent.py": "Isolated issue-to-patch coding worker and model interaction loop.",
+        "coding_chain.py": "Bounded multi-provider coding stages and workplace-memory handoff.",
+        "coding_routes.py": "Local coding-mode API routes, run lifecycle, and approvals.",
+        "coding_sandbox/Dockerfile": "Builds the isolated coding workspace image with pinned Node.js and Python runtimes, trusted worker helpers, and a non-root writable workspace.",
+        "coding_sandbox/policy.py": "Defines the coding workspace source allowlist, path-safety checks, and per-file and aggregate source limits.",
+        "coding_sandbox/worker.py": "Implements trusted in-container file listing, reading, searching, snapshotting, and bounded edits for the isolated coding workspace.",
+        "scripts/start-coding.sh": "Starts the separate loopback-only Coding Mode listener on port 8001 and issues a per-session token without restarting the main application.",
+        "coding_checkpoints.py": "Persistent checkpoints for resumable isolated coding sessions.",
+        "external_development.py": "Export and import helpers for external coding workflows.",
+        "terminal_runner.py": "Isolated Docker workspace, command execution, and patch handling.",
         "gmail_approval.py": "Pending Gmail messages and attachment approval handling.",
+        "gmail_digest.py": "Gmail message digest retrieval and summarization.",
         "google_integrations.py": "Google OAuth, Calendar, Tasks, and Gmail API operations.",
-        "intent_assessment.py": "Bounded intent assessment and clarification recovery.",
+        "intent_assessment.py": "Provider-agnostic intent assessment and clarification recovery.",
         "mcp_client.py": "MCP client connection and tool invocation.",
         "mcp_server.py": "MCP server and local integration tool definitions.",
-        "package-lock.json": "Locked Node dependency tree.",
-        "package.json": "Node package metadata and Tauri CLI dependency.",
+        "provider_configuration.py": "Provider configuration and model-selection settings.",
+        "provider_credentials.py": "Provider credential lookup and validation.",
+        "provider_keychain.py": "macOS Keychain storage for provider credentials.",
         "provider_ranking.py": "Ranks free providers by model capabilities and daily usage limits.",
         "providers.py": "Provider configuration, model selection, and API clients.",
-        "requirements.txt": "Python runtime dependencies.",
         "runtime.py": "Runtime resource and application data path resolution.",
         "scripts/build_coding_image.py": "Builds the isolated coding sandbox image.",
-        "scripts/generate_code_map.py": "Generates repository, symbol, and dependency indexes.",
         "scripts/smoke_coding_sandbox.py": "Smoke tests the coding sandbox.",
-        "scripts/start-coding.sh": "Starts the coding mode listener.",
-        "scripts/start-web.sh": "Starts the local web development workflow.",
-        "src-tauri/.gitignore": "Excludes generated Rust and Tauri build artifacts.",
-        "src-tauri/Cargo.lock": "Locked Rust dependency versions.",
-        "src-tauri/Cargo.toml": "Rust package metadata and Tauri dependencies.",
-        "src-tauri/build.rs": "Tauri build-time configuration.",
-        "src-tauri/capabilities/default.json": "Default desktop application capabilities.",
-        "src-tauri/src/lib.rs": "Tauri setup, backend process lifecycle, and deep links.",
-        "src-tauri/src/main.rs": "Native desktop executable entry point.",
-        "src-tauri/tauri.conf.json": "Desktop app, frontend, bundle, and resource configuration.",
-        "static/app.js": "Frontend chat, tools, files, usage, and approval interactions.",
-        "static/coding.html": "Coding mode interface structure.",
-        "static/coding.js": "Coding mode interactions and session management.",
-        "static/index.html": "Frontend document structure and external UI libraries.",
-        "static/manifest.webmanifest": "Web app installation metadata and icons.",
-        "static/service-worker.js": "Service worker route and cache lifecycle handling.",
-        "static/style.css": "Frontend layout and visual styling.",
         "school_timetable.py": "School timetable parsing and scheduling logic.",
-        "task_approval.py": "Google Tasks proposal and approval handling.",
-        "coding_agent.py": "Coding issue orchestration, source retrieval, isolated worker integration, and checkpointed model execution.",
-       "coding_chain.py": "Multi-model coding stages, source snapshot selection, workplace-memory context, and paid-model authorization.",
-       "coding_checkpoints.py": "Persistent coding checkpoints and run-state restoration.",
-       "coding_routes.py": "Local coding API routes, explicit approvals, GitHub connection, and run orchestration.",
-       "coding_sandbox/Dockerfile": "Hardened Docker image definition for the isolated coding worker.",
-       "coding_sandbox/policy.py": "Source-file allowlist and path and size restrictions for the coding sandbox.",
-       "coding_sandbox/worker.py": "Restricted worker tools for source inspection, editing, and bounded commands.",
-       "docs/CODING_MODE.md": "Coding-mode workflow, model selection, isolation, GitHub access, and approval documentation.",
-       "external_development.py": "External web-model development workflow with prompt export, response import, checkpoint validation, and isolated testing.",
-       "gemini_hydrogen.py": "Gemini 4 Hydrogen paid coding client, token preflight, and budget accounting.",
-       "github_coding.py": "Repository-scoped GitHub broker, Keychain credentials, pinned source snapshots, publication, and pull-request operations.",
-       "intent_assessment.py": "Bounded provider-agnostic clarification assessment and recovery decisions.",
-       "scripts/build_coding_image.py": "Builds the local isolated coding-worker Docker image.",
-       "scripts/smoke_coding_sandbox.py": "Opt-in tests of coding-worker isolation, security boundaries, and lifecycle.",
-       "scripts/start-coding.sh": "Starts the separate loopback-only coding service.",
-       "static/coding.html": "Coding-mode developer workspace page and workflow controls.",
-       "static/coding.js": "Coding-mode frontend interactions, approvals, run state, and GitHub integration.",
-       "terminal_runner.py": "Committed-source snapshots, Docker worker lifecycle, bounded command execution, cancellation, and checkpoints.",
-       "workplace_memory.py": "Bounded project-memory retrieval and credential redaction.",
         "storage.py": "SQLite persistence for conversations, messages, and usage.",
+        "task_approval.py": "Google Tasks proposal and approval handling.",
         "workflows.py": "Validated saved-workflow definitions and chat prompts.",
-        "terminal_runner.py": "Controlled terminal execution for coding sessions.",
         "test_mcp.py": "MCP client/server smoke-test script.",
+        "tool_loading.py": "Tool package loading and metadata validation.",
         "tools.py": "Built-in tool definitions, MCP discovery, and dispatch.",
         "web_search.py": "Web search and webpage retrieval with URL validation.",
+        "workplace_memory.py": "Bounded project-scoped memory retrieval and credential redaction.",
+        "README.md": "Project overview, setup, usage, and development instructions.",
         "docs/ARCHITECTURE.md": "Implemented system components and architectural boundaries.",
         "docs/CLEANUP_AUDIT.md": "Cleanup findings, risks, and investigation candidates.",
+        "docs/CODING_MODE.md": "Experimental local coding-mode behavior and security boundaries.",
         "docs/DATA_FLOW.md": "Main chat, approval, authentication, and tool execution flows.",
         "docs/DEPENDENCY_MAP.md": "Generated source imports and declared dependencies.",
         "docs/DEVELOPMENT_LOG.md": "Development progress and validation record.",
@@ -151,16 +106,71 @@ def file_purpose(name):
         "docs/FUNCTION_INDEX.md": "Generated function, class, method, and constant index.",
         "docs/README.md": "Documentation index and maintenance instructions.",
         "docs/REPOSITORY_MAP.md": "Generated file inventory with purpose and Git state.",
+        "docs/EXTENSION_MANIFEST.md": "Extension package format and manifest contract.",
+        "docs/PROVIDER_CREDENTIALS.md": "Provider credentials and secure storage documentation.",
+        "docs/PROVIDER_CONFIGURATION.md": "Provider configuration and model selection documentation.",
+        "docs/GMAIL_AND_TOOL_LOADING.md": "Gmail digest and tool-loading implementation documentation.",
+        "scripts/check.py": "Checks source syntax and runs the offline unit suite.",
+        "scripts/generate_code_map.py": "Generates repository, symbol, feature, and dependency indexes.",
+        "scripts/start-web.sh": "Starts the local web development workflow.",
+        "static/app.js": "Frontend chat, tools, files, usage, and approval interactions.",
+        "static/coding.html": "Developer workspace page structure and coding-mode controls.",
+        "static/coding.js": "Developer workspace interactions and coding-mode API requests.",
+        "static/index.html": "Frontend document structure and external UI libraries.",
+        "static/manifest.webmanifest": "Web app installation metadata and icons.",
+        "static/service-worker.js": "Service worker route and cache lifecycle handling.",
+        "static/style.css": "Frontend layout and visual styling.",
+        "storage.py": "SQLite persistence for conversations, messages, and usage.",
+        "src-tauri/.gitignore": "Excludes generated Rust and Tauri build artifacts.",
+        "src-tauri/Cargo.lock": "Locked Rust dependency versions.",
+        "src-tauri/Cargo.toml": "Rust package metadata and Tauri dependencies.",
+        "src-tauri/build.rs": "Tauri build-time configuration.",
+        "src-tauri/capabilities/default.json": "Default desktop application capabilities.",
+        "src-tauri/src/lib.rs": "Tauri setup, backend process lifecycle, and deep links.",
+        "src-tauri/src/main.rs": "Native desktop executable entry point.",
+        "src-tauri/tauri.conf.json": "Desktop app, frontend, bundle, and resource configuration.",
+        "package-lock.json": "Locked Node dependency tree.",
+        "package.json": "Node package metadata and Tauri CLI dependency.",
+        "requirements.txt": "Python runtime dependencies.",
+        "requirements-test.txt": "Pinned test dependencies and independent parser oracles.",
     }
     if name in purposes:
         return purposes[name]
+    if name.startswith("tests/") and name.endswith(".py"):
+        subject = Path(name).stem.removeprefix("test_").replace("_", " ")
+        return f"Automated regression tests for {subject}."
     if name.startswith("src-tauri/icons/"):
         return "Tauri desktop application icon asset."
     if name.startswith("static/icon-"):
         return "Web app icon asset."
-    if name.startswith("tests/") and name.endswith(".py"):
-        return "Automated regression or integration test."
-    raise ValueError(f"Missing file purpose: {name}")
+    if name.startswith("docs/") and name.endswith(".md"):
+        subject = Path(name).stem.replace("_", " ")
+        return f"Project documentation for {subject}."
+    if name.startswith("scripts/") and Path(name).suffix == ".py":
+        subject = Path(name).stem.replace("_", " ")
+        return f"Project maintenance script for {subject}."
+    suffix_purposes = {
+        ".py": "Python module",
+        ".js": "JavaScript application script",
+        ".html": "HTML application page",
+        ".css": "Application stylesheet",
+        ".rs": "Rust desktop application source",
+        ".toml": "TOML package or build configuration",
+        ".json": "JSON application or tooling configuration",
+        ".yml": "YAML workflow configuration",
+        ".yaml": "YAML configuration",
+        ".md": "Project documentation",
+        ".png": "Application image asset",
+        ".ico": "Application icon asset",
+        ".icns": "macOS application icon asset",
+        ".webmanifest": "Web application manifest",
+    }
+    path = Path(name)
+    description = suffix_purposes.get(path.suffix.lower())
+    if description:
+        subject = path.stem.replace("_", " ").replace("-", " ")
+        return f"{description} for {subject}."
+    return f"Repository support asset at {name}."
 
 
 def inventory():
@@ -184,7 +194,7 @@ def inventory():
             "Rust" if path.suffix == ".rs" else
             "Configuration" if path.name in {
                 "package.json", "Cargo.toml", "tauri.conf.json",
-                "requirements.txt", "backend.spec",
+                "requirements.txt", "requirements-test.txt", "backend.spec",
             } or path.suffix in {".toml", ".json", ".yaml", ".yml"} else
             "Documentation" if path.suffix == ".md" else
             "Other"
@@ -344,12 +354,15 @@ def frontend_external_assets():
 def declared_dependencies():
     result = {"Python": [], "JavaScript": [], "Rust": []}
 
-    requirements = ROOT / "requirements.txt"
-    if requirements.exists():
-        for line in requirements.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line and not line.startswith("#"):
-                result["Python"].append(line)
+    for requirements in (
+        ROOT / "requirements.txt",
+        ROOT / "requirements-test.txt",
+    ):
+        if requirements.exists():
+            for line in requirements.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#") and not line.startswith("-r "):
+                    result["Python"].append(line)
 
     package = ROOT / "package.json"
     if package.exists():
@@ -402,7 +415,7 @@ def generate_feature_code_map():
 
     def section(title, relative, patterns):
         lines = read_lines(relative)
-        output.extend([f"### {title} â `{relative}`", ""])
+        output.extend([f"### {title} — `{relative}`", ""])
         found = 0
         for number, line in enumerate(lines, 1):
             stripped = line.strip()
@@ -488,6 +501,16 @@ def generate_feature_code_map():
         "3. Change the smallest set of layers necessary.",
         "4. Regenerate the map after edits and verify that its line references still resolve.",
         "5. Treat regex-discovered references as navigation hints; verify behavior in source before changing it.",
+        "",
+    ])
+
+    output.extend([
+        "## Project-scoped workplace memory",
+        "",
+        "- **Composer association:** `static/index.html` and `static/app.js` expose a default-off one-turn checkbox; `chat.py` validates and propagates the key to saved user and assistant messages.",
+        "- **Persistence and retrieval:** `storage.py` adds an idempotent nullable `messages.project_key` migration and ID-only conversation enumeration plus a minimal per-conversation projection that excludes conversation title and update time; `workplace_memory.py` filters exact project-associated messages, omits conversation-level title/activity metadata, and redacts complete message content before excerpt clipping with a case-insensitive line-oriented PGP armor state machine. Strict standalone private/secret key and subkey delimiters are separated from broader malformed-header candidates; recognizable missing, truncated, embedded, punctuated, suffixed, or split-line private openers fail closed from the affected physical line. Nested/ambiguous armor and malformed, mismatched, premature, repeated, orphan, or missing footer structures fail closed. Post-footer prose, quotations, and Markdown examples containing BEGIN PGP are not structural boundaries; only independently validated complete public/private armor establishes one. Valid standalone public armor and unambiguous safe context are preserved. This is bounded delimiter sanitization, not arbitrary-secret detection.",
+        "- **Coding-mode opt-in:** `static/coding.html` and `static/coding.js` send an independent default-off run option; `coding_routes.py`, `coding_chain.py`, and `coding_agent.py` carry bounded, explicitly untrusted historical context to the model.",
+        "- **Regression coverage:** `tests/test_storage_project_memory.py`, `tests/test_workplace_memory.py`, `tests/test_workplace_memory_security.py`, `tests/test_chat_intent_assessment.py`, and `tests/test_project_memory_ui.py` cover storage projection, mixed-scope body/title/timestamp isolation, retry attachment snapshot reuse, retrieval, redaction, and opt-in boundaries.",
         "",
     ])
 

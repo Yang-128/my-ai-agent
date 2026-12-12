@@ -29,6 +29,36 @@ class ConversationTests(unittest.TestCase):
         )
         self.assertEqual([c["id"] for c in storage.list_conversations()], [conversation])
 
+    def test_version_two_database_runs_compact_title_migration(self):
+        text = "A long opening question " * 8 + "\n最後の質問"
+        compact = " ".join(text.split()).split(".")[0]
+        if len(compact) > 60:
+            compact = compact[:57].rstrip() + "…"
+
+        conversation = storage.create_conversation()
+        storage.save_message(
+            conversation, "user", text, project_key="my-ai-agent"
+        )
+        with storage.connect() as db:
+            db.execute(
+                "UPDATE conversations SET title = ? WHERE id = ?",
+                (" ".join(text.split())[:45], conversation),
+            )
+            db.execute("PRAGMA user_version = 2")
+
+        storage.init_db()
+
+        stored = storage.get_conversation(conversation)
+        internal = storage.get_conversation(
+            conversation, include_project_metadata=True
+        )
+        self.assertEqual(stored["title"], compact)
+        self.assertEqual(internal["messages"][0]["project_key"], "my-ai-agent")
+        with storage.connect() as db:
+            self.assertEqual(
+                db.execute("PRAGMA user_version").fetchone()[0], 3
+            )
+
     def test_legacy_opening_prompts_migrate_to_concise_titles(self):
         text = "A long opening question " * 8 + "\n最後の質問"
         compact = " ".join(text.split()).split(".")[0]
